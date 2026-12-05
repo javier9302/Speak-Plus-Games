@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F2F5C">
+<title>Escape Room · Speak Plus Games</title>
+<!-- Brand fonts. Offline, the game falls back to the phone's own font. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<!--
+  ============================================================
+  SPEAK PLUS ESCAPE ROOM
+  A 2-player cooperative escape room for English learners (A2–B1).
+
+  - One file. No server, no login, no internet needed after loading.
+  - Each player uses their own phone. The phones do NOT talk to each
+    other. The players must TALK (in English) to share clues.
+  - Both players choose the same "Game number" (1–5). The number
+    changes every answer, so pairs in the same room can't copy.
+
+  HOW THE FILE IS ORGANISED (search for the "=====" headings):
+    CSS
+      1. Brand (Speak Plus tokens, light + dark mode)
+      2. Layout, room, modal, puzzles, animations
+    JS
+      1. Settings
+      2. Game data for game numbers 1–5
+      3. Symbols + poster (puzzle 4)
+      4. Answers (used by the game AND teacher mode)
+      5. Saved state
+      6. Small UI helpers (modal, toast, shake, keypad)
+      7. Start screen
+      8. Rooms (Player A = Library, Player B = Science Lab)
+      9. Objects / puzzles
+     10. Bag (inventory)
+     11. Hints
+     12. Win screen
+     13. Teacher mode
+     14. Timer + boot
+  ============================================================
+-->
+<style>
+/* ===== CSS 1. BRAND (Speak Plus) =====
+   Same tokens as shared/styles.css: Washi #F7F4EE, Indigo #1F2F5C,
+   Vermilion #E8483B, Sky #9DB4E0. Copied here (not linked) so this
+   game stays ONE file that also works alone and offline.
+   Things inside the rooms (books, clock, paper, map, poster) keep their
+   own colours: they are pictures, and the puzzle 1 colours must stay
+   real "red, blue, green..." so students can name them. */
+:root{
+  --washi:#F7F4EE; --indigo:#1F2F5C; --vermilion:#E8483B; --sky:#9DB4E0;
+  --bg:#F7F4EE; --surface:#FFFFFF; --fg:#1F2F5C; --muted:#4A5578; --line:#E4DFD4;
+  --primary:#1F2F5C; --primary-fg:#F7F4EE; --accent:#E8483B; --accent-soft:#FBE3E0;
+  --soft:#E9EEF8;        /* "Say it!" boxes, hint text (light Sky) */
+  --field:#EFEBE2;       /* keypad, code display, bag items        */
+  --good:#2E7D5B; --good-soft:#E3F2EA;
+  --head:#1F2F5C; --head-fg:#F7F4EE;
+  --f-display:'Lexend','Zen Kaku Gothic New',system-ui,sans-serif;
+  --radius:16px; --shadow:0 4px 14px rgba(31,47,92,.12);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101830; --surface:#1A2546; --fg:#F7F4EE; --muted:#AEB8D3; --line:#2C3A63;
+  --primary:#F7F4EE; --primary-fg:#1F2F5C; --accent:#F0625A; --accent-soft:#3A2333;
+  --soft:#22305A; --field:#141E3B; --good:#5CC496; --good-soft:#18352C;
+  --head:#1A2546; --head-fg:#F7F4EE; --shadow:0 4px 14px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101830; --surface:#1A2546; --fg:#F7F4EE; --muted:#AEB8D3; --line:#2C3A63;
+  --primary:#F7F4EE; --primary-fg:#1F2F5C; --accent:#F0625A; --accent-soft:#3A2333;
+  --soft:#22305A; --field:#141E3B; --good:#5CC496; --good-soft:#18352C;
+  --head:#1A2546; --head-fg:#F7F4EE; --shadow:0 4px 14px rgba(0,0,0,.35); color-scheme:dark}
+
+/* ===== CSS 2. BASE LAYOUT ===== */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--f-display);
+  font-size:17px; line-height:1.45; color:var(--fg); background:var(--bg);
+  touch-action:manipulation;  /* stops double-tap zoom on buttons */
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.screen{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.btn{display:block;width:100%;min-height:52px;padding:12px 18px;border-radius:999px;background:var(--primary);
+  color:var(--primary-fg);font-weight:700;font-size:1.05rem;margin-top:10px}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;color:var(--fg);border:1.5px solid var(--line)}
+.btn.small{min-height:44px;padding:8px 18px;font-size:.95rem;width:auto;display:inline-block}
+.btn:disabled{opacity:.4}
+
+/* Speak Plus logo: "speak" + vermilion "+" as an exponent (symbol #plus) */
+.brandbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sp-logo{display:inline-flex;align-items:flex-start;font-weight:700;letter-spacing:-.04em;line-height:1;font-size:24px;color:var(--fg)}
+.sp-logo svg{width:.62em;height:.62em;flex:none}
+.link-back{color:var(--muted);font-size:14px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.link-back:hover{color:var(--fg)}
+
+/* ----- Start screen ----- */
+#start{padding:calc(12px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+.title{margin:18px 0 20px}
+.title .key{width:64px;height:64px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:2.1rem}
+.title h1{margin:14px 0 4px;font-size:clamp(30px,8vw,40px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.title p{margin:0;color:var(--muted)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.box h2{font-size:1rem;margin:0 0 10px}
+.box h2 small{font-weight:400;color:var(--muted)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role{border:2px solid var(--line);border-radius:var(--radius);padding:12px 6px;text-align:center;background:var(--bg)}
+.role .big{font-size:2.2rem;display:block}
+.role b{display:block;font-size:1.1rem}
+.role small{color:var(--muted)}
+.role.sel{border-color:var(--primary);box-shadow:0 0 0 3px var(--sky)}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.num{border:2px solid var(--line);border-radius:12px;min-height:52px;font-size:1.4rem;font-weight:700;background:var(--bg)}
+.num.sel{border-color:var(--primary);background:var(--primary);color:var(--primary-fg)}
+.teacher-link{margin:18px auto 0;display:block;font-size:.9rem;color:var(--muted);text-decoration:underline;min-height:44px}
+
+/* ----- Game screen ----- */
+#game{height:100dvh;min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--head);color:var(--head-fg);
+  padding-top:calc(10px + env(safe-area-inset-top))}
+.where{flex:1;min-width:0}
+.where b{display:block;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.where small{opacity:.8;font-size:.8rem}
+#timer{font-variant-numeric:tabular-nums;font-weight:700;background:rgba(255,255,255,.14);padding:4px 9px;border-radius:10px}
+.topbtn{background:var(--washi);color:var(--indigo);border-radius:12px;min-height:44px;min-width:44px;padding:6px 10px;font-weight:700;position:relative}
+.topbtn.hint{background:var(--sky)}
+.badge{position:absolute;top:-5px;right:-5px;width:13px;height:13px;border-radius:50%;background:var(--vermilion);border:2px solid var(--washi)}
+
+/* ----- Room scene (simple 2D shapes) ----- */
+.room{position:relative;flex:1;overflow:hidden;min-height:0}
+.room .wall{position:absolute;inset:0 0 38% 0}
+.room .floorbg{position:absolute;inset:62% 0 0 0}
+.room.lib .wall{background:linear-gradient(#f6e7cf,#efd9b4)}
+.room.lib .floorbg{background:repeating-linear-gradient(90deg,#b9875a 0 46px,#a97a50 46px 48px)}
+.room.lab .wall{background:linear-gradient(#e4ecf7,#cddaee)}
+.room.lab .floorbg{background:repeating-conic-gradient(#eef1f6 0 25%,#d5dceb 0 50%) 0 0/48px 48px}
+.room .tip{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:var(--surface);color:var(--fg);
+  padding:4px 12px;border-radius:20px;font-size:.85rem;white-space:nowrap;box-shadow:var(--shadow)}
+.hs{position:absolute;transform:translate(-50%,-50%);width:108px;padding:8px 4px 7px;border-radius:var(--radius);
+  background:var(--surface);color:var(--fg);box-shadow:var(--shadow);text-align:center;display:flex;flex-direction:column;align-items:center}
+.hs:active{transform:translate(-50%,-50%) scale(.95)}
+.hs .ic{font-size:2.3rem;line-height:1.1;height:2.7rem;display:flex;align-items:center}
+.hs .ic svg{width:2.6rem;height:2.6rem}
+.hs .lb{font-size:.85rem;font-weight:700;margin-top:2px}
+.hs.new::after{content:"";position:absolute;top:6px;right:8px;width:11px;height:11px;border-radius:50%;
+  background:var(--accent);animation:pulse 1.4s infinite}
+.hs.appear{animation:pop .6s ease}
+
+/* ----- Bag (inventory) ----- */
+.inv{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:var(--surface);border-top:1px solid var(--line);min-height:72px}
+.inv-label{font-weight:700;font-size:.75rem;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--muted)}
+#invItems{display:flex;gap:8px;overflow-x:auto;flex:1}
+.item{flex:0 0 auto;width:66px;border:1.5px solid var(--line);border-radius:12px;padding:4px 2px;text-align:center;background:var(--field)}
+.item .ic{font-size:1.7rem;display:block}
+.item small{font-size:.68rem;font-weight:700;display:block;line-height:1.1}
+.empty{color:var(--muted);font-size:.9rem}
+
+/* ----- Modal (close-up view) ----- */
+#overlay{position:fixed;inset:0;background:rgba(16,24,48,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.panel{background:var(--surface);color:var(--fg);width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease}
+@media (min-width:600px){#overlay{align-items:center}.panel{border-radius:22px}}
+.panel-head{display:flex;align-items:center;justify-content:space-between}
+.panel-head h2{margin:0;font-size:1.25rem}
+.x{font-size:1.3rem;min-width:44px;min-height:44px}
+.panel-body p{margin:8px 0}
+.center{text-align:center}
+.say{background:var(--soft);border-left:5px solid var(--sky);border-radius:10px;padding:8px 12px;margin:12px 0 4px;font-size:.95rem}
+.say-t{font-weight:700;font-size:.85rem;margin-bottom:2px}
+.found{background:var(--good-soft);border:2px solid var(--good);border-radius:var(--radius);padding:12px;text-align:center;margin:10px 0}
+.paper{background:#fffdf3;color:#1F2F5C;border:1px solid #e6dfc4;border-radius:6px;padding:14px;box-shadow:2px 3px 0 #e6dfc4;
+  font-family:"Comic Sans MS","Chalkboard SE","Marker Felt",cursive;font-size:1.15rem;text-align:center;margin:10px 0}
+
+/* Puzzle 1: books + colour lock */
+.shelf{display:flex;justify-content:center;align-items:flex-end;gap:10px;height:170px;padding:0 20px;
+  background:#8a5a33;border-radius:10px 10px 0 0;padding-top:14px}
+.book{width:44px;border-radius:5px 5px 0 0;position:relative;box-shadow:inset -6px 0 rgba(0,0,0,.15)}
+.book span{position:absolute;left:8px;right:8px;top:18%;height:6px;background:rgba(255,255,255,.6);border-radius:3px}
+.shelf-board{height:14px;background:#5e3a1e;border-radius:0 0 8px 8px}
+.lock{display:flex;justify-content:center;gap:10px;margin:14px 0}
+.slot{width:62px;text-align:center}
+.slot button{width:58px;height:58px;border-radius:50%;border:4px solid #1F2F5C;background:#ddd;color:#1F2F5C;font-size:1.3rem;font-weight:700}
+.slot small{display:block;font-weight:700;font-size:.8rem;margin-top:3px;min-height:1.2em}
+
+/* Puzzle 2: clock + keypad */
+.clock{display:block;margin:8px auto}
+.code{font-size:2rem;font-weight:700;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums;
+  background:var(--field);border-radius:12px;padding:8px 0 8px .35em;margin:8px 0}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keypad button{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;min-height:52px;font-size:1.35rem;font-weight:700}
+.keypad button.ok{background:var(--primary);color:var(--primary-fg);border-color:var(--primary);font-size:1.1rem}
+
+/* Puzzle 3: floor grid + map */
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;background:#7b5532;padding:6px;border-radius:12px;max-width:340px;margin:8px auto 0}
+.tile{aspect-ratio:1;border-radius:8px;background:#c99a6b;color:#1F2F5C;font-size:1.5rem;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 -4px rgba(0,0,0,.15);padding:0}
+.tile.start{background:#e3c39b}
+.tile.start small{font-size:.6rem;font-weight:700}
+.tile.here{background:#ffe9a8}
+.tile.btn-tile{background:#ffd2cc}
+.tile.near{outline:3px dashed rgba(255,255,255,.85);outline-offset:-5px}
+.mapgrid{background:#e9dcc0;max-width:340px;margin:8px auto 0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;border-radius:12px;border:3px dashed #a88d5c}
+.mcell{aspect-ratio:1;border-radius:6px;background:#f6efdf;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:1.4rem;color:#C0392B}
+.mcell.path{background:#ffd88a}
+.mcell small{font-size:.55rem;color:#1F2F5C}
+.doorline{text-align:center;font-weight:700;font-size:.9rem;margin-top:4px}
+
+/* Puzzle 4: symbols */
+.poster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#fdf3e1;padding:10px;border-radius:12px;border:3px solid #e3cfa6}
+.pcell{background:#fff;border-radius:10px;padding:4px 0;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.pcell b{display:block;font-size:1.3rem;color:#1F2F5C}
+.screen-pc{background:#101830;color:#9DE8BE;border-radius:14px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.pw-row{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.pw-row div{background:#fff;border-radius:8px;padding:2px;text-align:center;color:#1F2F5C;font-weight:700;font-family:var(--f-display)}
+.pwinput{width:100%;font-size:1.8rem;text-align:center;letter-spacing:.4em;text-transform:uppercase;padding:8px;background:var(--bg);
+  border-radius:12px;border:1.5px solid var(--line);font-weight:700;margin-top:6px}
+.pwinput:focus{border-color:var(--sky);outline:none}
+
+/* Hints */
+.hrow{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.hrow b{display:block}
+.hrow .wait{color:var(--muted);font-size:.92rem}
+.hrow .htext{background:var(--soft);border-radius:8px;padding:8px;margin-top:6px}
+
+/* Win */
+#win{justify-content:center;align-items:center;text-align:center;padding:24px;background:var(--indigo);color:var(--washi)}
+#win h1{font-size:clamp(34px,10vw,46px);margin:8px 0;letter-spacing:-.02em}
+#win .sp-logo{color:var(--washi);margin-bottom:18px}
+.bigtime{font-size:3.2rem;font-weight:700;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);border-radius:20px;padding:6px 26px;margin:8px 0}
+.confetti{font-size:3.5rem}
+#win .btn.ghost{color:var(--washi);border-color:rgba(247,244,238,.5)}
+
+/* Teacher table */
+.tgame{display:flex;gap:6px;margin:6px 0 10px}
+.tgame button{flex:1;border:1.5px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
+.tgame button.sel{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.ans{border-bottom:1px solid var(--line);padding:8px 0}
+.ans b{color:var(--fg)}
+.ans svg{background:#fff;border-radius:4px;vertical-align:-5px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:3px;border:1px solid rgba(0,0,0,.2)}
+
+/* Toast + animations */
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--indigo);color:var(--washi);padding:10px 18px;
+  border-radius:30px;font-weight:700;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s;text-align:center;max-width:90%;
+  box-shadow:0 0 0 2px var(--sky)}
+#toast.show{opacity:1}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.6}}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3)}70%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1)}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<!-- Speak Plus logo "+" (same symbol as the other games) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="plus" viewBox="0 0 40 40"><g transform="rotate(12 20 20)"><line x1="20" y1="6" x2="20" y2="34" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/><line x1="6" y1="20" x2="34" y2="20" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+
+<!-- ============ START SCREEN ============ -->
+<div id="start" class="screen">
+  <div class="brandbar">
+    <a class="link-back" href="../index.html">← All games</a>
+    <div class="sp-logo" aria-label="Speak Plus">speak<svg><use href="#plus"/></svg></div>
+  </div>
+  <div class="title">
+    <div class="key" aria-hidden="true">🔑</div>
+    <h1>Speak Plus Escape Room</h1>
+    <p>Talk in English. Escape together!</p>
+  </div>
+
+  <div class="box">
+    <h2>1. Who are you?</h2>
+    <div class="roles">
+      <button class="role" data-role="A" id="roleA"><span class="big">📚</span><b>Player A</b><small>Library</small></button>
+      <button class="role" data-role="B" id="roleB"><span class="big">🔬</span><b>Player B</b><small>Science Lab</small></button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>2. Game number <small>(same as your partner!)</small></h2>
+    <div class="nums" id="nums"></div>
+  </div>
+
+  <button class="btn" id="startBtn" disabled>Start game</button>
+  <button class="btn ghost" id="continueBtn" hidden>Continue</button>
+  <button class="teacher-link" id="teacherBtn">Teacher mode</button>
+</div>
+
+<!-- ============ GAME SCREEN ============ -->
+<div id="game" class="screen" hidden>
+  <header class="top">
+    <div class="where"><b id="roomName"></b><small id="who"></small></div>
+    <div id="timer">00:00</div>
+    <button class="topbtn hint" id="hintBtn">💡 Hint</button>
+    <button class="topbtn" id="menuBtn" aria-label="Menu">☰</button>
+  </header>
+  <main id="room" class="room"></main>
+  <footer class="inv"><span class="inv-label">MY BAG</span><div id="invItems"></div></footer>
+</div>
+
+<!-- ============ WIN SCREEN ============ -->
+<div id="win" class="screen" hidden></div>
+
+<div id="overlay" hidden></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   JS 1. SETTINGS
+   ============================================================ */
+const HINT_DELAY_MS = 2 * 60 * 1000;   // hints unlock 2 minutes after a puzzle is first seen
+const TEACHER_PIN   = "2468";          // PIN for Teacher mode (change it if you like)
+const SAVE_KEY      = "speakPlusEscape.v1"; // progress is saved on the phone (survives a refresh)
+
+/* ============================================================
+   JS 2. GAME DATA (one row per game number)
+   colors  : order of the 4 books (puzzle 1)
+   time    : [hour, minute] on the library clock (puzzle 2)
+   drawer  : 3-digit number in B's drawer = A's cabinet code (puzzles 1 & 3)
+   startCol: column (0–4) of START on the bottom row of the floor (puzzle 3)
+   moves   : path from START to the hidden button. U=up D=down L=left R=right
+   word    : 5-letter password on B's computer (puzzle 4)
+   exitA/B : first / second half of the exit code (puzzle 5)
+   ============================================================ */
+const GAMES = {
+  1: { colors:["red","blue","yellow","green"],    time:[7,15],  drawer:"482", startCol:0, moves:"UURRRUUR",  word:"LIGHT", exitA:"39", exitB:"47" },
+  2: { colors:["green","purple","red","orange"],  time:[3,45],  drawer:"615", startCol:2, moves:"ULLUURRRU", word:"SMILE", exitA:"52", exitB:"18" },
+  3: { colors:["yellow","orange","blue","purple"],time:[10,30], drawer:"237", startCol:4, moves:"UULLLUUR",  word:"TRAIN", exitA:"84", exitB:"06" },
+  4: { colors:["blue","red","purple","green"],    time:[6,20],  drawer:"951", startCol:1, moves:"URRRUULLU", word:"CLOUD", exitA:"71", exitB:"25" },
+  5: { colors:["orange","green","yellow","red"],  time:[11,50], drawer:"708", startCol:3, moves:"UUULLLUR",  word:"MUSIC", exitA:"60", exitB:"93" },
+};
+
+/* Puzzle 1 colours. Simple, easy-to-name colours only. */
+const COLORS = { red:"#E53935", blue:"#1E66F5", green:"#2EA043", yellow:"#FDD835", orange:"#FB8C00", purple:"#8E44AD" };
+const COLOR_NAMES = Object.keys(COLORS);
+
+/* ============================================================
+   JS 3. SYMBOLS (puzzle 4)
+   Every symbol = an OUTER shape + an INNER shape, so students can
+   describe it with easy English: "a star inside a circle".
+   4 outer x 4 inner = 16 symbols on A's poster.
+   ============================================================ */
+const OUTERS = ["circle","square","triangle","none"];
+const INNERS = ["star","heart","moon","dot"];
+const SYMBOLS = [];
+OUTERS.forEach(o => INNERS.forEach(i => SYMBOLS.push({o, i})));
+
+function symbolText(s){ return s.o === "none" ? `just a ${s.i} (no shape around it)` : `a ${s.i} inside a ${s.o}`; }
+
+/* Draws one symbol as inline SVG (no images needed). */
+function symbolSVG(s, size){
+  const ink = "#1F2F5C";
+  let outer = "", cx = 50, cy = 50, k = 0.45;
+  if (s.o === "circle")   outer = `<circle cx="50" cy="50" r="43" fill="none" stroke="${ink}" stroke-width="6"/>`;
+  if (s.o === "square")   outer = `<rect x="8" y="8" width="84" height="84" rx="4" fill="none" stroke="${ink}" stroke-width="6"/>`;
+  if (s.o === "triangle"){outer = `<polygon points="50,6 94,90 6,90" fill="none" stroke="${ink}" stroke-width="6" stroke-linejoin="round"/>`; cy = 62; k = 0.42;}
+  if (s.o === "none")     k = 1;
+  let inner = "";
+  if (s.i === "star"){
+    const pts = [];
+    for (let n = 0; n < 10; n++){ const r = n % 2 ? 17 : 40, a = (-90 + n * 36) * Math.PI / 180; pts.push((r*Math.cos(a)).toFixed(1)+","+(r*Math.sin(a)).toFixed(1)); }
+    inner = `<polygon points="${pts.join(" ")}" fill="${ink}"/>`;
+  }
+  if (s.i === "heart") inner = `<path d="M0 34 C-48 4 -34 -36 0 -14 C34 -36 48 4 0 34Z" fill="${ink}"/>`;
+  if (s.i === "moon")  inner = `<circle r="36" fill="${ink}"/><circle cx="16" cy="-10" r="30" fill="#fff"/>`;
+  if (s.i === "dot")   inner = `<circle r="22" fill="${ink}"/>`;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="${symbolText(s)}">${outer}<g transform="translate(${cx} ${cy}) scale(${k})">${inner}</g></svg>`;
+}
+
+/* Small seeded random generator, so the same game number always
+   makes the same poster on both phones (no internet needed). */
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rnd){ const a = arr.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* Poster = 16 symbols, each with a letter. The password letters are
+   always on it; the other letters are random "distractors". */
+function buildPoster(game){
+  const word = GAMES[game].word, rnd = mulberry32(game * 7919 + 13);
+  const need = [...new Set(word)];
+  const others = shuffle("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter(l => !need.includes(l)), rnd).slice(0, 16 - need.length);
+  const letters = shuffle(need.concat(others), rnd);
+  const map = SYMBOLS.map((sym, n) => ({ sym, letter: letters[n] }));
+  const password = word.split("").map(L => map.find(m => m.letter === L).sym);
+  return { map, password };
+}
+
+/* ============================================================
+   JS 4. ANSWERS — one place that the game AND teacher mode use.
+   ============================================================ */
+const pad2 = n => String(n).padStart(2, "0");
+const NUM_WORDS = ["twelve","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+function timeWords(h, m){
+  const nx = NUM_WORDS[(h % 12) + 1], hw = NUM_WORDS[h % 12 || 12];
+  if (m === 0)  return `${hw} o'clock`;
+  if (m === 15) return `quarter past ${hw}`;
+  if (m === 30) return `half past ${hw}`;
+  if (m === 45) return `quarter to ${nx}`;
+  return m < 30 ? `${m} past ${hw}` : `${60 - m} to ${nx}`;
+}
+function answers(game){
+  const g = GAMES[game];
+  let r = 4, c = g.startCol; const cells = [[r, c]];
+  for (const m of g.moves){ if (m==="U") r--; if (m==="D") r++; if (m==="L") c--; if (m==="R") c++; cells.push([r, c]); }
+  const poster = buildPoster(game);
+  return {
+    colors: g.colors, drawer: g.drawer,
+    clock: g.time, clockCode: pad2(g.time[0]) + pad2(g.time[1]), clockText: `${g.time[0]}:${pad2(g.time[1])} (${timeWords(...g.time)})`,
+    path: cells, start: cells[0], end: cells[cells.length - 1], moves: g.moves,
+    word: g.word, poster,
+    exitA: g.exitA, exitB: g.exitB, exit: g.exitA + g.exitB,
+  };
+}
+/* "UURRRUUR" -> "Up 2, Right 3, Up 2, Right 1" */
+function movesText(moves){
+  const name = {U:"Up",D:"Down",L:"Left",R:"Right"}, out = [];
+  moves.replace(/(.)\1*/g, run => out.push(`${name[run[0]]} ${run.length}`));
+  return out.join(", ");
+}
+
+/* ============================================================
+   JS 5. SAVED STATE
+   Progress is kept in localStorage so a refresh or a locked
+   screen does not lose the game.
+   ============================================================ */
+let S = null;            // current game state
+let currentModal = null; // name of the open close-up, if any
+let A = null;            // answers for the current game number
+
+function newState(role, game){
+  return { role, game, start: Date.now(), end: null,
+           inv: [], flags: {}, opened: {}, seen: {}, hintShown: {},
+           pos: null, lock: [-1,-1,-1,-1] };
+}
+function save(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch(e) {} }
+function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e) { return null; } }
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e) {} }
+
+/* ============================================================
+   JS 6. UI HELPERS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+function show(id){ ["start","game","win"].forEach(x => $("#"+x).hidden = x !== id); }
+
+let toastTimer;
+function toast(msg, ms = 1800){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+/* Wrong answer: gentle shake + "Try again". No penalty. */
+function wrong(el, msg = "Try again! 🙂"){
+  if (el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  toast(msg);
+  if (navigator.vibrate) navigator.vibrate(60);
+}
+/* In-page "Are you sure?" box (the browser's own confirm box is blocked in some in-app browsers). */
+function askConfirm(title, msg, yesText, onYes){
+  openModal("confirm", title, `<p>${msg}</p><button class="btn" id="cYes">${yesText}</button>`,
+    root => root.querySelector("#cYes").onclick = () => { closeModal(); onYes(); });
+}
+function say(lines){
+  return `<div class="say"><div class="say-t">💬 Say it!</div>${lines.map(l => `<div>“${l}”</div>`).join("")}</div>`;
+}
+
+/* Close-up "modal" view used for every object in the room. */
+function openModal(name, title, html, mount){
+  const ov = $("#overlay");
+  const keepScroll = currentModal === name ? (ov.querySelector(".panel") || {}).scrollTop : 0;
+  ov.innerHTML = `<div class="panel" role="dialog" aria-label="${title}">
+      <div class="panel-head"><h2>${title}</h2><button class="x" aria-label="Close">✕</button></div>
+      <div class="panel-body">${html}</div>
+      <button class="btn ghost back">Back</button></div>`;
+  ov.hidden = false; currentModal = name;
+  ov.querySelector(".x").onclick = closeModal;
+  ov.querySelector(".back").onclick = closeModal;
+  ov.onclick = e => { if (e.target === ov) closeModal(); };
+  ov.querySelector(".panel").scrollTop = keepScroll || 0;
+  if (mount) mount(ov.querySelector(".panel-body"));
+}
+function closeModal(){
+  $("#overlay").hidden = true; $("#overlay").innerHTML = ""; currentModal = null;
+  if (S && !$("#game").hidden) renderRoom();
+}
+
+/* Number keypad (clock safe, cabinet, exit door). onOK returns true if correct. */
+function keypadHTML(len){
+  return `<div class="code" data-kp>${"_".repeat(len)}</div>
+    <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join("")}
+    <button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">OK</button></div>`;
+}
+function mountKeypad(root, len, onOK){
+  let v = ""; const disp = root.querySelector("[data-kp]");
+  const draw = () => disp.textContent = (v + "_".repeat(len)).slice(0, len);
+  root.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    if (k === "del") v = v.slice(0, -1);
+    else if (k === "ok"){
+      if (v.length < len){ wrong(disp, `Please type ${len} numbers.`); return; }
+      if (!onOK(v)){ wrong(disp); v = ""; }
+    } else if (v.length < len) v += k;
+    draw();
+  });
+}
+
+/* ============================================================
+   JS 7. START SCREEN
+   ============================================================ */
+let pickRole = null, pickGame = null;
+function initStart(){
+  $("#nums").innerHTML = [1,2,3,4,5].map(n => `<button class="num" data-n="${n}">${n}</button>`).join("");
+  document.querySelectorAll(".role").forEach(b => b.onclick = () => {
+    pickRole = b.dataset.role;
+    document.querySelectorAll(".role").forEach(x => x.classList.toggle("sel", x === b)); updateStart();
+  });
+  document.querySelectorAll(".num").forEach(b => b.onclick = () => {
+    pickGame = +b.dataset.n;
+    document.querySelectorAll(".num").forEach(x => x.classList.toggle("sel", x === b)); updateStart();
+  });
+  $("#startBtn").onclick = () => {
+    const old = loadSave();
+    const go = () => { S = newState(pickRole, pickGame); save(); enterGame(true); };
+    if (old && !old.end && (Date.now() - old.start) < 3*3600*1000)
+      askConfirm("New game?", `You have an old game (Player ${old.role}, Game ${old.game}). Start a NEW game? The old game will be deleted.`, "Yes, start a new game", go);
+    else go();
+  };
+  $("#continueBtn").onclick = () => { S = loadSave(); enterGame(false); };
+  $("#teacherBtn").onclick = teacherMode;
+  const old = loadSave();
+  if (old && old.role && GAMES[old.game]){
+    $("#continueBtn").hidden = false;
+    $("#continueBtn").textContent = `Continue: Player ${old.role}, Game ${old.game}`;
+  }
+}
+function updateStart(){
+  $("#startBtn").disabled = !(pickRole && pickGame);
+  if (pickRole && pickGame) $("#startBtn").textContent = `Start: Player ${pickRole}, Game ${pickGame}`;
+}
+
+function enterGame(fresh){
+  A = answers(S.game);
+  if (S.end){ showWin(); return; }
+  show("game");
+  $("#roomName").textContent = S.role === "A" ? "📚 Library" : "🔬 Science Lab";
+  $("#who").textContent = `Player ${S.role} · Game ${S.game}`;
+  $("#timer").textContent = fmt(Date.now() - S.start);
+  $("#hintBtn").onclick = openHints;
+  $("#menuBtn").onclick = openMenu;
+  renderRoom();
+  if (fresh) openStory();
+}
+
+function openStory(){
+  const me = S.role === "A" ? "LIBRARY 📚" : "SCIENCE LAB 🔬";
+  const you = S.role === "A" ? "SCIENCE LAB 🔬" : "LIBRARY 📚";
+  openModal("story", "Oh no! 😱", `
+    <p>It's after school. The doors are locked!</p>
+    <p>You are in the <b>${me}</b>.<br>Your partner is in the <b>${you}</b>.</p>
+    <p>You can't see your partner's room. <b>Talk in English</b> and share clues. Escape <b>together</b>!</p>
+    <p>👆 Tap things in the room to look at them.<br>🎒 Things you find go in <b>My Bag</b>.<br>💡 Stuck? Hints open after 2 minutes.</p>
+    ${say(["What can you see?", "I can see a ___.", "Can you say that again, please?"])}`);
+}
+
+function openMenu(){
+  openModal("menu", "Menu", `
+    <p><b>Player ${S.role}</b> · ${S.role==="A"?"Library":"Science Lab"} · <b>Game ${S.game}</b></p>
+    <button class="btn ghost" id="mStory">How to play</button>
+    <button class="btn ghost" id="mRestart">Restart this game</button>
+    <button class="btn ghost" id="mHome">Back to start screen</button>`, root => {
+      root.querySelector("#mStory").onclick = openStory;
+      root.querySelector("#mRestart").onclick = () => askConfirm("Restart?", "Start this game again from the beginning?", "Yes, restart",
+        () => { S = newState(S.role, S.game); save(); enterGame(true); });
+      root.querySelector("#mHome").onclick = () => { closeModal(); location.reload(); };
+  });
+}
+
+/* ============================================================
+   JS 8. ROOMS
+   Each hotspot: id, icon, label, x/y position (% of the room),
+   and an optional show() rule (for things that appear later).
+   ============================================================ */
+function miniClock(){ return clockSVG(A.clock[0], A.clock[1], 42, true); }
+const ROOMS = {
+  A: [
+    { id:"shelf",   icon:"📚", label:"Bookshelf",      x:26, y:24 },
+    { id:"clock",   icon:miniClock, label:"Clock",     x:74, y:20 },
+    { id:"globe",   icon:"🌍", label:"Globe",          x:74, y:47 },
+    { id:"cabinet", icon:"🗄️", label:"Secret cabinet", x:26, y:50, show:() => S.flags.buttonFound },
+    { id:"floor",   icon:"🟫", label:"Strange floor",  x:30, y:81 },
+    { id:"door",    icon:"🚪", label:"Exit door",      x:76, y:81 },
+  ],
+  B: [
+    { id:"board",   icon:"📝", label:"Whiteboard",     x:26, y:22 },
+    { id:"computer",icon:"💻", label:"Computer",       x:74, y:22 },
+    { id:"micro",   icon:"🔬", label:"Microscope",     x:26, y:50 },
+    { id:"drawer",  icon:"🗃️", label:"Drawer",         x:74, y:50 },
+    { id:"safe",    icon:"🔐", label:"Safe",           x:26, y:81 },
+    { id:"door",    icon:"🚪", label:"Exit door",      x:76, y:81 },
+  ],
+};
+
+function renderRoom(){
+  const room = $("#room");
+  room.className = "room " + (S.role === "A" ? "lib" : "lab");
+  room.innerHTML = `<div class="wall"></div><div class="floorbg"></div><div class="tip">🗣️ Talk to your partner!</div>` +
+    ROOMS[S.role].filter(h => !h.show || h.show()).map(h =>
+      `<button class="hs ${S.opened[h.id] ? "" : "new"} ${h.id==="cabinet" && !S.opened.cabinet ? "appear" : ""}" data-id="${h.id}" style="left:${h.x}%;top:${h.y}%">
+        <span class="ic">${typeof h.icon === "function" ? h.icon() : h.icon}</span><span class="lb">${h.label}</span></button>`).join("");
+  room.querySelectorAll(".hs").forEach(b => b.onclick = () => openObject(b.dataset.id));
+  renderInv();
+  updateHintBadge();
+}
+
+/* Records when a puzzle was first seen (for the 2-minute hint timer). */
+function markSeen(p){ if (!S.seen[p]){ S.seen[p] = Date.now(); save(); } }
+
+/* ============================================================
+   JS 9. OBJECTS / PUZZLES
+   ============================================================ */
+function openObject(id){
+  S.opened[id] = true; save();
+  const fn = OBJECTS[S.role + ":" + id]; if (fn) fn();
+}
+
+const OBJECTS = {
+  /* ---------- PLAYER A : LIBRARY ---------- */
+
+  /* Puzzle 1 (A side): A sees the book order and describes it. */
+  "A:shelf"(){
+    markSeen(1);
+    const h = [82, 70, 92, 76];
+    openModal("shelf", "📚 Bookshelf", `
+      <p>Four books are on the shelf. Look from <b>left</b> ⬅️ to <b>right</b> ➡️.</p>
+      <div class="shelf">${A.colors.map((c, n) => `<div class="book" style="background:${COLORS[c]};height:${h[n]}%"><span></span></div>`).join("")}</div>
+      <div class="shelf-board"></div>
+      ${say(["The first book is ___.", "The second book is ___.", "The third one is ___, and the last one is ___."])}`);
+  },
+
+  /* Puzzle 2 (A side): A has the clock. */
+  "A:clock"(){
+    markSeen(2);
+    openModal("clock", "🕰️ Clock", `
+      <p class="center">The clock is broken. It does not move.</p>
+      ${clockSVG(A.clock[0], A.clock[1], 230)}
+      ${say(["It's ___ o'clock.", "It's quarter past ___. / It's half past ___.", "The short hand is on ___. The long hand is on ___."])}`);
+  },
+
+  "A:globe"(){
+    openModal("globe", "🌍 Globe", `<p class="center" style="font-size:3rem;margin:4px">🌏</p>
+      <p>It's a globe. You can see Japan! 🇯🇵<br>But there is no clue here.</p>`);
+  },
+
+  /* Puzzle 3 (A side): A walks on the 5x5 floor. B gives directions. */
+  "A:floor"(){
+    markSeen(3);
+    if (!S.pos) S.pos = A.start.slice();
+    const done = S.flags.buttonFound;
+    openModal("floor", "🟫 Strange floor", `
+      <p>${done ? "You found the hidden button! 🔴" :
+        "There is a <b>hidden button</b> under one tile. Some tiles are broken! Your partner has a map. Tap a tile next to you to move."}</p>
+      ${floorHTML()}
+      <div class="doorline">⬇️ The library door is at the bottom ⬇️</div>
+      ${done ? `<div class="found">CLICK! A <b>secret cabinet</b> opened in the wall. Go and look! 🗄️</div>` :
+        say(["Which way do I go?", "Up, down, left, or right?", "How many tiles?", "OK, I'm here. What's next?"])}`,
+      root => root.querySelectorAll(".tile").forEach(t => t.onclick = () => stepTo(+t.dataset.r, +t.dataset.c, root)));
+  },
+
+  /* Puzzle 3 (A side, part 2): cabinet needs B's drawer number. Gives poster + exit half. */
+  "A:cabinet"(){
+    markSeen(3);
+    if (S.flags.cabinetOpen){
+      openModal("cabinet", "🗄️ Secret cabinet", `<div class="found">The cabinet is open! 🎉</div>
+        <p>You found a <b>symbol poster</b> 🔣 and an <b>exit code card</b> 🎫. They are in your bag.</p>
+        <p>Tap them in <b>My Bag</b> to look at them.</p>`);
+      return;
+    }
+    openModal("cabinet", "🗄️ Secret cabinet", `
+      <p>A secret cabinet! It has a lock with <b>3 numbers</b>. 🔒</p>
+      <p>You don't know the number… Maybe your partner found it?</p>
+      ${keypadHTML(3)}
+      ${say(["Did you find a number?", "What is the number, please?", "Is it four, eight, two?"])}`,
+      root => mountKeypad(root, 3, v => {
+        if (v !== A.drawer) return false;
+        S.flags.cabinetOpen = true; addItem("poster"); addItem("exitcard"); save();
+        toast("It opened! 🎉"); OBJECTS["A:cabinet"](); return true;
+      }));
+  },
+
+  /* Puzzle 5 (both players): type the full exit code. */
+  "A:door"(){ exitDoor(); },
+  "B:door"(){ exitDoor(); },
+
+  /* ---------- PLAYER B : SCIENCE LAB ---------- */
+
+  "B:board"(){
+    markSeen(2);
+    openModal("board", "📝 Whiteboard", `
+      <div class="paper">The code for the safe is<br>the time on the clock<br>in the <b>library</b>. 🕰️</div>
+      <p>Write the time with <b>4 numbers</b>.<br>Example: 9:30 → <b>0930</b></p>
+      ${say(["Is there a clock in the library?", "What time is it on the clock?", "Can you say that again, please?"])}`);
+  },
+
+  /* Puzzle 2 (B side): 4-digit safe. Gives the map. */
+  "B:safe"(){
+    markSeen(2);
+    if (S.flags.safeOpen){
+      openModal("safe", "🔐 Safe", `<div class="found">The safe is open! 🎉</div><p>You found a <b>map</b> 🗺️. It is in your bag. Tap it in <b>My Bag</b>.</p>`);
+      return;
+    }
+    openModal("safe", "🔐 Safe", `<p>The safe needs a code with <b>4 numbers</b>.</p>${keypadHTML(4)}
+      ${say(["What time is it?", "Is it ___ o'clock?"])}`,
+      root => mountKeypad(root, 4, v => {
+        if (v !== A.clockCode) return false;
+        S.flags.safeOpen = true; addItem("map"); save();
+        toast("It opened! 🎉"); OBJECTS["B:safe"](); return true;
+      }));
+  },
+
+  /* Puzzle 1 (B side): colour lock. Gives the 3-digit number. */
+  "B:drawer"(){
+    markSeen(1);
+    if (S.flags.drawerOpen){
+      openModal("drawer", "🗃️ Drawer", `<div class="found">The drawer is open! 🎉</div>
+        <div class="paper">A number:<br><span style="font-size:2.2rem;letter-spacing:.2em">${A.drawer}</span></div>
+        <p>It is in your bag. Maybe your partner needs this number!</p>`);
+      return;
+    }
+    openModal("drawer", "🗃️ Drawer", `
+      <p>The drawer has a <b>color lock</b>. Tap a circle to change the color.</p>
+      <p style="font-size:.9rem;opacity:.8">Hint: the books in the library… 📚</p>
+      <div class="lock" id="lock">${[0,1,2,3].map(n => `<div class="slot"><button data-s="${n}" aria-label="Color ${n+1}"></button><small></small></div>`).join("")}</div>
+      <button class="btn" id="checkLock">Open the drawer</button>
+      ${say(["What color is the first book?", "Is it blue or purple?", "OK. And the second one?"])}`,
+      root => {
+        const draw = () => root.querySelectorAll(".slot").forEach((sl, n) => {
+          const ci = S.lock[n], b = sl.querySelector("button");
+          b.style.background = ci < 0 ? "#ddd" : COLORS[COLOR_NAMES[ci]];
+          b.textContent = ci < 0 ? "?" : "";
+          sl.querySelector("small").textContent = ci < 0 ? "" : COLOR_NAMES[ci];
+        });
+        root.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+          const n = +b.dataset.s; S.lock[n] = (S.lock[n] + 1) % COLOR_NAMES.length; save(); draw();
+        });
+        root.querySelector("#checkLock").onclick = () => {
+          const ok = S.lock.every((ci, n) => COLOR_NAMES[ci] === A.colors[n]);
+          if (!ok){ wrong(root.querySelector("#lock")); return; }
+          S.flags.drawerOpen = true; addItem("number"); save(); toast("It opened! 🎉"); OBJECTS["B:drawer"]();
+        };
+        draw();
+      });
+  },
+
+  "B:micro"(){
+    openModal("micro", "🔬 Microscope", `<p class="center" style="font-size:3rem;margin:4px">🦠</p>
+      <p>You look in the microscope. You can see very small things… but no clue here.</p>`);
+  },
+
+  /* Puzzle 4 (B side): computer password = 5 symbols. Gives exit half. */
+  "B:computer"(){
+    markSeen(4);
+    if (S.flags.computerOpen){
+      openModal("computer", "💻 Computer", `<div class="screen-pc">&gt; PASSWORD OK ✔<br>&gt; WELCOME!<br><br>&gt; EXIT CODE (second half):<br>
+        <span style="font-size:2rem;letter-spacing:.3em">_ _ ${A.exitB.split("").join(" ")}</span></div>
+        <p>The code is on a card in your bag 🎫. Your partner has the first half!</p>`);
+      return;
+    }
+    openModal("computer", "💻 Computer", `
+      <div class="screen-pc">&gt; LOCKED 🔒<br>&gt; PASSWORD = 5 LETTERS<br>
+        <div class="pw-row">${A.poster.password.map((s, n) => `<div>${symbolSVG(s, 50)}<br>${n + 1}</div>`).join("")}</div>
+        &gt; What letters are these symbols?</div>
+      <input class="pwinput" id="pw" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="?????">
+      <button class="btn" id="pwOK">Enter</button>
+      ${say(["The first symbol is a star inside a circle.", "What letter is it?", "The next one is a heart. Just a heart."])}`,
+      root => {
+        const inp = root.querySelector("#pw");
+        const go = () => {
+          if (inp.value.trim().toUpperCase() !== A.word){ wrong(inp); inp.value = ""; return; }
+          S.flags.computerOpen = true; addItem("exitcard"); save(); toast("Password OK! 🎉"); OBJECTS["B:computer"]();
+        };
+        root.querySelector("#pwOK").onclick = go;
+        inp.onkeydown = e => { if (e.key === "Enter") go(); };
+      });
+  },
+};
+
+/* Analog clock (SVG). mini = small icon without numbers. */
+function clockSVG(h, m, size, mini){
+  const hand = (deg, len, w, col) => { const a = deg * Math.PI / 180;
+    return `<line x1="100" y1="100" x2="${(100 + len*Math.sin(a)).toFixed(1)}" y2="${(100 - len*Math.cos(a)).toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  let s = `<svg class="clock" viewBox="0 0 200 200" width="${size}" height="${size}" aria-label="clock">
+    <circle cx="100" cy="100" r="92" fill="#fff" stroke="#1F2F5C" stroke-width="${mini ? 14 : 8}"/>`;
+  if (!mini){
+    for (let t = 0; t < 60; t++){ const a = t * 6 * Math.PI / 180, r1 = t % 5 ? 84 : 78;
+      s += `<line x1="${100 + r1*Math.sin(a)}" y1="${100 - r1*Math.cos(a)}" x2="${100 + 88*Math.sin(a)}" y2="${100 - 88*Math.cos(a)}" stroke="#555" stroke-width="${t % 5 ? 1.5 : 3.5}"/>`; }
+    for (let i = 1; i <= 12; i++){ const a = i * 30 * Math.PI / 180;
+      s += `<text x="${(100 + 64*Math.sin(a)).toFixed(1)}" y="${(100 - 64*Math.cos(a) + 7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="700" fill="#1F2F5C">${i}</text>`; }
+  }
+  s += hand(((h % 12) + m / 60) * 30, 46, mini ? 14 : 9, "#1F2F5C");   // short hand = hour
+  s += hand(m * 6, 70, mini ? 9 : 5, "#E53935");                         // long hand = minutes
+  return s + `<circle cx="100" cy="100" r="${mini ? 12 : 7}" fill="#1F2F5C"/></svg>`;
+}
+
+/* ----- Puzzle 3 helpers: floor grid (A) ----- */
+const onPath = (r, c) => A.path.some(p => p[0] === r && p[1] === c);
+function floorHTML(){
+  let h = `<div class="grid" id="fgrid">`;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++){
+    const here = S.pos && S.pos[0] === r && S.pos[1] === c;
+    const isStart = A.start[0] === r && A.start[1] === c;
+    const isBtn = S.flags.buttonFound && A.end[0] === r && A.end[1] === c;
+    const near = !S.flags.buttonFound && S.pos && Math.abs(S.pos[0] - r) + Math.abs(S.pos[1] - c) === 1;
+    h += `<button class="tile ${isStart ? "start" : ""} ${here ? "here" : ""} ${isBtn ? "btn-tile" : ""} ${near ? "near" : ""}" data-r="${r}" data-c="${c}" aria-label="row ${r+1} column ${c+1}">
+      ${here ? "🙂" : isBtn ? "🔴" : isStart ? "<small>START</small>" : ""}</button>`;
+  }
+  return h + `</div>`;
+}
+function stepTo(r, c, root){
+  if (S.flags.buttonFound) return;
+  const grid = root.querySelector("#fgrid");
+  if (Math.abs(S.pos[0] - r) + Math.abs(S.pos[1] - c) !== 1){
+    wrong(grid, "One step only: up, down, left, or right."); return;
+  }
+  if (!onPath(r, c)){
+    S.pos = A.start.slice(); save();
+    wrong(grid, "Oops! That tile is broken. 😵 Back to START."); OBJECTS["A:floor"](); return;
+  }
+  S.pos = [r, c];
+  if (r === A.end[0] && c === A.end[1]){ S.flags.buttonFound = true; toast("You found a button! CLICK! 🔴", 2500); }
+  save(); OBJECTS["A:floor"]();
+}
+
+/* ----- Puzzle 3 helper: map (B) ----- */
+function mapHTML(){
+  const arrow = {U:"↑", D:"↓", L:"←", R:"→"};
+  let h = `<div class="mapgrid">`;
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++){
+    const n = A.path.findIndex(p => p[0] === r && p[1] === c);
+    let inside = "";
+    if (n === A.path.length - 1) inside = "★";
+    else if (n >= 0) inside = arrow[A.moves[n]];
+    if (n === 0) inside += "<small>START</small>";
+    h += `<div class="mcell ${n >= 0 ? "path" : ""}">${inside}</div>`;
+  }
+  return h + `</div>`;
+}
+
+/* ----- Puzzle 5: exit door (same for both players) ----- */
+function exitDoor(){
+  markSeen(5);
+  openModal("door", "🚪 Exit door", `
+    <p>The door is locked. 🔒 It needs a code with <b>4 numbers</b>.</p>
+    ${keypadHTML(4)}
+    ${say(["What's your half of the code?", "My numbers are ___ and ___.", "Let's type the code together!"])}`,
+    root => mountKeypad(root, 4, v => {
+      if (v !== A.exit) return false;
+      S.end = Date.now(); save(); closeModal(); showWin(); return true;
+    }));
+}
+
+/* ============================================================
+   JS 10. BAG (INVENTORY)
+   ============================================================ */
+const ITEMS = {
+  number:   { icon:"📄", name:"Number",       open(){ openModal("i-number", "📄 Paper from the drawer",
+                `<div class="paper">${A.drawer}</div><p>A number with 3 digits. Who needs it? Ask your partner!</p>`); } },
+  map:      { icon:"🗺️", name:"Map",          open(){ markSeen(3); openModal("i-map", "🗺️ Map of the library floor",
+                `<p>Your partner is on <b>START</b>. Follow the arrows to the ★ button.<br>Tell your partner where to go!</p>
+                 ${mapHTML()}<div class="doorline">⬇️ The library door is at the bottom ⬇️</div>
+                 <p style="font-size:.9rem">Your partner also needs the <b>number from the drawer</b> 📄 later.</p>
+                 ${say(["Go up two tiles.", "Now go right three tiles.", "Stop! Where are you now?"])}`); } },
+  poster:   { icon:"🔣", name:"Poster",       open(){ markSeen(4); openModal("i-poster", "🔣 Symbol poster",
+                `<p>Each symbol is a letter. Listen to your partner and find the symbols!</p>
+                 <div class="poster">${A.poster.map.map(m => `<div class="pcell">${symbolSVG(m.sym, 48)}<b>${m.letter}</b></div>`).join("")}</div>
+                 ${say(["Can you describe the first symbol?", "Is it a moon inside a square?", "That's the letter ___."])}`); } },
+  exitcard: { icon:"🎫", name:"Exit code",    open(){ markSeen(5);
+                const txt = S.role === "A" ? `${A.exitA.split("").join(" ")} _ _` : `_ _ ${A.exitB.split("").join(" ")}`;
+                openModal("i-exit", "🎫 Exit code card", `<div class="paper">EXIT CODE<br><span style="font-size:2.2rem;letter-spacing:.25em">${txt}</span></div>
+                 <p>You have <b>${S.role === "A" ? "the first half" : "the second half"}</b>. Your partner has the other half!</p>
+                 ${say(["I have the " + (S.role === "A" ? "first" : "second") + " half.", "What are your numbers?"])}`); } },
+};
+function addItem(id){ if (!S.inv.includes(id)) S.inv.push(id); }
+function renderInv(){
+  const box = $("#invItems");
+  box.innerHTML = S.inv.length ? S.inv.map(id => `<button class="item" data-i="${id}"><span class="ic">${ITEMS[id].icon}</span><small>${ITEMS[id].name}</small></button>`).join("")
+                               : `<span class="empty">Empty. Find things in the room!</span>`;
+  box.querySelectorAll(".item").forEach(b => b.onclick = () => ITEMS[b.dataset.i].open());
+}
+
+/* ============================================================
+   JS 11. HINTS
+   One hint per puzzle, per player. A hint unlocks 2 minutes
+   after the player FIRST SEES that puzzle.
+   ============================================================ */
+const PUZZLE_NAMES = { 1:"Colors", 2:"Clock", 3:"Directions", 4:"Symbols", 5:"Exit" };
+const HINTS = {
+  A: {
+    1: "Your partner has a color lock. Look at the bookshelf and tell your partner the colors from left to right: “The first book is …”.",
+    2: "Your partner needs the time on your clock. The short hand shows the hour. The long hand shows the minutes. Say: “It's … ”.",
+    3: "Your partner has a map of your floor. Ask: “Which way do I go?” Move one tile at a time. If a tile breaks, you go back to START. After the button, the cabinet needs the 3 numbers from your partner's drawer.",
+    4: "Open the poster in your bag. Your partner describes a symbol, for example “a moon inside a square”. Find it on the poster and say the letter.",
+    5: "Your exit code card has the first two numbers. Your partner has the last two numbers. Say your numbers, listen, and type all 4 on the door.",
+  },
+  B: {
+    1: "The colors are on a bookshelf in the library. Ask your partner: “What color is the first book?” Tap each circle until the colors match.",
+    2: "The note says the code is the time on the library clock. Ask: “What time is it on the clock?” Then type 4 numbers. Example: 9:30 → 0930.",
+    3: "Open the map in your bag. Your partner starts on START. Say: “Go up two tiles. Go right one tile.” Your partner also needs your drawer number for the cabinet.",
+    4: "Your partner has a poster with letters. Describe each symbol: the outside shape and the inside shape. “A star inside a circle.” Write the 5 letters.",
+    5: "Your exit code card has the last two numbers. Your partner has the first two numbers. Put them together and type all 4 on the door.",
+  },
+};
+function hintState(p){
+  if (!S.seen[p]) return { locked: true, msg: "Find this puzzle first." };
+  const left = S.seen[p] + HINT_DELAY_MS - Date.now();
+  if (left >= 1000) return { locked: true, msg: `Hint opens in ${fmt(left)} ⏳` };
+  return { locked: false };
+}
+let hintsCounting = false; // true while the open hint panel shows a countdown
+function openHints(){
+  hintsCounting = [1,2,3,4,5].some(p => S.seen[p] && hintState(p).locked);
+  openModal("hints", "💡 Hints", `<p style="font-size:.92rem">Try first! A hint opens 2 minutes after you find a puzzle.</p>` +
+    [1,2,3,4,5].map(p => { const st = hintState(p);
+      return `<div class="hrow"><b>${p}. ${PUZZLE_NAMES[p]}</b>${
+        st.locked ? `<div class="wait">${st.msg}</div>` :
+        S.hintShown[p] ? `<div class="htext">${HINTS[S.role][p]}</div>` :
+        `<button class="btn small" data-h="${p}">Show hint</button>`}</div>`; }).join(""),
+    root => root.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { S.hintShown[b.dataset.h] = true; save(); openHints(); }));
+}
+function updateHintBadge(){
+  const ready = [1,2,3,4,5].some(p => !hintState(p).locked && !S.hintShown[p]);
+  const btn = $("#hintBtn"), old = btn.querySelector(".badge");
+  if (ready && !old) btn.insertAdjacentHTML("beforeend", `<span class="badge"></span>`);
+  if (!ready && old) old.remove();
+}
+
+/* ============================================================
+   JS 12. WIN SCREEN
+   ============================================================ */
+function fmt(ms){
+  const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+  return (h ? h + ":" + pad2(m) : m) + ":" + pad2(s);
+}
+function showWin(){
+  show("win");
+  $("#win").innerHTML = `
+    <div class="sp-logo" aria-label="Speak Plus">speak<svg><use href="#plus"/></svg></div>
+    <div class="confetti">🎉🔓🎉</div>
+    <h1>You escaped!</h1>
+    <p>Great teamwork, Player ${S.role}!</p>
+    <div class="bigtime">${fmt(S.end - S.start)}</div>
+    <p>Your time</p>
+    <p>Did your partner escape too?<br>Say: “We did it! High five!” ✋</p>
+    <button class="btn ghost" id="again" style="max-width:300px">Play again</button>`;
+  $("#again").onclick = () => { clearSave(); location.reload(); };
+}
+
+/* ============================================================
+   JS 13. TEACHER MODE — all answers for a game number.
+   ============================================================ */
+function teacherMode(){
+  openModal("pin", "👩‍🏫 Teacher mode", `<p>Please type the teacher PIN.</p>
+    <input class="pwinput" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+    <button class="btn" id="pinOK">OK</button>`, root => {
+      const inp = root.querySelector("#pin");
+      const go = () => { if (inp.value.trim() === TEACHER_PIN) showTeacher(pickGame || 1); else { wrong(inp, "Wrong PIN"); inp.value = ""; } };
+      root.querySelector("#pinOK").onclick = go;
+      inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  });
+}
+function showTeacher(g){
+  const a = answers(g);
+  openModal("teacher", "👩‍🏫 Teacher mode", `
+    <div class="tgame">${[1,2,3,4,5].map(n => `<button data-g="${n}" class="${n === g ? "sel" : ""}">${n}</button>`).join("")}</div>
+    <div class="ans"><b>1. Colors</b> (A's books → B's lock):<br>${a.colors.map(c => `<span class="sw" style="background:${COLORS[c]}"></span>${c}`).join(" → ")}
+      <br>Drawer number (B gets it): <b>${a.drawer}</b></div>
+    <div class="ans"><b>2. Clock</b>: ${a.clockText}<br>Safe code (B types): <b>${a.clockCode}</b></div>
+    <div class="ans"><b>3. Directions</b> (from START, bottom row, column ${a.start[1] + 1}):<br><b>${movesText(a.moves)}</b>
+      <br>Cabinet code (A types): <b>${a.drawer}</b></div>
+    <div class="ans"><b>4. Symbols</b>: password <b>${a.word}</b><br>
+      ${a.poster.password.map((s, n) => `${symbolSVG(s, 22)} ${symbolText(s)} = <b>${a.word[n]}</b>`).join("<br>")}</div>
+    <div class="ans"><b>5. Exit code</b> (both type it): <b>${a.exit}</b><br>A has ${a.exitA}__, B has __${a.exitB}</div>
+    <p style="font-size:.85rem;opacity:.75">Order of play: 1 → 2 → 3 → 4 → 5. Player A and Player B need the same game number.</p>`,
+    root => root.querySelectorAll("[data-g]").forEach(b => b.onclick = () => showTeacher(+b.dataset.g)));
+}
+
+/* ============================================================
+   JS 14. TIMER + BOOT
+   ============================================================ */
+setInterval(() => {
+  if (!S || S.end || $("#game").hidden) return;
+  $("#timer").textContent = fmt(Date.now() - S.start);
+  updateHintBadge();
+  if (currentModal === "hints" && hintsCounting) openHints(); // refresh countdowns (and the moment they unlock)
+}, 1000);
+
+initStart();
+window.SPE = { answers, GAMES, movesText }; // used by the automatic test script
+</script>
+</body>
+</html>

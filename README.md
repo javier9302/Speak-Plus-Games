@@ -1,7 +1,7 @@
 # Speak Plus Games
 
 Juegos y actividades para profesores de inglés, con la marca de Speak Plus (スピークプラス).
-Juegos: **Word Drop**, **City Run**, **Trade Gate** y **Speak Plus City**.
+Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City** y **Escape Room**.
 
 ## Cómo abrirlo
 
@@ -30,6 +30,9 @@ Games/
 │   └── city-run.css        Estilos de City Run
 ├── lantern-island/         Lantern Island: juego con servidor Node, con su propio README
 ├── trade-gate/             Trade Gate: juego aparte, con su propio README, css/, js/, data/ y tests/
+├── escape-room/
+│   ├── index.html          Escape Room completo en un solo archivo (para móviles)
+│   └── tests/play.mjs      Prueba automática: juega las 5 partidas con dos "móviles"
 ├── speak-plus-city/        Speak Plus City: juego de tablero con dos ventanas, con su propio README, start.command/start.bat y tests/
 ├── CLAUDE.md               Contexto del proyecto para Claude Code
 └── README.md
@@ -76,6 +79,18 @@ Juego cooperativo para 2 a 4 alumnos en una pantalla. Cada jugador recoge un rec
 ## Speak Plus City
 
 Juego de tablero tipo Monopoly para 2 a 6 alumnos de niveles mezclados: cada acción (comprar, pedir el alquiler, negociar, pujar, pedir un préstamo) es una frase en inglés y el profesor, que hace de banco, la aprueba. El alquiler solo se cobra si el dueño lo pide antes de la siguiente tirada. Dos ventanas en el mismo navegador: el tablero en el proyector y el panel del profesor en el portátil. Opcional: los alumnos se unen con un código QR y juegan con el móvil, donde ven solo su dinero, sus propiedades y su misión. Se arranca con `start.command` (Mac) o `start.bat` (Windows), o en internet con Render (`render.yaml`). Los textos se cambian en `editor.html`, sin tocar código. Ver `speak-plus-city/README.md`.
+
+## Escape Room
+
+Escape room cooperativo para parejas (nivel A2–B1, 14 años o más). Cada alumno usa su propio móvil; los móviles no se conectan entre sí, así que tienen que **hablar en inglés** para compartir las pistas. El jugador A está en la biblioteca y el B en el laboratorio.
+
+- Los dos eligen el mismo **número de partida** (1–5). Cada número cambia todas las respuestas, para que las parejas no se copien.
+- 5 puzzles, cada uno con información de los dos: colores de los libros → candado de colores; reloj → caja fuerte; mapa → suelo de 5×5 con baldosas rotas; símbolos → contraseña; y la mitad del código de salida cada uno.
+- Respuesta incorrecta: la pantalla tiembla y dice "Try again", sin penalización. Pistas en inglés que se abren 2 minutos después de encontrar cada puzzle. Cronómetro y pantalla final "You escaped!".
+- Cada objeto tiene un cuadro **"Say it!"** con frases útiles.
+- **Teacher mode** (PIN `2468`, se cambia en `TEACHER_PIN`): todas las respuestas de cada número de partida.
+- Un solo archivo, sin servidor; funciona con `file://`, sin internet y en GitHub Pages. Para clase: compartir el enlace de GitHub Pages con un QR.
+- Prueba: `node escape-room/tests/play.mjs` (necesita Playwright y Chromium).
 
 ## Lantern Island
 

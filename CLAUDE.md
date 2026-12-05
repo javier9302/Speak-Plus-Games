@@ -95,6 +95,16 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Necesita servidor y build: `npm install`, `npm run dev` en clase; `npm run build` + `npm start` en producción (un solo puerto sirve juego y página). No tiene tarjeta en el menú.
 - En internet: servicio `stealth-squad` en `render.yaml` (región Singapur, `rootDir: Commands/stealth-squad`, sin variables). Las salas viven en memoria: una sola instancia. Pasos en `Commands/stealth-squad/docs/DEPLOY.md`.
 
+## Escape Room (carpeta `escape-room/`)
+
+- Escape room cooperativo para 2 alumnos (A2–B1), cada uno con su móvil en vertical. Los móviles **no** se conectan: los alumnos tienen que hablar. A = Library, B = Science Lab. Interfaz en inglés sencillo.
+- Un solo archivo (`escape-room/index.html`, lo pidió el profesor): HTML/CSS/JS sin servidor, funciona con `file://` y sin internet. Copia los tokens de marca y el `<symbol id="plus">` (no enlaza `../shared/`); con modo oscuro. Los objetos de las salas (libros, reloj, papel, mapa, póster) tienen colores propios; los colores del puzzle 1 (`COLORS`) deben ser nombres fáciles.
+- Datos de cada número de partida (1–5) en `GAMES`: orden de colores, hora, número del cajón (= código del armario de A), columna de START y camino (`U/D/L/R`), palabra de 5 letras, mitades del código de salida. `answers(game)` lo calcula todo y lo usan el juego y Teacher mode. El póster de símbolos sale de un generador con semilla (`mulberry32`), igual en los dos móviles.
+- Cadena: colores (A→B) abre el cajón (número) · reloj (A→B) abre la caja fuerte (mapa) · mapa (B→A) lleva al botón; el armario de A pide el número de B y da el póster y la 1.ª mitad · símbolos (B describe, A traduce) dan a B la 2.ª mitad · los dos teclean el código completo en su puerta.
+- Pisar una baldosa fuera del camino devuelve a START (si no, A podría probar las 25 sin hablar). Pistas: una por puzzle y jugador (`HINTS`), se abren `HINT_DELAY_MS` (2 min) después de ver el puzzle por primera vez.
+- Sin `alert/confirm/prompt` (bloqueados en navegadores de apps como LINE): se usan `askConfirm` y modales propios. Estado en `S`, guardado en localStorage con la clave `speakPlusEscape.v1`.
+- Tras cambiar datos o lógica: `node escape-room/tests/play.mjs` (juega las 5 partidas como A y B, comprueba pistas, guardado, Teacher mode, modo oscuro y que las respuestas no se repitan entre partidas).
+
 ## Al añadir juegos nuevos
 
 - Crear una carpeta en minúsculas con guiones (`mi-juego/`) con su `index.html`, su JS y su CSS. Enlazar `../shared/styles.css` y copiar la cabecera (fuentes y `<symbol id="plus">`) de `word-drop/index.html`.
