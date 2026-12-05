@@ -51,3 +51,16 @@ a.btn{text-decoration:none}
 .dub-art-dots circle:nth-child(3){fill:#FDD835}
 .dub-art-say rect{fill:var(--surface);stroke:var(--fg);stroke-width:3}
 .dub-art-say text{font-weight:700;font-size:17px;text-anchor:middle;fill:var(--fg)}
+
+/* Escape Room */
+.er-art{position:absolute;inset:0;width:100%;height:100%}
+.er-art-p1>rect:first-child{fill:var(--primary)}
+.er-art-p2>rect:first-child{fill:var(--sky)}
+.er-art-scr{fill:var(--surface)}
+.er-art-book{fill:var(--accent)}
+.er-art-book2{fill:var(--sky)}
+.er-art-book3{fill:#FDD835}
+.er-art-dial{fill:none;stroke:var(--fg);stroke-width:4}
+.er-art-hand{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
+.er-art-say rect,.er-art-say path,.er-art-say2 rect,.er-art-say2 path{fill:var(--surface);stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}
+.er-art-say text,.er-art-say2 text{font-weight:700;font-size:16px;text-anchor:middle;fill:var(--fg)}
