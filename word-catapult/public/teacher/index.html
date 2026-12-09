@@ -12,6 +12,10 @@
 
     <header class="top">
       <h1>Word <span>Catapult</span> <small>Teacher</small></h1>
+      <div class="join-info">
+        Tablets: <b id="join-url">…</b>
+        <a href="/screen" target="_blank" class="btn small">📺 Projector screen</a>
+      </div>
       <div class="status">
         <span id="phase" class="phase">Lobby</span>
         <span id="round-no"></span>
@@ -28,6 +32,8 @@
       <span class="spacer"></span>
       <label>Time <input id="set-duration" type="number" min="10" max="180" step="5" /> s</label>
       <label>Castle life <input id="set-hp" type="number" min="20" max="1000" step="10" /></label>
+      <label title="Sounds on the kids' tablets"><input id="set-tablet-sound" type="checkbox" /> Tablet sounds</label>
+      <label title="Sounds on this computer"><input id="set-my-sound" type="checkbox" /> My sounds</label>
       <button id="btn-reset" class="danger">↺ New game</button>
     </nav>
 
@@ -64,6 +70,34 @@
         <div id="results" class="results"></div>
       </section>
     </main>
+
+    <section class="card stats-card">
+      <div class="log-head">
+        <h2>Stats <small>this game</small></h2>
+        <a class="btn" href="/teacher/stats.csv" download>⬇ Stats CSV</a>
+      </div>
+      <div id="t-awards" class="awards"></div>
+      <div class="stats-grid">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Words</th>
+              <th>Right keys</th>
+              <th>Fastest</th>
+              <th>Hits</th>
+              <th>Damage</th>
+            </tr>
+          </thead>
+          <tbody id="t-stats"></tbody>
+        </table>
+        <div class="mixups">
+          <h3>Letters to practise</h3>
+          <p class="mix-help">Expected → typed</p>
+          <ul id="t-mixups"></ul>
+        </div>
+      </div>
+    </section>
 
     <section class="card log">
       <div class="log-head">

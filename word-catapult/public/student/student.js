@@ -3,7 +3,8 @@
 
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
-import { unlock, play } from '/shared/sounds.js';
+import { unlock, play, setMuted } from '/shared/sounds.js';
+import { awardsHTML } from '/shared/stats-view.js';
 
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'word-catapult-token';
@@ -16,7 +17,10 @@ let lastStatus = null;  // to play sounds once when the status changes
 let lastPhase = null;
 let lastTurnMine = false;
 let lastShotSeen = null;
+let lastTick = null;
+let overShown = false;  // the end-of-game card was opened once
 const view = new BattleView($('canvas'));
+view.setSounds(play);
 
 const net = connect({
   onOpen: () => net.send({ t: 'hello', role: 'student', token }),
@@ -63,7 +67,7 @@ function onMessage(msg) {
       letterFeedback(msg);
       break;
     case 'shot':
-      view.playShot(msg, play);
+      view.playShot(msg);
       break;
     case 'state':
       state = msg;
@@ -142,6 +146,7 @@ function render() {
   const s = state;
   const you = s.you;
   if (!you) return show('s-join');
+  setMuted(s.sound === false); // the teacher can turn tablet sounds off
 
   if (s.phase !== lastPhase) {
     if (s.phase === 'round') play('start');
@@ -149,7 +154,10 @@ function render() {
     lastPhase = s.phase;
   }
   if (you.status !== lastStatus) {
-    if (you.status === 'won') play('win');
+    if (you.status === 'won') {
+      play('win');
+      confetti();
+    }
     if (you.status === 'lost' && lastStatus === 'playing') play('lose');
     lastStatus = you.status;
   }
@@ -207,7 +215,10 @@ function renderRound() {
     const k = (left * 1000) / state.round.durationMs;
     $('timer-bar').style.width = `${Math.max(0, Math.min(1, k)) * 100}%`;
     $('timer-bar').classList.toggle('low', left <= 5);
-    $('timer-num').textContent = Math.ceil(left);
+    const sec = Math.ceil(left);
+    $('timer-num').textContent = sec;
+    if (sec <= 5 && sec > 0 && sec !== lastTick && !state.round.paused) play('tick');
+    lastTick = sec;
   };
   update();
   tick = setInterval(update, 250);
@@ -260,7 +271,10 @@ function renderBattle() {
   const banner = $('banner');
   const mine = b?.turn?.side === 'team' && b.turn.by === state.you.id && !b.busy && state.phase === 'battle';
   view.setAim(mine ? 'team' : null, (aim) => net.send({ t: 'launch', ...aim }));
-  if (mine && !lastTurnMine) play('turn');
+  if (mine && !lastTurnMine) {
+    play('turn');
+    navigator.vibrate?.([120, 80, 120]); // Android tablets buzz; iPad ignores it
+  }
   lastTurnMine = mine;
 
   banner.className = 'banner';
@@ -268,11 +282,26 @@ function renderBattle() {
     const won = state.winner === 'team';
     banner.textContent = won ? '🏆 Your team wins! 🏆' : '🏰 The teacher wins! Try again!';
     banner.classList.add(won ? 'win' : 'lose');
-    if (lastShotSeen !== 'over') play(won ? 'fanfare' : 'lose');
+    if (lastShotSeen !== 'over') {
+      // Let the castle fall, then the party and the card with this kid's numbers.
+      setTimeout(() => {
+        play(won ? 'fanfare' : 'lose');
+        view.celebrate(state.winner);
+      }, 1300);
+      setTimeout(() => {
+        if (state.phase === 'over' && !overShown) {
+          overShown = true;
+          $('over-card').classList.remove('hidden');
+        }
+      }, 3500);
+    }
     lastShotSeen = 'over';
+    renderOverCard(won);
     return;
   }
   lastShotSeen = null;
+  overShown = false;
+  $('over-card').classList.add('hidden');
   if (!b || b.done) {
     banner.textContent = 'Battle done! Wait for new words 👂';
   } else if (b.busy) {
@@ -285,4 +314,40 @@ function renderBattle() {
   } else {
     banner.textContent = "Teacher's turn 😈";
   }
+}
+
+// ── End of the game ──
+
+$('over-card').addEventListener('click', () => $('over-card').classList.add('hidden'));
+
+function renderOverCard(won) {
+  const st = state.stats;
+  if (!st) return;
+  $('over-title').textContent = won ? '🏆 We won! 🏆' : 'Good game! 👏';
+  const me = st.rows.find((r) => r.id === state.you.id);
+  $('my-stats').innerHTML = me
+    ? `<div><b>${me.solved}/${me.words}</b>words</div>
+       <div><b>${me.accuracy == null ? '–' : me.accuracy + '%'}</b>right keys</div>
+       <div><b>${me.hits}/${me.throws}</b>hits</div>`
+    : '';
+  $('over-awards').innerHTML = awardsHTML(st);
+  // Highlight this kid's own awards.
+  [...$('over-awards').children].forEach((el, i) => el.classList.toggle('me', st.awards[i].name === state.you.name));
+}
+
+/** Little paper pieces falling over the screen. */
+function confetti() {
+  const box = $('confetti');
+  const colors = ['#eb5757', '#f2c94c', '#27ae60', '#2f80ed', '#9b51e0', '#f2994a'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('i');
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty('--dx', (Math.random() - 0.5) * 200 + 'px');
+    p.style.setProperty('--r', Math.random() * 900 + 'deg');
+    p.style.setProperty('--t', 1.2 + Math.random() * 1.2 + 's');
+    p.style.animationDelay = Math.random() * 0.3 + 's';
+    box.appendChild(p);
+  }
+  setTimeout(() => (box.innerHTML = ''), 3000);
 }

@@ -1,5 +1,6 @@
-// Battle drawing on a <canvas>, used by the tablets and the teacher panel.
+// Battle drawing on a <canvas>, used by the tablets, the teacher panel and the projector.
 // It draws what the server says; the only input is the aim (drag and let go).
+// Effects (rocks, smoke, collapse, confetti) are only for show: they never change the game.
 
 import { WORLD, castleZones, launchPoint, simulate, clampAim, MIN_POWER, BALL_R } from './physics.js';
 
@@ -7,26 +8,38 @@ const COLORS = {
   team: { flag: '#2f80ed', roof: '#1c5fbf', label: 'TEAM' },
   teacher: { flag: '#eb5757', roof: '#b83232', label: 'TEACHER' },
 };
-const MAX_PULL = 200; // world units of drag for full power
+const MAX_PULL = 200;      // world units of drag for full power
+const HOLES = 12;          // damage holes drawn when a castle is at 0 life
+const FALL_MS = 1400;      // collapse animation
+const GRAVITY_FX = 900;    // gravity for rocks and confetti (looks better than the real one)
+const SIDES = ['team', 'teacher'];
 
 export class BattleView {
   /** @param {HTMLCanvasElement} canvas */
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.castles = { team: 100, teacher: 100, max: 100 };
+    this.castles = null;     // { team, teacher, max } from the server
+    this.shown = null;       // life shown in the bars (slides towards the real value)
+    this.fallAt = { team: null, teacher: null }; // time the castle started to fall
     this.scale = 1;
     this.ball = null;        // [x, y] while flying
-    this.trail = [];
-    this.effects = [];       // explosions and floating texts
+    this.effects = [];       // rings and floating texts
+    this.particles = [];     // rocks, smoke, dirt, confetti
     this.aim = null;         // { side, onFire, drag }
     this.shake = 0;
-    this.lastHit = { team: 0, teacher: 0 }; // time of last hit, for a flash
+    this.lastHit = { team: 0, teacher: 0 };
+    this.holes = { team: makeHoles('team'), teacher: makeHoles('teacher') };
+    this.sounds = null;
     this.resize();
     // Also fires when a hidden screen with the canvas becomes visible.
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.bindPointer();
-    const loop = () => {
+    let last = performance.now();
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      this.update(dt);
       this.draw();
       requestAnimationFrame(loop);
     };
@@ -42,8 +55,55 @@ export class BattleView {
     this.scale = this.canvas.width / WORLD.w;
   }
 
+  /** Sound player: (name) => void. Optional. */
+  setSounds(fn) {
+    this.sounds = fn;
+  }
+
+  /** New life values from the server. A castle that reaches 0 now falls with an animation. */
   setCastles(c) {
-    if (c) this.castles = c;
+    if (!c) return;
+    const first = !this.castles;
+    for (const side of SIDES) {
+      const was = this.castles ? this.castles[side] : null;
+      if (c[side] > 0) this.fallAt[side] = null;
+      else if (first || was <= 0) this.fallAt[side] ??= -1e9; // already down when the page opened
+      else if (this.fallAt[side] == null) this.collapse(side);
+    }
+    if (first || c.max !== this.castles.max) this.shown = { team: c.team, teacher: c.teacher };
+    this.castles = c;
+  }
+
+  collapse(side) {
+    this.fallAt[side] = performance.now();
+    this.shake = 26;
+    this.sounds?.('collapse');
+    const [tower, wall] = castleZones(side);
+    for (let i = 0; i < 30; i++) {
+      const z = i % 2 ? tower : wall;
+      this.rock(z.x + Math.random() * z.w, z.y + Math.random() * z.h, (Math.random() - 0.5) * 300, -Math.random() * 300);
+    }
+    for (let i = 0; i < 14; i++) this.smoke(wall.x + Math.random() * wall.w, WORLD.ground - Math.random() * 60, 1.6);
+  }
+
+  /** Confetti over the winning side. */
+  celebrate(side) {
+    const cx = side === 'teacher' ? WORLD.w * 0.75 : WORLD.w * 0.25;
+    const colors = ['#eb5757', '#f2c94c', '#27ae60', '#2f80ed', '#9b51e0', '#f2994a'];
+    for (let i = 0; i < 160; i++) {
+      this.particles.push({
+        kind: 'confetti',
+        x: cx + (Math.random() - 0.5) * 500,
+        y: -20 - Math.random() * 300,
+        vx: (Math.random() - 0.5) * 60,
+        vy: 40 + Math.random() * 80,
+        rot: Math.random() * 6,
+        vr: (Math.random() - 0.5) * 10,
+        size: 6 + Math.random() * 6,
+        color: colors[i % colors.length],
+        life: 6,
+      });
+    }
   }
 
   /** Let the player aim. side: 'team' | 'teacher'. onFire({angle, power}). null to stop. */
@@ -78,15 +138,15 @@ export class BattleView {
     c.addEventListener('pointermove', (e) => {
       if (this.aim?.drag) this.aim.drag.cur = this.toWorld(e);
     });
-    const end = (e, cancel) => {
+    const end = (cancel) => {
       const a = this.aim;
       if (!a?.drag) return;
       const shot = this.dragAim();
       a.drag = null;
       if (!cancel && shot) a.onFire(shot);
     };
-    c.addEventListener('pointerup', (e) => end(e, false));
-    c.addEventListener('pointercancel', (e) => end(e, true));
+    c.addEventListener('pointerup', () => end(false));
+    c.addEventListener('pointercancel', () => end(true));
   }
 
   /** Angle and power from the current drag: pull back like a slingshot. */
@@ -95,7 +155,7 @@ export class BattleView {
     if (!d) return null;
     const dir = this.aim.side === 'team' ? 1 : -1;
     const px = (d.start.x - d.cur.x) * dir; // pulling backwards = forward throw
-    const py = d.cur.y - d.start.y;         // pulling down = upward throw
+    const py = d.cur.y - d.start.y; // pulling down = upward throw
     const len = Math.hypot(px, py);
     if (len < 15) return null;
     const angle = (Math.atan2(py, px) * 180) / Math.PI;
@@ -105,38 +165,103 @@ export class BattleView {
   // ── Shots ──
 
   /** Animate a throw sent by the server. Returns a promise that ends when it lands. */
-  playShot(shot, sounds) {
+  playShot(shot, sounds = this.sounds) {
     return new Promise((resolve) => {
       const pts = shot.points;
       const t0 = performance.now();
       const total = Math.max(1, shot.durationMs);
-      this.trail = [];
       sounds?.('throw');
+      let lastI = 0;
       const step = (now) => {
         const k = Math.min(1, (now - t0) / total);
         const i = Math.min(pts.length - 1, Math.floor(k * (pts.length - 1)));
         this.ball = pts[i];
-        if (i % 2 === 0) this.trail.push(pts[i]);
+        if (i !== lastI && i % 2 === 0) this.smoke(pts[i][0], pts[i][1], 0.7, true);
+        lastI = i;
         if (k < 1) return requestAnimationFrame(step);
         this.ball = null;
-        const [x, y] = pts[pts.length - 1];
-        if (shot.hit) {
-          const target = shot.side === 'team' ? 'teacher' : 'team';
-          this.lastHit[target] = performance.now();
-          this.shake = 14;
-          this.effects.push({ kind: 'boom', x, y, t: performance.now() });
-          this.effects.push({ kind: 'text', x, y: y - 30, text: `-${shot.damage} ${shot.hit.toUpperCase()}!`, t: performance.now() });
-          sounds?.('hit');
-        } else {
-          this.effects.push({ kind: 'dust', x, y, t: performance.now() });
-          this.effects.push({ kind: 'text', x, y: y - 30, text: 'Miss!', t: performance.now() });
-          sounds?.('miss');
-        }
-        setTimeout(() => (this.trail = []), 700);
+        this.impact(shot, pts[pts.length - 1], sounds);
         resolve();
       };
       requestAnimationFrame(step);
     });
+  }
+
+  impact(shot, [x, y], sounds) {
+    const now = performance.now();
+    if (shot.hit) {
+      const target = shot.side === 'team' ? 'teacher' : 'team';
+      this.lastHit[target] = now;
+      this.shake = shot.hit === 'tower' ? 18 : 12;
+      this.effects.push({ kind: 'ring', x, y, t: now });
+      const dir = shot.side === 'team' ? 1 : -1;
+      for (let i = 0; i < 16; i++) this.rock(x, y, (Math.random() * 260 + 40) * dir * (Math.random() < 0.25 ? -1 : 1), -Math.random() * 380 - 60);
+      for (let i = 0; i < 6; i++) this.smoke(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, 1.2);
+      const label = { tower: 'TOWER!', wall: 'WALL!', base: 'BASE!' }[shot.hit];
+      this.effects.push({ kind: 'text', x, y: y - 30, text: `-${shot.damage} ${label}`, t: now, big: shot.hit === 'tower' });
+      sounds?.('hit');
+    } else {
+      for (let i = 0; i < 10; i++) this.rock(x, y, (Math.random() - 0.5) * 240, -Math.random() * 260, '#8a6440');
+      for (let i = 0; i < 3; i++) this.smoke(x + (Math.random() - 0.5) * 30, y, 1, false, '150,110,70');
+      this.effects.push({ kind: 'text', x, y: y - 30, text: 'Miss!', t: now });
+      sounds?.('miss');
+    }
+  }
+
+  rock(x, y, vx, vy, color) {
+    const stones = ['#c9c3b6', '#aaa395', '#8d877c'];
+    this.particles.push({
+      kind: 'rock',
+      x,
+      y,
+      vx,
+      vy,
+      rot: Math.random() * 6,
+      vr: (Math.random() - 0.5) * 12,
+      size: 4 + Math.random() * 7,
+      color: color || stones[Math.floor(Math.random() * stones.length)],
+      life: 2.2 + Math.random(),
+    });
+  }
+
+  smoke(x, y, life = 1, small = false, rgb = '120,120,120') {
+    this.particles.push({ kind: 'smoke', x, y, vx: (Math.random() - 0.5) * 20, vy: -20 - Math.random() * 20, size: small ? 4 : 12, life, max: life, rgb });
+  }
+
+  // ── Animation ──
+
+  update(dt) {
+    if (this.castles && this.shown) {
+      for (const side of SIDES) this.shown[side] += (this.castles[side] - this.shown[side]) * Math.min(1, dt * 4);
+    }
+    for (const p of this.particles) {
+      p.life -= dt;
+      if (p.kind === 'smoke') {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.size += dt * 20;
+        continue;
+      }
+      if (p.kind === 'confetti') {
+        p.vx += Math.sin(p.life * 3 + p.rot) * 30 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        continue;
+      }
+      p.vy += GRAVITY_FX * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      if (p.y > WORLD.ground - p.size / 2) {
+        // bounce, then lie on the grass
+        p.y = WORLD.ground - p.size / 2;
+        p.vy *= -0.3;
+        p.vx *= 0.6;
+        p.vr *= 0.5;
+      }
+    }
+    this.particles = this.particles.filter((p) => p.life > 0 && p.y < WORLD.h + 40);
   }
 
   // ── Drawing ──
@@ -147,23 +272,25 @@ export class BattleView {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     let sx = 0;
+    let sy = 0;
     if (this.shake > 0) {
       sx = (Math.random() - 0.5) * this.shake;
-      this.shake *= 0.85;
+      sy = (Math.random() - 0.5) * this.shake * 0.4;
+      this.shake *= 0.86;
       if (this.shake < 0.5) this.shake = 0;
     }
-    ctx.setTransform(s, 0, 0, s, sx * s, 0);
+    ctx.setTransform(s, 0, 0, s, sx * s, sy * s);
 
     this.drawSky();
-    this.drawCastle('team');
-    this.drawCastle('teacher');
-    this.drawCatapult('team');
-    this.drawCatapult('teacher');
+    for (const side of SIDES) this.drawCastle(side);
+    for (const side of SIDES) this.drawCatapult(side);
     this.drawAim();
-    this.drawTrail();
+    this.drawParticles('smoke');
     if (this.ball) this.drawBall(this.ball[0], this.ball[1]);
+    this.drawParticles('rock');
     this.drawEffects();
     this.drawBars();
+    this.drawParticles('confetti');
   }
 
   drawSky() {
@@ -172,100 +299,175 @@ export class BattleView {
     g.addColorStop(0, '#7ec8f2');
     g.addColorStop(1, '#d4f0ff');
     ctx.fillStyle = g;
-    ctx.fillRect(-20, 0, WORLD.w + 40, WORLD.ground);
+    ctx.fillRect(-20, -20, WORLD.w + 40, WORLD.ground + 20);
     ctx.fillStyle = '#ffe066';
     ctx.beginPath();
     ctx.arc(500, 70, 34, 0, Math.PI * 2);
     ctx.fill();
+    // Clouds drift slowly.
+    const drift = (performance.now() / 120) % (WORLD.w + 200);
     ctx.fillStyle = 'rgba(255,255,255,.9)';
-    for (const [x, y, r] of [[180, 90, 22], [205, 80, 28], [235, 92, 20], [690, 120, 20], [715, 110, 26], [742, 122, 18]]) {
+    for (const [x0, y, r] of [[180, 90, 22], [205, 80, 28], [235, 92, 20], [690, 120, 20], [715, 110, 26], [742, 122, 18]]) {
+      const x = ((x0 + drift) % (WORLD.w + 200)) - 100;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Hills
     ctx.fillStyle = '#9ad97a';
     ctx.beginPath();
     ctx.ellipse(500, WORLD.ground + 10, 260, 70, 0, Math.PI, 0);
     ctx.fill();
-    // Ground
     ctx.fillStyle = '#6cc04a';
     ctx.fillRect(-20, WORLD.ground, WORLD.w + 40, 12);
     ctx.fillStyle = '#a8794e';
-    ctx.fillRect(-20, WORLD.ground + 12, WORLD.w + 40, WORLD.h - WORLD.ground);
+    ctx.fillRect(-20, WORLD.ground + 12, WORLD.w + 40, WORLD.h - WORLD.ground + 20);
   }
 
   drawCastle(side) {
     const { ctx } = this;
-    const zones = castleZones(side);
-    const hp = this.castles[side] / this.castles.max;
-    const flash = performance.now() - this.lastHit[side] < 220;
-    const stone = flash ? '#ffffff' : hp > 0 ? '#c9c3b6' : '#8d877c';
-    const dark = '#9a9385';
-    const fallen = hp <= 0;
-    for (const z of zones) {
-      let { x, y, w, h } = z;
-      if (fallen && z.zone !== 'base') {
-        // A fallen castle: the top parts drop down and tilt.
-        y = WORLD.ground - 40 - (z.zone === 'tower' ? 20 : 0);
-        h = 30;
+    const [tower, wall, base] = castleZones(side);
+    const life = this.castles ? this.castles[side] / this.castles.max : 1;
+    const flash = performance.now() - this.lastHit[side] < 200;
+    const fallAt = this.fallAt[side];
+    const fall = fallAt == null ? 0 : Math.min(1, (performance.now() - fallAt) / FALL_MS);
+    const d = side === 'team' ? 1 : -1;
+
+    // Base always stands.
+    this.block(base, flash);
+    this.drawHoles(side, [base], life);
+
+    if (fall < 1) {
+      // Wall and tower: they slide down and tip over while falling.
+      const e = fall * fall;
+      for (const [z, tilt] of [[wall, 0.15], [tower, 0.7]]) {
+        const drop = e * (base.y - z.y - z.h * 0.3);
+        ctx.save();
+        ctx.globalAlpha = 1 - e * 0.8;
+        ctx.translate(z.x + z.w / 2, z.y + z.h + drop);
+        ctx.rotate(-e * tilt * d);
+        ctx.translate(-(z.x + z.w / 2), -(z.y + z.h));
+        this.block(z, flash);
+        if (z === tower) this.towerTop(side, tower);
+        this.drawHoles(side, [z], life);
+        ctx.restore();
       }
-      ctx.fillStyle = stone;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = dark;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, w, h);
-      // bricks
-      ctx.beginPath();
-      for (let by = y + 14; by < y + h; by += 14) {
-        ctx.moveTo(x, by);
-        ctx.lineTo(x + w, by);
-      }
-      ctx.stroke();
-      if (!fallen) {
-        // battlements
-        ctx.fillStyle = stone;
-        for (let bx = x; bx < x + w - 4; bx += 16) ctx.fillRect(bx, y - 10, 10, 10);
+      if (!fall) {
+        ctx.strokeStyle = '#4a463f';
+        ctx.lineWidth = 2.5;
+        if (life < 0.7) this.crack(wall.x + wall.w * 0.3, wall.y + 6, 1);
+        if (life < 0.4) this.crack(tower.x + tower.w * 0.6, tower.y + 50, -1);
       }
     }
-    const tower = zones[0];
-    if (!fallen) {
-      // window, roof and flag
-      ctx.fillStyle = '#3b3a36';
-      ctx.fillRect(tower.x + tower.w / 2 - 7, tower.y + 22, 14, 22);
-      ctx.fillStyle = COLORS[side].roof;
-      ctx.beginPath();
-      ctx.moveTo(tower.x - 6, tower.y - 10);
-      ctx.lineTo(tower.x + tower.w / 2, tower.y - 52);
-      ctx.lineTo(tower.x + tower.w + 6, tower.y - 10);
-      ctx.fill();
-      const fx = tower.x + tower.w / 2;
-      ctx.strokeStyle = '#555';
-      ctx.beginPath();
-      ctx.moveTo(fx, tower.y - 52);
-      ctx.lineTo(fx, tower.y - 80);
-      ctx.stroke();
-      ctx.fillStyle = COLORS[side].flag;
-      const wave = Math.sin(performance.now() / 250) * 3;
-      const d = side === 'team' ? 1 : -1;
-      ctx.beginPath();
-      ctx.moveTo(fx, tower.y - 80);
-      ctx.lineTo(fx + 26 * d, tower.y - 73 + wave);
-      ctx.lineTo(fx, tower.y - 64);
-      ctx.fill();
-    }
-    // cracks when damaged
-    ctx.strokeStyle = '#4a463f';
-    ctx.lineWidth = 2.5;
-    const wall = zones[1];
-    if (hp < 0.7 && !fallen) this.crack(wall.x + wall.w * 0.3, wall.y + 6, 1);
-    if (hp < 0.4 && !fallen) this.crack(tower.x + tower.w * 0.6, tower.y + 50, -1);
-    // gate
-    const base = zones[2];
+    if (fall > 0) this.rubble(side, base, fall);
+
+    // Gate
     ctx.fillStyle = '#6b4a2b';
     ctx.beginPath();
     ctx.arc(base.x + base.w / 2, base.y + base.h, 18, Math.PI, 0);
     ctx.fill();
+  }
+
+  block(z, flash) {
+    const { ctx } = this;
+    const stone = flash ? '#ffffff' : '#c9c3b6';
+    ctx.fillStyle = stone;
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+    ctx.strokeStyle = '#9a9385';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(z.x, z.y, z.w, z.h);
+    ctx.beginPath();
+    for (let by = z.y + 14, row = 0; by < z.y + z.h; by += 14, row++) {
+      ctx.moveTo(z.x, by);
+      ctx.lineTo(z.x + z.w, by);
+      // vertical joints, offset every other row
+      for (let bx = z.x + (row % 2 ? 14 : 28); bx < z.x + z.w; bx += 28) {
+        ctx.moveTo(bx, by - 14);
+        ctx.lineTo(bx, by);
+      }
+    }
+    ctx.stroke();
+    ctx.fillStyle = stone;
+    for (let bx = z.x; bx < z.x + z.w - 4; bx += 16) ctx.fillRect(bx, z.y - 10, 10, 10);
+  }
+
+  towerTop(side, tower) {
+    const { ctx } = this;
+    ctx.fillStyle = '#3b3a36';
+    ctx.fillRect(tower.x + tower.w / 2 - 7, tower.y + 22, 14, 22);
+    ctx.fillStyle = COLORS[side].roof;
+    ctx.beginPath();
+    ctx.moveTo(tower.x - 6, tower.y - 10);
+    ctx.lineTo(tower.x + tower.w / 2, tower.y - 52);
+    ctx.lineTo(tower.x + tower.w + 6, tower.y - 10);
+    ctx.fill();
+    const fx = tower.x + tower.w / 2;
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fx, tower.y - 52);
+    ctx.lineTo(fx, tower.y - 80);
+    ctx.stroke();
+    ctx.fillStyle = COLORS[side].flag;
+    const wave = Math.sin(performance.now() / 250) * 3;
+    const d = side === 'team' ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(fx, tower.y - 80);
+    ctx.lineTo(fx + 26 * d, tower.y - 73 + wave);
+    ctx.lineTo(fx, tower.y - 64);
+    ctx.fill();
+  }
+
+  /** Dark holes in the stones: more holes as the castle loses life. */
+  drawHoles(side, zones, life) {
+    const { ctx } = this;
+    const n = Math.round((1 - Math.max(0, life)) * HOLES);
+    ctx.fillStyle = '#5c574e';
+    for (const h of this.holes[side].slice(0, n)) {
+      const z = zones.find((q) => q.zone === h.zone);
+      if (!z) continue;
+      const x = z.x + h.rx * z.w;
+      const y = z.y + h.ry * z.h;
+      ctx.beginPath();
+      h.shape.forEach(([ax, ay], i) => (i ? ctx.lineTo(x + ax, y + ay) : ctx.moveTo(x + ax, y + ay)));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  /** Pile of stones on the base after the castle falls. */
+  rubble(side, base, fall) {
+    const { ctx } = this;
+    const k = Math.min(1, fall * 1.5);
+    const seed = side === 'team' ? 3 : 7;
+    for (let i = 0; i < 22; i++) {
+      const r = rand(seed + i);
+      const x = base.x + 10 + r * (base.w - 20);
+      const h = (1 - Math.abs(r - 0.5) * 2) * 40 * k;
+      const y = base.y - h + rand(seed * 11 + i) * 10;
+      const s = 8 + rand(seed * 5 + i) * 10;
+      ctx.fillStyle = ['#c9c3b6', '#aaa395', '#8d877c'][i % 3];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rand(seed * 3 + i) * 3);
+      ctx.fillRect(-s / 2, -s / 2, s, s * 0.7);
+      ctx.restore();
+    }
+    // Broken stump of the tower with a torn flag.
+    if (k >= 1) {
+      const fx = base.x + base.w / 2 + (side === 'team' ? -20 : 20);
+      ctx.strokeStyle = '#555';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fx, base.y - 20);
+      ctx.lineTo(fx + 8, base.y - 50);
+      ctx.stroke();
+      ctx.fillStyle = COLORS[side].flag;
+      ctx.beginPath();
+      ctx.moveTo(fx + 8, base.y - 50);
+      ctx.lineTo(fx + 22, base.y - 40);
+      ctx.lineTo(fx + 6, base.y - 38);
+      ctx.fill();
+    }
   }
 
   crack(x, y, d) {
@@ -299,9 +501,14 @@ export class BattleView {
     ctx.stroke();
     ctx.lineCap = 'butt';
     if (this.aim?.side === side && !this.ball && !this.aim.drag) {
-      // A pulsing ball shows it is this side's turn.
-      const r = BALL_R + Math.sin(performance.now() / 180) * 2;
-      this.drawBall(p.x, p.y, r);
+      // A pulsing ball and ring show it is this side's turn.
+      const t = performance.now() / 180;
+      this.drawBall(p.x, p.y, BALL_R + Math.sin(t) * 2);
+      ctx.strokeStyle = `rgba(242,153,74,${0.5 + Math.sin(t) * 0.3})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 26 + Math.sin(t) * 4, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 
@@ -309,10 +516,9 @@ export class BattleView {
     const a = this.aim;
     if (!a?.drag) return;
     const shot = this.dragAim();
+    if (!shot) return;
     const { ctx } = this;
     const p = launchPoint(a.side);
-    if (!shot) return;
-    // Pulled-back ball and rubber band
     const dir = a.side === 'team' ? 1 : -1;
     const rad = (shot.angle * Math.PI) / 180;
     const pull = shot.power * 60;
@@ -334,21 +540,10 @@ export class BattleView {
       ctx.arc(x, y, 4, 0, Math.PI * 2);
       ctx.fill();
     });
-    // Power meter
     ctx.fillStyle = 'rgba(0,0,0,.35)';
     ctx.fillRect(p.x - 40, p.y + 62, 80, 10);
     ctx.fillStyle = shot.power > 0.8 ? '#eb5757' : shot.power > 0.5 ? '#f2c94c' : '#27ae60';
     ctx.fillRect(p.x - 40, p.y + 62, 80 * shot.power, 10);
-  }
-
-  drawTrail() {
-    const { ctx } = this;
-    ctx.fillStyle = 'rgba(255,255,255,.6)';
-    for (const [x, y] of this.trail) {
-      ctx.beginPath();
-      ctx.arc(x, y, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
   drawBall(x, y, r = BALL_R) {
@@ -363,32 +558,52 @@ export class BattleView {
     ctx.fill();
   }
 
+  drawParticles(kind) {
+    const { ctx } = this;
+    for (const p of this.particles) {
+      if (p.kind !== kind) continue;
+      if (kind === 'smoke') {
+        ctx.fillStyle = `rgba(${p.rgb},${Math.max(0, (p.life / p.max) * 0.45)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p.life / 0.6);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (kind === 'confetti') ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      else ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.8);
+      ctx.restore();
+    }
+  }
+
   drawEffects() {
     const { ctx } = this;
     const now = performance.now();
     this.effects = this.effects.filter((e) => now - e.t < 1400);
     for (const e of this.effects) {
       const k = (now - e.t) / 1400;
-      if (e.kind === 'boom') {
-        ctx.fillStyle = `rgba(255,170,40,${1 - k})`;
+      if (e.kind === 'ring') {
+        ctx.fillStyle = `rgba(255,170,40,${Math.max(0, 1 - k * 2)})`;
         ctx.beginPath();
         ctx.arc(e.x, e.y, 20 + k * 60, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = `rgba(255,240,120,${1 - k})`;
+        ctx.strokeStyle = `rgba(255,240,120,${1 - k})`;
+        ctx.lineWidth = 6 * (1 - k);
         ctx.beginPath();
-        ctx.arc(e.x, e.y, 10 + k * 30, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (e.kind === 'dust') {
-        ctx.fillStyle = `rgba(150,110,70,${0.8 - k * 0.8})`;
-        ctx.beginPath();
-        ctx.ellipse(e.x, e.y + 6, 20 + k * 40, 8 + k * 10, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(e.x, e.y, 30 + k * 110, 0, Math.PI * 2);
+        ctx.stroke();
       } else if (e.kind === 'text') {
-        ctx.font = 'bold 30px system-ui, sans-serif';
+        const size = e.big ? 40 : 30;
+        const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.4 : 1;
+        ctx.font = `900 ${Math.round(size * pop)}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 7;
         ctx.strokeStyle = `rgba(0,0,0,${1 - k})`;
-        ctx.fillStyle = `rgba(255,255,255,${1 - k})`;
+        ctx.fillStyle = e.big ? `rgba(255,224,102,${1 - k})` : `rgba(255,255,255,${1 - k})`;
         const y = e.y - k * 50;
         ctx.strokeText(e.text, e.x, y);
         ctx.fillText(e.text, e.x, y);
@@ -397,10 +612,11 @@ export class BattleView {
   }
 
   drawBars() {
+    if (!this.castles) return;
     const { ctx } = this;
-    for (const side of ['team', 'teacher']) {
+    for (const side of SIDES) {
       const hp = Math.max(0, this.castles[side]);
-      const k = hp / this.castles.max;
+      const k = Math.max(0, this.shown[side]) / this.castles.max;
       const w = 230;
       const x = side === 'team' ? 20 : WORLD.w - 20 - w;
       const y = 18;
@@ -411,8 +627,8 @@ export class BattleView {
       roundRect(ctx, x, y + 14, w, 18, 8);
       ctx.fill();
       ctx.fillStyle = k > 0.5 ? '#27ae60' : k > 0.25 ? '#f2994a' : '#eb5757';
-      if (k > 0) {
-        roundRect(ctx, x, y + 14, Math.max(16, w * k), 18, 8);
+      if (k > 0.005) {
+        roundRect(ctx, side === 'team' ? x : x + w - Math.max(16, w * k), y + 14, Math.max(16, w * k), 18, 8);
         ctx.fill();
       }
       ctx.fillStyle = '#fff';
@@ -421,6 +637,28 @@ export class BattleView {
       ctx.fillText(`${COLORS[side].label}  ${hp}`, side === 'team' ? x + 4 : x + w - 4, y + 9);
     }
   }
+}
+
+/** Repeatable pseudo-random number in [0, 1) from an integer. */
+function rand(n) {
+  const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Positions and shapes of the damage holes of one castle (always the same). */
+function makeHoles(side) {
+  const seed = side === 'team' ? 101 : 202;
+  const zones = ['wall', 'tower', 'base', 'wall', 'tower', 'wall', 'base', 'tower', 'wall', 'base', 'wall', 'tower'];
+  return zones.map((zone, i) => {
+    const r = 5 + rand(seed + i * 7) * 6;
+    const shape = [];
+    for (let a = 0; a < 7; a++) {
+      const ang = (a / 7) * Math.PI * 2;
+      const rr = r * (0.6 + rand(seed + i * 13 + a) * 0.5);
+      shape.push([Math.cos(ang) * rr, Math.sin(ang) * rr]);
+    }
+    return { zone, rx: 0.15 + rand(seed + i) * 0.7, ry: 0.2 + rand(seed + i * 3) * 0.6, shape };
+  });
 }
 
 function roundRect(ctx, x, y, w, h, r) {

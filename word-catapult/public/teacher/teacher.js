@@ -2,14 +2,37 @@
 
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
-import { unlock, play } from '/shared/sounds.js';
+import { unlock, play, setMuted } from '/shared/sounds.js';
+import { awardsHTML, statsRowsHTML } from '/shared/stats-view.js';
 
 const $ = (id) => document.getElementById(id);
 const PHASE_NAMES = { setup: 'Write words', round: 'Spelling!', results: 'Results', battle: 'Battle', over: 'Game over' };
 
 let state = null;
 let lastPhase = null;
+let lastWinner = null;
 const view = new BattleView($('canvas'));
+view.setSounds(play);
+
+// The teacher's own sound switch is remembered on this computer.
+const MY_SOUND_KEY = 'word-catapult-teacher-sound';
+let mySound = true;
+try {
+  mySound = localStorage.getItem(MY_SOUND_KEY) !== 'off';
+} catch {
+  /* ignore */
+}
+setMuted(!mySound);
+$('set-my-sound').checked = mySound;
+$('set-my-sound').onchange = (e) => {
+  mySound = e.target.checked;
+  setMuted(!mySound);
+  try {
+    localStorage.setItem(MY_SOUND_KEY, mySound ? 'on' : 'off');
+  } catch {
+    /* ignore */
+  }
+};
 
 const net = connect({
   onOpen: () => net.send({ t: 'hello', role: 'teacher' }),
@@ -29,7 +52,7 @@ function onMessage(msg) {
     state = msg;
     render();
   } else if (msg.t === 'shot') {
-    view.playShot(msg, play);
+    view.playShot(msg);
   } else if (msg.t === 'error') {
     toast(msg.message);
   }
@@ -59,6 +82,7 @@ $('btn-auto').onclick = () => send('auto');
 $('btn-skip-throw').onclick = () => send('skip');
 $('set-duration').onchange = (e) => send('settings', { duration: Number(e.target.value) });
 $('set-hp').onchange = (e) => send('settings', { castleHp: Number(e.target.value) });
+$('set-tablet-sound').onchange = (e) => send('settings', { tabletSound: e.target.checked });
 
 // Dangerous buttons ask for a second click instead of a popup.
 function confirmButton(btn, action) {
@@ -211,12 +235,25 @@ function render() {
   if (document.activeElement !== $('set-duration')) $('set-duration').value = s.settings.duration;
   if (document.activeElement !== $('set-hp')) $('set-hp').value = s.settings.castleHp;
 
+  $('set-tablet-sound').checked = s.settings.tabletSound;
+  $('join-url').textContent = (s.joinUrl || location.origin).replace(/^http:\/\//, '');
+
   $('hint').textContent = hint(s);
   renderRows();
   renderClock();
   renderBattle();
   renderResults();
   renderLog();
+  renderStats();
+}
+
+function renderStats() {
+  const st = state.stats;
+  $('t-awards').innerHTML = awardsHTML(st);
+  $('t-stats').innerHTML = st.rows.length ? statsRowsHTML(st) : '<tr><td colspan="6" class="empty">No words yet in this game.</td></tr>';
+  $('t-mixups').innerHTML = st.confusions.length
+    ? st.confusions.map((c) => `<li>${esc(c.pair)} <small>×${c.count}</small></li>`).join('')
+    : '<li class="empty" style="background:none">None yet 🎉</li>';
 }
 
 function hint(s) {
@@ -267,6 +304,8 @@ function renderBattle() {
   turn.className = 'turn';
   const mine = state.phase === 'battle' && bt?.turn?.side === 'teacher' && !bt.busy;
   view.setAim(mine ? 'teacher' : null, (aim) => send('launch', aim));
+  if (state.phase === 'over' && lastWinner !== state.winner) setTimeout(() => view.celebrate(state.winner), 1300);
+  lastWinner = state.phase === 'over' ? state.winner : null;
   if (state.phase === 'over') {
     turn.textContent = state.winner === 'team' ? '🏆 Kids win!' : '🏰 Teacher wins!';
   } else if (!bt) {

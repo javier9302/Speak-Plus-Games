@@ -112,7 +112,10 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Fases: `setup` (lobby / escribir palabras) → `round` → `results` → `battle` → `setup`…; `over` cuando cae un castillo. Acertar = 1 lanzamiento del equipo (lo lanza ese niño, en orden de acierto); se acaba el tiempo = 1 del profesor; sin palabra no juega. Turnos alternos mientras los dos bandos tengan lanzamientos; los que no se usan no pasan a la ronda siguiente.
 - Física en `public/shared/physics.js`, compartida por el servidor (autoridad) y el canvas (`battle-view.js`, solo dibuja y previsualiza el inicio de la trayectoria). Daño por zona en `DAMAGE` (torre 25, muro 15, base 10).
 - Reconexión: token en localStorage (`word-catapult-token`); si se pierde, el mismo nombre recupera al niño si está desconectado. Registro por niño y ronda exportable en `/teacher/log.csv`.
-- Tras cambiar reglas: `npm test` dentro de `word-catapult/` (juega una partida con profesor y 4 tablets simuladas).
+- Pantalla de proyector opcional en `/screen` (rol `screen`, `screenView()`): QR (`/qr.svg`, paquete `qrcode`) y URL para unirse, progreso de cada niño (solo qué casillas están llenas, nunca letras durante la ronda; las palabras se ven después), batalla y premios finales.
+- Estadísticas de la partida en `server/stats.js` (se reinician con New game): palabras, % de teclas correctas, tiempos, lanzamientos, daño, confusiones de letras (esperada→escrita) y premios repartidos (cada niño como mucho uno mientras haya otro candidato). El profesor las ve siempre y las exporta en `/teacher/stats.csv`; todas las pantallas las reciben en `over`.
+- Efectos solo visuales en `battle-view.js` (rocas, humo, agujeros según la vida, derrumbe, confeti); nunca cambian el juego. Sonidos de las tablets: el profesor los apaga con `settings.tabletSound`.
+- Tras cambiar reglas: `npm test` dentro de `word-catapult/` (juega una partida con profesor, 4 tablets y el proyector simulados).
 
 ## Al añadir juegos nuevos
 

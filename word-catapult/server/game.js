@@ -6,6 +6,7 @@ import { Players, cleanWord, emptyRound } from './players.js';
 import { RoundTimer, setWord, pressLetter, maskedWord } from './round.js';
 import { Battle } from './battle.js';
 import { Log } from './log.js';
+import { Stats } from './stats.js';
 import { LIMITS } from './protocol.js';
 import { enemyOf } from '../public/shared/physics.js';
 
@@ -15,13 +16,15 @@ export class Game {
   /**
    * @param {object} [opts]
    * @param {number} [opts.shotPauseMs] pause after a ball lands before the next turn
+   * @param {string} [opts.joinUrl] address the tablets open (shown on the projector)
    */
   constructor(opts = {}) {
     this.shotPauseMs = opts.shotPauseMs ?? 900;
+    this.joinUrl = opts.joinUrl || null;
     this.clients = new Set();
     this.players = new Players();
     this.log = new Log();
-    this.settings = { duration: 30, castleHp: 100 };
+    this.settings = { duration: 30, castleHp: 100, tabletSound: true };
     this.resetGame();
   }
 
@@ -37,6 +40,7 @@ export class Game {
     this.results = null;
     this.winner = null;
     this.lastShot = null;
+    this.stats = new Stats();
     this.castles = { team: this.settings.castleHp, teacher: this.settings.castleHp, max: this.settings.castleHp };
     for (const p of this.players.list()) Object.assign(p, emptyRound());
   }
@@ -78,7 +82,10 @@ export class Game {
       }
       if (p.status === 'won') team++;
       if (p.status === 'lost') teacher++;
-      if (p.status === 'won' || p.status === 'lost') this.log.add(this.roundNo, p);
+      if (p.status === 'won' || p.status === 'lost') {
+        this.log.add(this.roundNo, p);
+        this.stats.addWord(p);
+      }
     }
     this.results = {
       round: this.roundNo,
@@ -127,6 +134,7 @@ export class Game {
     if (!shot) return;
     this.battle.busy = true;
     const by = shot.by ? this.players.get(shot.by) : null;
+    this.stats.addShot(shot, by);
     this.lastShot = { ...shot, byName: by ? by.name : 'Teacher', points: undefined };
     this.sendAll({ t: 'shot', ...shot, byName: this.lastShot.byName });
     this.broadcast();
@@ -173,8 +181,8 @@ export class Game {
   }
 
   hello(client, msg) {
-    if (msg.role === 'teacher') {
-      client.role = 'teacher';
+    if (msg.role === 'teacher' || msg.role === 'screen') {
+      client.role = msg.role;
       return this.sendState(client);
     }
     client.role = 'student';
@@ -294,6 +302,7 @@ export class Game {
 
   changeSettings(msg) {
     if (msg.duration != null) this.settings.duration = clamp(msg.duration, LIMITS.minDuration, LIMITS.maxDuration);
+    if (msg.tabletSound != null) this.settings.tabletSound = Boolean(msg.tabletSound);
     if (msg.castleHp != null) {
       this.settings.castleHp = clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
       // Before the first throw of a game the new life is used at once; otherwise at the next reset.
@@ -330,6 +339,9 @@ export class Game {
       battle,
       lastShot: this.lastShot,
       winner: this.winner,
+      sound: this.settings.tabletSound,
+      // End-of-game numbers and awards (no words in it, so every screen may have it).
+      stats: this.phase === 'over' ? this.stats.summary() : null,
       names: this.players.list().map((p) => ({ name: p.name, connected: p.connected })),
     };
   }
@@ -365,19 +377,43 @@ export class Game {
       keys: p.keys,
     }));
     v.log = this.log.rows.slice(-200);
+    v.stats = this.stats.summary();
+    v.joinUrl = this.joinUrl;
+    return v;
+  }
+
+  /** Projector: everybody's progress. During the round only how many boxes are done, not the letters. */
+  screenView() {
+    const v = this.common();
+    v.joinUrl = this.joinUrl;
+    v.kids = this.players.list().map((p) => {
+      const slots = p.word && p.status !== 'idle' ? maskedWord(p) : null;
+      return {
+        id: p.id,
+        name: p.name,
+        connected: p.connected,
+        status: p.status,
+        hasWord: Boolean(p.word),
+        boxes: slots ? slots.map((ch) => (ch === null ? 0 : /[a-z]/.test(ch) ? 1 : 2)) : null, // 0 empty · 1 done · 2 space
+        word: this.phase !== 'round' && this.phase !== 'setup' && slots ? p.word : null,
+      };
+    });
     return v;
   }
 
   sendState(client) {
     if (client.role === 'teacher') client.send(this.teacherView());
+    else if (client.role === 'screen') client.send(this.screenView());
     else if (client.role === 'student' && client.playerId) client.send(this.studentView(client.playerId));
   }
 
   broadcast() {
     // Teacher view is built once and shared by every teacher tab.
     let tv = null;
+    let sv = null;
     for (const c of this.clients) {
       if (c.role === 'teacher') c.send((tv ||= this.teacherView()));
+      else if (c.role === 'screen') c.send((sv ||= this.screenView()));
       else this.sendState(c);
     }
   }

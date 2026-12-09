@@ -148,6 +148,16 @@ try {
   assert.equal(kenji.state.you.slots, null);
   ok('round starts: tablets get only empty boxes, kid without word sits out');
 
+  // Projector screen: progress only, never the words during the round.
+  const screen = new Client();
+  await screen.open();
+  screen.send({ t: 'hello', role: 'screen' });
+  const sc = await screen.wait((m) => m.t === 'state' && m.kids, 'screen state');
+  assert.ok(!/"play"|"fly"|ice cream/.test(JSON.stringify(sc)), 'no words on the projector during the round');
+  assert.deepEqual(sc.kids.find((k) => k.name === 'Chika').boxes, [0, 0, 0, 2, 0, 0, 0, 0, 0]);
+  assert.match(sc.joinUrl || 'http://x', /^http:\/\//);
+  ok('projector gets progress boxes, no words');
+
   // Aiko: one wrong letter, then the word.
   aiko.send({ t: 'letter', ch: 'P' });
   assert.equal((await aiko.next((m) => m.t === 'letter')).ok, true);
@@ -229,6 +239,20 @@ try {
   s = await T.wait((m) => m.battle?.done, 'battle done');
   ok('turns alternate (kid, teacher, kid) and the battle ends with no throws left');
 
+  // Statistics of this game
+  const st1 = s.stats;
+  const a = st1.rows.find((r) => r.name === 'Aiko');
+  assert.deepEqual([a.words, a.solved, a.wrong, a.throws, a.hits, a.damage, a.accuracy], [1, 1, 1, 1, 1, 25, 80]);
+  assert.deepEqual(st1.confusions[0], { pair: 'l→x', count: 1 });
+  assert.deepEqual([st1.teacher.throws, st1.teacher.hits], [1, 0]);
+  assert.ok(st1.awards.some((w) => w.title === 'Castle Crusher' && w.name === 'Aiko'));
+  const sc2 = await screen.wait((m) => m.phase === 'battle' && m.battle?.done, 'screen battle');
+  assert.equal(sc2.kids.find((k) => k.name === 'Aiko').word, 'play', 'words are shown after the round');
+  const statsCsv = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
+  assert.match(statsCsv, /Aiko,1,1,80,/);
+  assert.match(statsCsv, /l→x,1/);
+  ok('stats: words, accuracy, throws, damage, letter mix-ups, awards, stats CSV');
+
   T.send({ t: 'nextRound' });
   s = await T.wait((m) => m.phase === 'setup' && m.roundNo === 1, 'next round');
   assert.ok(s.players.every((p) => p.word === ''));
@@ -251,6 +275,13 @@ try {
   assert.equal(s.winner, 'team');
   assert.equal(s.castles.teacher, 0);
   ok('round ends early when all are done; castle at 0 = game over');
+  const end = await aiko.wait((m) => m.phase === 'over' && m.stats, 'stats on tablet');
+  assert.equal(end.stats.rows.find((r) => r.name === 'Aiko').solved, 1, 'new game = new stats');
+  ok('game over: every screen gets the end-of-game stats');
+
+  T.send({ t: 'settings', tabletSound: false });
+  await aiko.wait((m) => m.sound === false, 'tablet sound off');
+  ok('teacher can turn tablet sounds off');
 
   // Remove a kid
   T.send({ t: 'remove', id: kenji.id });
@@ -264,4 +295,5 @@ try {
   process.exitCode = 1;
 } finally {
   await app.close();
+  process.exit(process.exitCode || 0);
 }

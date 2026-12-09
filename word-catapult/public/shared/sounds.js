@@ -62,6 +62,13 @@ const SOUNDS = {
   },
   miss: () => noise(0, 0.25, 0.25, 300),
   turn: () => [784, 988].forEach((f, i) => tone(f, i * 0.1, 0.14, { type: 'triangle' })),
+  tick: () => tone(1200, 0, 0.05, { type: 'square', vol: 0.05 }),
+  collapse: () => {
+    noise(0, 1.2, 0.6, 400);
+    tone(70, 0, 0.9, { vol: 0.35, slide: -30 });
+    noise(0.35, 0.6, 0.3, 900);
+  },
+  join: () => [660, 990].forEach((f, i) => tone(f, i * 0.08, 0.1, { type: 'triangle', vol: 0.12 })),
   fanfare: () => [523, 523, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.2, { type: 'square', vol: 0.08 })),
 };
 

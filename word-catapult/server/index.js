@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import QRCode from 'qrcode';
 import { Game } from './game.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +45,19 @@ export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
     res.set('Content-Disposition', `attachment; filename="word-catapult-${day}.csv"`);
     res.send(game.log.toCSV());
   });
+  app.get('/teacher/stats.csv', (req, res) => {
+    const day = new Date().toISOString().slice(0, 10);
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="word-catapult-stats-${day}.csv"`);
+    res.send(game.stats.toCSV());
+  });
+  // QR code of the address the tablets open (shown on the projector and the teacher panel).
+  app.get('/qr.svg', async (req, res) => {
+    const url = game.joinUrl || `http://${req.headers.host}/`;
+    const svg = await QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#2b2d42', light: '#ffffff' } });
+    res.type('image/svg+xml').send(svg);
+  });
+  app.get('/screen', (req, res) => res.sendFile(path.join(publicDir, 'screen', 'index.html')));
   app.get('/teacher', (req, res) => res.sendFile(path.join(publicDir, 'teacher', 'index.html')));
   app.get('/', (req, res) => res.sendFile(path.join(publicDir, 'student', 'index.html')));
   app.use(express.static(publicDir));
@@ -93,6 +107,8 @@ export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
     });
     server.listen(port, () => {
       const actual = server.address().port;
+      const ip = lanAddresses()[0];
+      game.joinUrl = ip ? `http://${ip.address}:${actual}` : null;
       if (!quiet) printUrls(actual);
       resolve({
         server,
@@ -122,6 +138,7 @@ function printUrls(port) {
   for (const { name, address } of ips) {
     console.log(`\n  Tablets (kids):  http://${address}:${port}`);
     console.log(`  Teacher panel:   http://${address}:${port}/teacher   (${name})`);
+    console.log(`  Projector:       http://${address}:${port}/screen`);
   }
   console.log(`\n  Also on this computer: http://localhost:${port}/teacher`);
   console.log(`  Stop the server: Ctrl + C\n${line}\n`);

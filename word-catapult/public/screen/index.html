@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Word Catapult · Screen</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <link rel="stylesheet" href="/screen/screen.css" />
+  </head>
+  <body>
+    <div id="net" class="net off">Connecting…</div>
+    <button id="sound-btn" class="sound-btn secondary">🔈 Click for sound</button>
+
+    <header class="head">
+      <h1>Word <span>Catapult</span></h1>
+      <div id="head-info" class="head-info"></div>
+    </header>
+
+    <!-- Lobby: how to join -->
+    <section id="v-lobby" class="view hidden">
+      <div class="join">
+        <img id="qr" class="qr" alt="QR code to join" />
+        <div>
+          <p class="join-lead">Open this on your tablet:</p>
+          <p id="join-url" class="join-url"></p>
+          <p class="join-sub">Write your name and tap <b>Let's go!</b></p>
+        </div>
+      </div>
+      <ul id="lobby-kids" class="kid-chips"></ul>
+    </section>
+
+    <!-- Round: everybody's progress -->
+    <section id="v-round" class="view hidden">
+      <div class="big-timer">
+        <div id="timer-bar"></div>
+        <span id="timer-num"></span>
+      </div>
+      <div id="round-kids" class="kid-grid"></div>
+    </section>
+
+    <!-- Results -->
+    <section id="v-results" class="view hidden">
+      <div class="score">
+        <div class="side team-side"><b id="res-team">0</b><span>Team throws</span></div>
+        <div class="vs">VS</div>
+        <div class="side teacher-side"><b id="res-teacher">0</b><span>Teacher throws</span></div>
+      </div>
+      <div id="res-kids" class="kid-grid"></div>
+    </section>
+
+    <!-- Battle and game over share the canvas -->
+    <section id="v-battle" class="view hidden">
+      <div id="banner" class="banner"></div>
+      <div class="battle-wrap">
+        <canvas id="canvas" class="battle"></canvas>
+        <div id="final" class="final hidden">
+          <div id="awards" class="awards"></div>
+          <table class="stats">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Words</th>
+                <th>Right keys</th>
+                <th>Fastest</th>
+                <th>Hits</th>
+                <th>Damage</th>
+              </tr>
+            </thead>
+            <tbody id="stats-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/screen/screen.js"></script>
+  </body>
+</html>

@@ -13,6 +13,14 @@ the teacher's computer runs the server, and the kids use tablets with a web brow
 
 No database, no accounts, nothing to install on the tablets.
 
+There are three pages:
+
+| Page | Who | Address |
+|---|---|---|
+| Tablet | each kid | `http://<ip>:3000` |
+| Teacher panel | the teacher's computer | `http://<ip>:3000/teacher` |
+| Projector screen (optional) | the projector or a TV | `http://<ip>:3000/screen` |
+
 ---
 
 ## 1. Install Node.js (once)
@@ -40,13 +48,17 @@ The window shows the addresses:
 ```
 
 - Open the **Teacher panel** on your Mac (Chrome or Safari).
+- Optional: click **📺 Projector screen** in the panel and drag that window to the projector. It shows a
+  **QR code** and the address for the tablets, everybody's progress, the battle and the final awards.
+  Click **Click for sound** once on that window so it can play sounds.
 - Leave the Terminal window open while you play. Press `Ctrl + C` to stop.
 - Port 3000 is busy? Use `PORT=3001 npm start`.
 
 ## 3. Connect the tablets
 
 1. The tablets must be on the **same Wi‑Fi** as the Mac.
-2. In Safari (iPad) or Chrome (Android), type the **Tablets** address, e.g. `http://192.168.1.23:3000`.
+2. Scan the QR code on the projector screen with the tablet's camera, or type the **Tablets** address
+   in Safari (iPad) or Chrome (Android), e.g. `http://192.168.1.23:3000`.
 3. Each kid writes their name and taps **Let's go!**
 4. Hold the tablet sideways (landscape).
 
@@ -81,9 +93,20 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Skip throw | Loses the current throw. |
 | ✏️ Next round | After the battle: the word boxes are empty for new words. |
 | Time / Castle life | Round length (default 30 s) and castle life (default 100). A new life is used at once before the first throw, otherwise from the next **New game**. |
-| ↺ New game | Full castles, round 1. Kids and the record stay. (Click twice.) |
+| Tablet sounds / My sounds | Turn sound on or off on all the kids' tablets / on this computer. |
+| ↺ New game | Full castles, round 1, new stats. Kids and the record stay. (Click twice.) |
 | ✕ on a row | Removes a kid (click twice). |
 | Record → Download CSV | One row per kid per round: word, wrong letters, keys pressed, time, solved. Opens in Excel/Numbers. |
+| Stats → Stats CSV | One row per kid for this game: words solved, % right keys, average and fastest time, throws, hits, damage, plus the letter mix-ups. |
+
+### Stats and awards
+
+- The **Stats** card fills in live during the game. **Letters to practise** lists the mix-ups, e.g. `B→D ×3`
+  means the word needed a B and the kids typed D three times.
+- When a castle falls, the projector, the panel and every tablet show the result. Each tablet shows that kid's
+  own numbers (words, right keys, hits). The awards (Super Speller, Castle Crusher, Lightning Fingers,
+  Sharp Eye, Tower Hunter, Never Give Up) are shared out so that more kids get one.
+- Stats start again with **New game**. The Record keeps everything until you press **Clear** or stop the server.
 
 **Your throws:** when it is the teacher's turn, drag back on the battle picture and let go, or press **Auto throw**.
 
@@ -92,6 +115,7 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 - The kids throw in the order they finished their words. Team and teacher take turns while both have throws, then the remaining throws are used.
 - Damage depends on where the ball hits: **tower 25**, **wall 15**, **base 10**, miss 0.
 - Throws that are not used do not carry over to the next round.
+- Life bars slide down, holes appear in the stones as a castle loses life, and at 0 it falls down.
 - The aim shows only the start of the path: the kids still have to guess the end.
 
 ---
@@ -107,18 +131,22 @@ word-catapult/
 │   ├── battle.js     turns and throws (uses public/shared/physics.js)
 │   ├── players.js    kids, reconnection tokens, word cleaning
 │   ├── log.js        record and CSV
+│   ├── stats.js      stats of the current game, awards, letter mix-ups, stats CSV
 │   └── protocol.js   list of every message
 ├── public/
-│   ├── shared/       physics.js (also used by the server), battle-view.js (canvas),
-│   │                 socket.js (auto reconnect), sounds.js (Web Audio), base.css
+│   ├── shared/       physics.js (also used by the server), battle-view.js (canvas and effects),
+│   │                 socket.js (auto reconnect), sounds.js (Web Audio), stats-view.js, base.css
 │   ├── student/      tablet page
-│   └── teacher/      teacher panel
+│   ├── teacher/      teacher panel
+│   └── screen/       projector screen (/screen)
 └── tests/play.mjs    plays a whole game with a fake teacher and 4 fake tablets
 ```
 
 - The **server decides everything**: timer, letter check, throws earned, turns, physics and damage.
   Browsers only send keys, an angle and a power.
 - The **word never reaches the tablet** during the round: only its length and the letters already right.
+  The projector gets even less during the round (which boxes are filled, no letters); words are shown after the round.
+- Effects (rocks, smoke, collapse, confetti) are drawn only in the browser and never change the game.
 - Phases: `setup` → `round` → `results` → `battle` → `setup` …, `over` when a castle falls.
 - State lives in memory: restarting the server starts from zero (export the CSV first).
 - Tests: `npm test`.

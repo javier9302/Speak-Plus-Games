@@ -330,6 +330,116 @@ button.big {
   color: #fff;
 }
 
+/* Confetti when a word is complete */
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  animation: fall var(--t, 1.6s) ease-in forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translate(var(--dx, 0), 110vh) rotate(var(--r, 540deg));
+  }
+}
+
+/* End of the game */
+.over-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(43, 45, 66, 0.55);
+  animation: fade 0.4s;
+}
+
+.over-box {
+  background: #fff;
+  border-radius: 28px;
+  padding: 3vh 3vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+  max-width: 90vw;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.over-title {
+  font-size: clamp(28px, 4.4vw, 50px);
+  font-weight: 900;
+}
+
+.my-stats {
+  display: flex;
+  gap: 2vw;
+}
+
+.my-stats div {
+  background: var(--bg);
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  padding: 1.4vh 2vw;
+  text-align: center;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.my-stats b {
+  display: block;
+  font-size: clamp(30px, 5vw, 54px);
+  color: var(--ink);
+}
+
+.awards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.award {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-weight: 800;
+  animation: fade 0.4s backwards;
+}
+
+.award.me {
+  border-color: var(--orange);
+  background: #fff1e3;
+}
+
+.award .icon {
+  font-size: 32px;
+}
+
+.award b {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.award small {
+  color: var(--muted);
+}
+
 /* Rotate message (portrait) */
 .rotate {
   display: none;
