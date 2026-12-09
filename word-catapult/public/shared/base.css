@@ -1,0 +1,217 @@
+/* Common look for the tablets and the teacher panel: bright, big and simple. */
+:root {
+  --bg: #fff8e7;
+  --ink: #2b2d42;
+  --muted: #6b6f80;
+  --card: #ffffff;
+  --line: #e6dcc4;
+  --blue: #2f80ed;
+  --blue-dark: #1c5fbf;
+  --red: #eb5757;
+  --green: #27ae60;
+  --yellow: #f2c94c;
+  --orange: #f2994a;
+  --purple: #9b51e0;
+  --radius: 18px;
+  --shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  font-family: 'Nunito', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+button {
+  font: inherit;
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0.5em 1.1em;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--blue);
+  color: #fff;
+  box-shadow: var(--shadow);
+  touch-action: manipulation;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.secondary {
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--line);
+}
+
+button.danger {
+  background: var(--red);
+}
+
+button.good {
+  background: var(--green);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+input {
+  font: inherit;
+  min-height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 0.3em 0.6em;
+  background: #fff;
+  color: var(--ink);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Connection pill */
+.net {
+  position: fixed;
+  top: 8px;
+  right: 10px;
+  z-index: 50;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--green);
+  color: #fff;
+  opacity: 0.85;
+}
+
+.net.off {
+  background: var(--red);
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: var(--ink);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 14px;
+  font-weight: 700;
+  max-width: 90vw;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Letter boxes (tablet and teacher) */
+.slots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: var(--gap, 10px);
+}
+
+.slot {
+  width: var(--size, 72px);
+  height: calc(var(--size, 72px) * 1.15);
+  border-radius: 12px;
+  border: 4px solid #cfc4a8;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--size, 72px) * 0.68);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.slot.gap {
+  border-color: transparent;
+  background: transparent;
+}
+
+.slot.ok {
+  background: var(--green);
+  border-color: #1e8a4c;
+  color: #fff;
+}
+
+.slot.pop {
+  animation: pop 0.25s ease-out;
+}
+
+.slot.bad {
+  background: var(--red);
+  border-color: #b83232;
+  color: #fff;
+  animation: shake 0.45s;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-6px);
+  }
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.slot.next {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(47, 128, 237, 0.25);
+}
+
+canvas.battle {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius);
+  background: #7ec8f2;
+  user-select: none;
+  -webkit-user-select: none;
+}

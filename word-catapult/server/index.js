@@ -1,0 +1,141 @@
+// Word Catapult server: serves the pages and runs the game over WebSocket.
+//   npm start            → port 3000
+//   PORT=4000 npm start  → another port
+
+import express from 'express';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { Game } from './game.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(here, '..', 'public');
+
+/** IPv4 addresses of this computer on the local network (Wi-Fi first). */
+export function lanAddresses() {
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    for (const a of list || []) {
+      if (a.family === 'IPv4' && !a.internal) out.push({ name, address: a.address });
+    }
+  }
+  // On a Mac the Wi-Fi is usually en0.
+  return out.sort((a, b) => (a.name === 'en0' ? -1 : b.name === 'en0' ? 1 : 0));
+}
+
+/**
+ * Start the server. Returns { server, game, port, close }.
+ * Used by `npm start` and by the tests.
+ */
+export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
+  const game = new Game(gameOptions);
+  const app = express();
+
+  // Never cache: after an update, tablets get the new files with a simple reload.
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.get('/teacher/log.csv', (req, res) => {
+    const day = new Date().toISOString().slice(0, 10);
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="word-catapult-${day}.csv"`);
+    res.send(game.log.toCSV());
+  });
+  app.get('/teacher', (req, res) => res.sendFile(path.join(publicDir, 'teacher', 'index.html')));
+  app.get('/', (req, res) => res.sendFile(path.join(publicDir, 'student', 'index.html')));
+  app.use(express.static(publicDir));
+
+  const server = http.createServer(app);
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+  // ws repeats the http server's errors (e.g. port busy); they are handled below.
+  wss.on('error', () => {});
+
+  wss.on('connection', (ws) => {
+    const client = {
+      send(msg) {
+        if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+      },
+    };
+    game.connect(client);
+    ws.isAlive = true;
+    ws.on('pong', () => (ws.isAlive = true));
+    ws.on('message', (data) => {
+      let msg;
+      try {
+        msg = JSON.parse(data.toString());
+      } catch {
+        return;
+      }
+      game.handle(client, msg);
+    });
+    ws.on('close', () => game.disconnect(client));
+  });
+
+  // Tablets that go to sleep do not always close the connection: ping them.
+  const ping = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.isAlive) {
+        ws.terminate();
+        continue;
+      }
+      ws.isAlive = false;
+      ws.ping();
+    }
+  }, 10000);
+
+  return new Promise((resolve, reject) => {
+    server.once('error', (err) => {
+      clearInterval(ping);
+      reject(err);
+    });
+    server.listen(port, () => {
+      const actual = server.address().port;
+      if (!quiet) printUrls(actual);
+      resolve({
+        server,
+        game,
+        port: actual,
+        close: () =>
+          new Promise((done) => {
+            clearInterval(ping);
+            game.resetGame();
+            for (const ws of wss.clients) ws.terminate();
+            wss.close();
+            server.close(() => done());
+          }),
+      });
+    });
+  });
+}
+
+function printUrls(port) {
+  const ips = lanAddresses();
+  const line = '─'.repeat(52);
+  console.log(`\n${line}\n  WORD CATAPULT is running\n${line}`);
+  if (!ips.length) {
+    console.log('  No network found. Connect this computer to the Wi-Fi.');
+    console.log(`  On this computer only: http://localhost:${port}`);
+  }
+  for (const { name, address } of ips) {
+    console.log(`\n  Tablets (kids):  http://${address}:${port}`);
+    console.log(`  Teacher panel:   http://${address}:${port}/teacher   (${name})`);
+  }
+  console.log(`\n  Also on this computer: http://localhost:${port}/teacher`);
+  console.log(`  Stop the server: Ctrl + C\n${line}\n`);
+}
+
+// Run when started with `node server/index.js` (not when imported by a test).
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT) || 3000;
+  startServer({ port }).catch((err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`\nPort ${port} is busy. Is Word Catapult already open? Or try: PORT=3001 npm start\n`);
+    } else {
+      console.error(err);
+    }
+    process.exit(1);
+  });
+}

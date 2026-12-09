@@ -1,0 +1,19 @@
+{
+  "name": "word-catapult",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spelling + catapult battle game for a classroom on a local network.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/play.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ws": "^8.18.0"
+  }
+}

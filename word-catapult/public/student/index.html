@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#fff8e7" />
+    <title>Word Catapult</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <link rel="stylesheet" href="/student/student.css" />
+  </head>
+  <body>
+    <div id="net" class="net off">Connecting…</div>
+
+    <!-- Turn the tablet -->
+    <div id="rotate" class="rotate">
+      <div class="rotate-icon">📱↻</div>
+      <p>Please turn your tablet sideways.</p>
+    </div>
+
+    <!-- 1. Write your name -->
+    <section id="s-join" class="screen hidden">
+      <h1 class="logo">Word <span>Catapult</span></h1>
+      <form id="join-form" class="join" autocomplete="off">
+        <label for="name">What's your name?</label>
+        <input id="name" maxlength="16" placeholder="Your name" autocapitalize="words" enterkeyhint="go" />
+        <button type="submit" class="good big">Let's go!</button>
+        <p id="join-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- 2. Waiting for the teacher -->
+    <section id="s-wait" class="screen hidden">
+      <div class="hello">Hi, <b id="wait-name"></b>!</div>
+      <div id="wait-msg" class="big-msg">Listen to your teacher 👂</div>
+      <ul id="wait-list" class="names"></ul>
+    </section>
+
+    <!-- 3. Spell the word -->
+    <section id="s-round" class="screen hidden">
+      <div class="timer"><div id="timer-bar"></div><span id="timer-num">30</span></div>
+      <div class="prompt">Spell your word!</div>
+      <div id="slots" class="slots"></div>
+      <div id="keyboard" class="keyboard"></div>
+      <div id="paused" class="overlay hidden"><div>⏸ Paused</div></div>
+    </section>
+
+    <!-- 4. Watching this round (no word) -->
+    <section id="s-sitout" class="screen hidden">
+      <div class="big-msg">This round, you watch 👀</div>
+      <p class="sub">Cheer for your friends!</p>
+    </section>
+
+    <!-- 5. Your result + team results -->
+    <section id="s-result" class="screen hidden">
+      <div id="res-title" class="res-title"></div>
+      <div id="res-slots" class="slots small"></div>
+      <div id="res-team" class="team hidden">
+        <div class="score">
+          <div class="side team-side"><b id="res-team-n">0</b><span>Team throws</span></div>
+          <div class="vs">VS</div>
+          <div class="side teacher-side"><b id="res-teacher-n">0</b><span>Teacher throws</span></div>
+        </div>
+        <ul id="res-list" class="names"></ul>
+      </div>
+      <button id="go-battle" class="big" disabled>Wait for your teacher…</button>
+    </section>
+
+    <!-- 6. Battle -->
+    <section id="s-battle" class="screen battle-screen hidden">
+      <div id="banner" class="banner"></div>
+      <canvas id="canvas" class="battle"></canvas>
+    </section>
+
+    <script type="module" src="/student/student.js"></script>
+  </body>
+</html>

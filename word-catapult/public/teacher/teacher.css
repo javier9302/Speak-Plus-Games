@@ -1,0 +1,331 @@
+/* Teacher panel (laptop). */
+body {
+  padding: 14px 18px 40px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+  color: var(--blue);
+}
+
+h1 span {
+  color: var(--red);
+}
+
+h1 small {
+  font-size: 16px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+h2 small {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 800;
+  margin-right: 90px;
+}
+
+.phase {
+  background: var(--ink);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 99px;
+}
+
+.clock {
+  font-size: 30px;
+  min-width: 70px;
+  text-align: center;
+  background: #fff;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 2px 10px;
+}
+
+.clock.low {
+  color: #fff;
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 10px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.controls label {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.controls input {
+  width: 80px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.hint {
+  min-height: 1.3em;
+  margin: 6px 4px 10px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 4px 6px;
+  border-bottom: 2px solid var(--line);
+}
+
+td {
+  padding: 6px;
+  border-bottom: 1px solid #f1ead8;
+  vertical-align: middle;
+}
+
+.players .name {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: var(--green);
+}
+
+.dot.off {
+  background: #bbb;
+}
+
+tr.off .name {
+  color: var(--muted);
+}
+
+.word-input {
+  width: 100%;
+  min-width: 120px;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.word-input.saved {
+  border-color: var(--green);
+}
+
+.word-input:disabled {
+  background: #f6f1e4;
+  color: var(--ink);
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #eee;
+  white-space: nowrap;
+}
+
+.badge.playing {
+  background: var(--yellow);
+}
+
+.badge.won {
+  background: var(--green);
+  color: #fff;
+}
+
+.badge.lost {
+  background: var(--red);
+  color: #fff;
+}
+
+.badge.ready {
+  background: #dbe9fc;
+  color: var(--blue-dark);
+}
+
+.live .slots {
+  --size: 26px;
+  --gap: 3px;
+  justify-content: flex-start;
+}
+
+.live .slot {
+  border-width: 2px;
+  border-radius: 6px;
+}
+
+.wrong {
+  font-size: 12px;
+  color: var(--red);
+  font-weight: 800;
+  margin-top: 3px;
+  letter-spacing: 1px;
+}
+
+.remove {
+  min-height: 32px;
+  padding: 2px 10px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.remove:hover {
+  color: var(--red);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.battle-card .battle-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.battle-head h2 {
+  margin: 0;
+}
+
+.turn {
+  flex: 1;
+  font-weight: 800;
+}
+
+.turn.mine {
+  color: var(--red);
+}
+
+.battle-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.results {
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+.results .counts {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.results .counts span {
+  padding: 6px 14px;
+  border-radius: 12px;
+  color: #fff;
+}
+
+.log {
+  margin-top: 16px;
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.log-head h2 {
+  margin: 0;
+  flex: 1;
+}
+
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.log td {
+  font-size: 14px;
+}
+
+.yes {
+  color: var(--green);
+  font-weight: 800;
+}
+
+.no {
+  color: var(--red);
+  font-weight: 800;
+}

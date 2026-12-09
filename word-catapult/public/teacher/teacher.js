@@ -1,0 +1,314 @@
+// Teacher panel: write a word for each kid, run the round, run the battle.
+
+import { connect, secondsLeft, esc } from '/shared/socket.js';
+import { BattleView } from '/shared/battle-view.js';
+import { unlock, play } from '/shared/sounds.js';
+
+const $ = (id) => document.getElementById(id);
+const PHASE_NAMES = { setup: 'Write words', round: 'Spelling!', results: 'Results', battle: 'Battle', over: 'Game over' };
+
+let state = null;
+let lastPhase = null;
+const view = new BattleView($('canvas'));
+
+const net = connect({
+  onOpen: () => net.send({ t: 'hello', role: 'teacher' }),
+  onMessage,
+  onStatus: (online) => {
+    $('net').textContent = online ? 'Online' : 'Connecting…';
+    $('net').classList.toggle('off', !online);
+  },
+});
+
+const send = (t, extra = {}) => net.send({ t, ...extra });
+document.addEventListener('pointerdown', unlock, { passive: true });
+document.addEventListener('keydown', unlock);
+
+function onMessage(msg) {
+  if (msg.t === 'state') {
+    state = msg;
+    render();
+  } else if (msg.t === 'shot') {
+    view.playShot(msg, play);
+  } else if (msg.t === 'error') {
+    toast(msg.message);
+  }
+}
+
+let toastTimer = null;
+function toast(text) {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 3500);
+}
+
+// ── Controls ──
+
+$('btn-start').onclick = () => send('start');
+$('btn-pause').onclick = () => send(state?.round?.paused ? 'resume' : 'pause');
+$('btn-skip').onclick = () => send('skip');
+$('btn-battle').onclick = () => send('openBattle');
+$('btn-next').onclick = () => send('nextRound');
+$('btn-auto').onclick = () => send('auto');
+$('btn-skip-throw').onclick = () => send('skip');
+$('set-duration').onchange = (e) => send('settings', { duration: Number(e.target.value) });
+$('set-hp').onchange = (e) => send('settings', { castleHp: Number(e.target.value) });
+
+// Dangerous buttons ask for a second click instead of a popup.
+function confirmButton(btn, action) {
+  const label = btn.textContent;
+  let armed = null;
+  btn.onclick = () => {
+    if (armed) {
+      clearTimeout(armed);
+      armed = null;
+      btn.textContent = label;
+      action();
+      return;
+    }
+    btn.textContent = 'Sure? Click again';
+    armed = setTimeout(() => {
+      armed = null;
+      btn.textContent = label;
+    }, 3000);
+  };
+}
+confirmButton($('btn-reset'), () => send('reset'));
+confirmButton($('btn-clear-log'), () => send('clearLog'));
+
+// ── Kids table ──
+
+const rowEls = new Map(); // player id → { tr, input, ... }
+
+function makeRow(p) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="name"><span class="dot"></span><span class="n"></span></td>
+    <td><span class="badge"></span></td>
+    <td><input class="word-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" /></td>
+    <td class="live"><div class="slots"></div><div class="wrong"></div></td>
+    <td><button class="remove" title="Remove this kid">✕</button></td>`;
+  const input = tr.querySelector('input');
+  const assign = () => {
+    const word = input.value.trim();
+    const p = state?.players.find((x) => x.id === tr.dataset.id);
+    if (p && p.word !== word.toLowerCase()) send('assign', { id: tr.dataset.id, word });
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      assign();
+      focusNext(input);
+    }
+  });
+  input.addEventListener('change', assign); // Tab or click elsewhere
+  const removeBtn = tr.querySelector('.remove');
+  confirmButton(removeBtn, () => send('remove', { id: tr.dataset.id }));
+  removeBtn.textContent = '✕';
+  return { tr, input };
+}
+
+function focusNext(input) {
+  const inputs = [...document.querySelectorAll('.word-input:not(:disabled)')];
+  const next = inputs[inputs.indexOf(input) + 1];
+  if (next) next.focus();
+  else input.blur();
+}
+
+function statusLabel(p, phase) {
+  if (phase === 'setup') return p.word ? ['ready', 'Ready'] : ['', 'No word'];
+  return (
+    {
+      playing: ['playing', 'Spelling…'],
+      won: ['won', '✓ Done'],
+      lost: ['lost', "✗ Time's up"],
+      sitout: ['', 'Watching'],
+      idle: ['', 'Joined late'],
+    }[p.status] || ['', p.status]
+  );
+}
+
+function renderRows() {
+  const tbody = $('rows');
+  const seen = new Set();
+  const editable = state.phase === 'setup';
+  state.players.forEach((p, index) => {
+    seen.add(p.id);
+    let r = rowEls.get(p.id);
+    if (!r) {
+      r = makeRow(p);
+      r.tr.dataset.id = p.id;
+      rowEls.set(p.id, r);
+    }
+    // Keep the server order, but only move a row when needed:
+    // moving it would take the focus away from the word the teacher is typing.
+    if (tbody.children[index] !== r.tr) tbody.insertBefore(r.tr, tbody.children[index] || null);
+    r.tr.classList.toggle('off', !p.connected);
+    r.tr.querySelector('.dot').classList.toggle('off', !p.connected);
+    r.tr.querySelector('.dot').title = p.connected ? 'Online' : 'Offline';
+    r.tr.querySelector('.n').textContent = p.name;
+    const [cls, label] = statusLabel(p, state.phase);
+    const badge = r.tr.querySelector('.badge');
+    badge.className = 'badge ' + cls;
+    badge.textContent = label;
+    // Never overwrite what the teacher is typing.
+    if (document.activeElement !== r.input) r.input.value = p.word;
+    r.input.disabled = !editable;
+    r.input.classList.toggle('saved', Boolean(p.word) && r.input.value.trim().toLowerCase() === p.word);
+    const slots = r.tr.querySelector('.slots');
+    slots.innerHTML = p.slots
+      ? p.slots.map((ch) => `<div class="slot ${ch && ch !== ' ' ? 'ok' : ''} ${ch === ' ' ? 'gap' : ''}">${ch ? esc(ch) : ''}</div>`).join('')
+      : '';
+    r.tr.querySelector('.wrong').textContent = p.wrong.length ? '✗ ' + p.wrong.join(' ').toUpperCase() : '';
+  });
+  for (const [id, r] of rowEls) {
+    if (!seen.has(id)) {
+      r.tr.remove();
+      rowEls.delete(id);
+    }
+  }
+  $('no-kids').classList.toggle('hidden', state.players.length > 0);
+  const online = state.players.filter((p) => p.connected).length;
+  $('kid-count').textContent = state.players.length ? `${online} online / ${state.players.length}` : '';
+}
+
+// ── Render ──
+
+let tick = null;
+function render() {
+  const s = state;
+  $('phase').textContent = PHASE_NAMES[s.phase] || s.phase;
+  $('round-no').textContent = s.roundNo ? `Round ${s.roundNo}` : '';
+
+  if (s.phase !== lastPhase) {
+    if (s.phase === 'setup' && lastPhase !== null) {
+      // New words: start typing in the first row.
+      setTimeout(() => document.querySelector('.word-input:not(:disabled)')?.focus(), 50);
+    }
+    if (s.phase === 'round') play('start');
+    lastPhase = s.phase;
+  }
+
+  // Buttons for this phase
+  const b = s.battle;
+  $('btn-start').disabled = s.phase !== 'setup';
+  $('btn-pause').disabled = s.phase !== 'round';
+  $('btn-pause').textContent = s.round?.paused ? '▶ Resume' : '⏸ Pause';
+  $('btn-skip').disabled = s.phase !== 'round';
+  $('btn-skip').title = 'End the round now';
+  $('btn-battle').disabled = s.phase !== 'results';
+  $('btn-next').disabled = !(s.phase === 'battle' && b?.done);
+  const canThrow = s.phase === 'battle' && b?.turn && !b.busy;
+  $('btn-auto').disabled = !canThrow;
+  $('btn-skip-throw').disabled = !canThrow;
+
+  if (document.activeElement !== $('set-duration')) $('set-duration').value = s.settings.duration;
+  if (document.activeElement !== $('set-hp')) $('set-hp').value = s.settings.castleHp;
+
+  $('hint').textContent = hint(s);
+  renderRows();
+  renderClock();
+  renderBattle();
+  renderResults();
+  renderLog();
+}
+
+function hint(s) {
+  switch (s.phase) {
+    case 'setup':
+      return s.players.length
+        ? 'Say each word to the kid and type it in their row (Enter or Tab). Then press Start round.'
+        : 'Waiting for kids to join…';
+    case 'round':
+      return s.round?.paused ? 'Paused. Kids cannot type.' : 'Kids are spelling. Letters appear live.';
+    case 'results':
+      return 'Round finished. Press Open battle when you are ready.';
+    case 'battle':
+      if (b(s)?.done) return 'No throws left. Press Next round to write new words.';
+      return s.battle?.turn?.side === 'teacher'
+        ? 'Your turn: drag back on the battle picture and let go, or press Auto throw.'
+        : 'A kid is throwing from their tablet. If they are away, use Auto throw or Skip throw.';
+    case 'over':
+      return s.winner === 'team' ? 'The kids won! Press New game to play again.' : 'You won! Press New game to play again.';
+    default:
+      return '';
+  }
+}
+const b = (s) => s.battle;
+
+function renderClock() {
+  const clock = $('clock');
+  clearInterval(tick);
+  if (state.phase !== 'round' || !state.round) {
+    clock.classList.add('hidden');
+    return;
+  }
+  clock.classList.remove('hidden');
+  const update = () => {
+    if (!state.round) return clearInterval(tick);
+    const left = secondsLeft(state.round, net.serverNow());
+    clock.textContent = Math.ceil(left);
+    clock.classList.toggle('low', left <= 5);
+  };
+  update();
+  tick = setInterval(update, 250);
+}
+
+function renderBattle() {
+  view.setCastles(state.castles);
+  const bt = state.battle;
+  const turn = $('turn');
+  turn.className = 'turn';
+  const mine = state.phase === 'battle' && bt?.turn?.side === 'teacher' && !bt.busy;
+  view.setAim(mine ? 'teacher' : null, (aim) => send('launch', aim));
+  if (state.phase === 'over') {
+    turn.textContent = state.winner === 'team' ? '🏆 Kids win!' : '🏰 Teacher wins!';
+  } else if (!bt) {
+    turn.textContent = state.phase === 'battle' ? '' : 'Opens after the word round';
+  } else if (bt.done) {
+    turn.textContent = 'No throws left';
+  } else {
+    const who = bt.turn.side === 'teacher' ? 'Your turn (teacher)' : `${bt.turn.byName}'s turn`;
+    turn.textContent = `${bt.busy ? '💥 Flying…' : who} · Team ${bt.teamLeft} left · Teacher ${bt.teacherLeft} left`;
+    if (mine) turn.classList.add('mine');
+  }
+}
+
+function renderResults() {
+  const r = state.results;
+  const el = $('results');
+  if (!r || (state.phase !== 'results' && state.phase !== 'battle')) {
+    el.innerHTML = '';
+    return;
+  }
+  el.innerHTML = `
+    <div class="counts">
+      <span style="background:var(--blue)">Team: ${r.teamShots} throw${r.teamShots === 1 ? '' : 's'}</span>
+      <span style="background:var(--red)">Teacher: ${r.teacherShots} throw${r.teacherShots === 1 ? '' : 's'}</span>
+    </div>
+    <div>${r.rows.map((x) => `${x.won ? '✓' : '✗'} ${esc(x.name)} <small>(${esc(x.word)})</small>`).join(' · ')}</div>`;
+}
+
+function renderLog() {
+  $('log-rows').innerHTML = state.log
+    .slice()
+    .reverse()
+    .map(
+      (r) => `<tr>
+        <td>${r.round}</td>
+        <td>${esc(r.name)}</td>
+        <td><b>${esc(r.word)}</b></td>
+        <td>${esc(r.wrong) || '–'}</td>
+        <td>${r.keys}</td>
+        <td>${r.seconds === '' ? '' : r.seconds + ' s'}</td>
+        <td class="${r.solved ? 'yes' : 'no'}">${r.solved ? 'Yes' : 'No'}</td>
+      </tr>`,
+    )
+    .join('');
+}

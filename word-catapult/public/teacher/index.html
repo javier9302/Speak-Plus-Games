@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Word Catapult · Teacher</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <link rel="stylesheet" href="/teacher/teacher.css" />
+  </head>
+  <body>
+    <div id="net" class="net off">Connecting…</div>
+
+    <header class="top">
+      <h1>Word <span>Catapult</span> <small>Teacher</small></h1>
+      <div class="status">
+        <span id="phase" class="phase">Lobby</span>
+        <span id="round-no"></span>
+        <span id="clock" class="clock hidden">30</span>
+      </div>
+    </header>
+
+    <nav class="controls">
+      <button id="btn-start" class="good">▶ Start round</button>
+      <button id="btn-pause" class="secondary">⏸ Pause</button>
+      <button id="btn-skip" class="secondary">⏭ Skip</button>
+      <button id="btn-battle">⚔️ Open battle</button>
+      <button id="btn-next" class="good">✏️ Next round</button>
+      <span class="spacer"></span>
+      <label>Time <input id="set-duration" type="number" min="10" max="180" step="5" /> s</label>
+      <label>Castle life <input id="set-hp" type="number" min="20" max="1000" step="10" /></label>
+      <button id="btn-reset" class="danger">↺ New game</button>
+    </nav>
+
+    <p id="hint" class="hint"></p>
+
+    <main class="grid">
+      <section class="card players">
+        <h2>Kids <small id="kid-count"></small></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Word <small>(Enter / Tab)</small></th>
+              <th>Live</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="no-kids" class="empty">Nobody here yet. Tablets open the address shown in the server window.</p>
+      </section>
+
+      <section id="battle-card" class="card battle-card">
+        <div class="battle-head">
+          <h2>Battle</h2>
+          <div id="turn" class="turn"></div>
+          <div class="battle-buttons">
+            <button id="btn-auto" class="secondary">🤖 Auto throw</button>
+            <button id="btn-skip-throw" class="secondary">Skip throw</button>
+          </div>
+        </div>
+        <canvas id="canvas" class="battle"></canvas>
+        <div id="results" class="results"></div>
+      </section>
+    </main>
+
+    <section class="card log">
+      <div class="log-head">
+        <h2>Record</h2>
+        <a id="csv" class="btn" href="/teacher/log.csv" download>⬇ Download CSV</a>
+        <button id="btn-clear-log" class="secondary">Clear</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Name</th>
+            <th>Word</th>
+            <th>Wrong letters</th>
+            <th>Keys</th>
+            <th>Time</th>
+            <th>Solved</th>
+          </tr>
+        </thead>
+        <tbody id="log-rows"></tbody>
+      </table>
+    </section>
+
+    <script type="module" src="/teacher/teacher.js"></script>
+  </body>
+</html>

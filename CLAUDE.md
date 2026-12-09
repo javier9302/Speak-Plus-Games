@@ -105,6 +105,15 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Sin `alert/confirm/prompt` (bloqueados en navegadores de apps como LINE): se usan `askConfirm` y modales propios. Estado en `S`, guardado en localStorage con la clave `speakPlusEscape.v1`.
 - Tras cambiar datos o lógica: `node escape-room/tests/play.mjs` (juega las 5 partidas como A y B, comprueba pistas, guardado, Teacher mode, modo oscuro y que las respuestas no se repitan entre partidas).
 
+## Word Catapult (carpeta `word-catapult/`)
+
+- Juego de deletreo + batalla de catapultas en red local para otro centro: **sin la marca Speak Plus** (paleta propia, interfaz en inglés muy simple). El profesor usa `/teacher` en el Mac y unos 4 niños usan tablets en horizontal con la URL raíz. Node + Express + `ws`, sin base de datos (todo en memoria). Se arranca con `npm install && npm start`, que imprime las URLs con la IP local. No tiene tarjeta en el menú ni está en `render.yaml`. Documentación en `word-catapult/README.md`.
+- El servidor manda en todo: temporizador (`server/round.js`, con pausa), comprobación letra a letra, lanzamientos ganados, turnos y física. La palabra **nunca** se envía a la tablet: solo `slots` (longitud y letras ya fijadas); lo comprueba el test. Lógica en `server/game.js` (sin WebSocket: recibe "clients" con `send`); la lista de mensajes está en `server/protocol.js`.
+- Fases: `setup` (lobby / escribir palabras) → `round` → `results` → `battle` → `setup`…; `over` cuando cae un castillo. Acertar = 1 lanzamiento del equipo (lo lanza ese niño, en orden de acierto); se acaba el tiempo = 1 del profesor; sin palabra no juega. Turnos alternos mientras los dos bandos tengan lanzamientos; los que no se usan no pasan a la ronda siguiente.
+- Física en `public/shared/physics.js`, compartida por el servidor (autoridad) y el canvas (`battle-view.js`, solo dibuja y previsualiza el inicio de la trayectoria). Daño por zona en `DAMAGE` (torre 25, muro 15, base 10).
+- Reconexión: token en localStorage (`word-catapult-token`); si se pierde, el mismo nombre recupera al niño si está desconectado. Registro por niño y ronda exportable en `/teacher/log.csv`.
+- Tras cambiar reglas: `npm test` dentro de `word-catapult/` (juega una partida con profesor y 4 tablets simuladas).
+
 ## Al añadir juegos nuevos
 
 - Crear una carpeta en minúsculas con guiones (`mi-juego/`) con su `index.html`, su JS y su CSS. Enlazar `../shared/styles.css` y copiar la cabecera (fuentes y `<symbol id="plus">`) de `word-drop/index.html`.

@@ -1,0 +1,392 @@
+// The whole game state and its rules. It knows nothing about WebSockets:
+// index.js gives it "clients" (objects with a send(msg) method) and passes
+// their messages to handle(). That keeps the game easy to test.
+
+import { Players, cleanWord, emptyRound } from './players.js';
+import { RoundTimer, setWord, pressLetter, maskedWord } from './round.js';
+import { Battle } from './battle.js';
+import { Log } from './log.js';
+import { LIMITS } from './protocol.js';
+import { enemyOf } from '../public/shared/physics.js';
+
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n))));
+
+export class Game {
+  /**
+   * @param {object} [opts]
+   * @param {number} [opts.shotPauseMs] pause after a ball lands before the next turn
+   */
+  constructor(opts = {}) {
+    this.shotPauseMs = opts.shotPauseMs ?? 900;
+    this.clients = new Set();
+    this.players = new Players();
+    this.log = new Log();
+    this.settings = { duration: 30, castleHp: 100 };
+    this.resetGame();
+  }
+
+  // ── Game lifecycle ────────────────────────────────────────────────
+
+  resetGame() {
+    this.timer?.stop();
+    clearTimeout(this.shotHandle);
+    this.phase = 'setup';
+    this.roundNo = 0;
+    this.timer = null;
+    this.battle = null;
+    this.results = null;
+    this.winner = null;
+    this.lastShot = null;
+    this.castles = { team: this.settings.castleHp, teacher: this.settings.castleHp, max: this.settings.castleHp };
+    for (const p of this.players.list()) Object.assign(p, emptyRound());
+  }
+
+  startRound() {
+    if (this.phase !== 'setup') return 'You can start a round only while writing words.';
+    const withWord = this.players.list().filter((p) => p.word);
+    if (!withWord.length) return 'Write a word for at least one kid first.';
+    this.roundNo++;
+    for (const p of this.players.list()) {
+      if (p.word) {
+        setWord(p, p.word);
+        p.status = 'playing';
+      } else {
+        Object.assign(p, emptyRound());
+        p.status = 'sitout';
+      }
+    }
+    this.phase = 'round';
+    this.timer = new RoundTimer(this.settings.duration * 1000, () => {
+      this.endRound();
+      this.broadcast();
+    });
+    this.timer.start();
+    return null;
+  }
+
+  /** Called when time runs out, when the teacher skips, or when every kid is done. */
+  endRound() {
+    if (this.phase !== 'round') return;
+    const elapsed = this.timer.elapsed();
+    this.timer.stop();
+    let team = 0;
+    let teacher = 0;
+    for (const p of this.players.list()) {
+      if (p.status === 'playing') {
+        p.status = 'lost';
+        p.timeMs = elapsed;
+      }
+      if (p.status === 'won') team++;
+      if (p.status === 'lost') teacher++;
+      if (p.status === 'won' || p.status === 'lost') this.log.add(this.roundNo, p);
+    }
+    this.results = {
+      round: this.roundNo,
+      teamShots: team,
+      teacherShots: teacher,
+      rows: this.players
+        .list()
+        .filter((p) => p.status === 'won' || p.status === 'lost')
+        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won' })),
+    };
+    this.phase = 'results';
+  }
+
+  checkRoundOver() {
+    if (this.phase === 'round' && !this.players.list().some((p) => p.status === 'playing')) this.endRound();
+  }
+
+  openBattle() {
+    if (this.phase !== 'results') return 'Finish the word round first.';
+    // Kids throw in the order they finished their word.
+    const queue = this.players
+      .list()
+      .filter((p) => p.status === 'won')
+      .sort((a, b) => a.wonAt - b.wonAt)
+      .map((p) => p.id);
+    this.battle = new Battle(queue, this.results.teacherShots);
+    this.lastShot = null;
+    this.phase = 'battle';
+    return null;
+  }
+
+  nextRound() {
+    if (this.phase !== 'battle' || !this.battle?.done) return 'Finish the battle first.';
+    this.phase = 'setup';
+    this.battle = null;
+    this.results = null;
+    this.lastShot = null;
+    for (const p of this.players.list()) Object.assign(p, emptyRound());
+    return null;
+  }
+
+  /** Throw for the current turn. aim = {angle, power} or 'auto'. */
+  fire(aim) {
+    if (this.phase !== 'battle' || !this.battle) return;
+    const shot = this.battle.fire(aim);
+    if (!shot) return;
+    this.battle.busy = true;
+    const by = shot.by ? this.players.get(shot.by) : null;
+    this.lastShot = { ...shot, byName: by ? by.name : 'Teacher', points: undefined };
+    this.sendAll({ t: 'shot', ...shot, byName: this.lastShot.byName });
+    this.broadcast();
+    // Damage is applied when the ball lands on every screen.
+    this.shotHandle = setTimeout(() => {
+      const target = enemyOf(shot.side);
+      this.castles[target] = Math.max(0, this.castles[target] - shot.damage);
+      this.battle.busy = false;
+      this.battle.consume();
+      if (this.castles[target] <= 0) {
+        this.phase = 'over';
+        this.winner = shot.side;
+      }
+      this.broadcast();
+    }, shot.durationMs + this.shotPauseMs);
+  }
+
+  // ── Messages ──────────────────────────────────────────────────────
+
+  connect(client) {
+    client.role = null;
+    client.playerId = null;
+    this.clients.add(client);
+  }
+
+  disconnect(client) {
+    this.clients.delete(client);
+    if (client.playerId) {
+      this.refreshPresence(client.playerId);
+      this.broadcast();
+    }
+  }
+
+  refreshPresence(playerId) {
+    const p = this.players.get(playerId);
+    if (p) p.connected = [...this.clients].some((c) => c.playerId === playerId);
+  }
+
+  handle(client, msg) {
+    if (!msg || typeof msg.t !== 'string') return;
+    if (msg.t === 'hello') return this.hello(client, msg);
+    if (client.role === 'student') return this.studentMessage(client, msg);
+    if (client.role === 'teacher') return this.teacherMessage(client, msg);
+  }
+
+  hello(client, msg) {
+    if (msg.role === 'teacher') {
+      client.role = 'teacher';
+      return this.sendState(client);
+    }
+    client.role = 'student';
+    const p = this.players.byToken(msg.token);
+    if (!p) return client.send({ t: 'needName' });
+    this.bind(client, p);
+  }
+
+  bind(client, player) {
+    client.playerId = player.id;
+    player.connected = true;
+    client.send({ t: 'welcome', token: player.token, id: player.id });
+    this.broadcast();
+  }
+
+  studentMessage(client, msg) {
+    if (msg.t === 'join') {
+      if (client.playerId) return;
+      const { player, error } = this.players.join(msg.name);
+      if (error) return client.send({ t: 'error', message: error });
+      // A kid who got their old name back: other tablets with the old token lose it.
+      for (const c of this.clients) if (c !== client && c.playerId === player.id) c.playerId = null;
+      return this.bind(client, player);
+    }
+    const p = this.players.get(client.playerId);
+    if (!p) return;
+
+    if (msg.t === 'letter' && this.phase === 'round' && !this.timer.paused) {
+      const res = pressLetter(p, msg.ch);
+      if (!res) return;
+      if (res.done) {
+        p.status = 'won';
+        p.timeMs = this.timer.elapsed();
+        p.wonAt = Date.now();
+      }
+      this.sendToPlayer(p.id, { t: 'letter', ok: res.ok, index: res.index, ch: res.ch });
+      this.checkRoundOver();
+      return this.broadcast();
+    }
+
+    if (msg.t === 'launch' && this.phase === 'battle') {
+      const turn = this.battle?.turn;
+      if (turn?.side === 'team' && turn.by === p.id) this.fire(msg);
+    }
+  }
+
+  teacherMessage(client, msg) {
+    const error = this.teacherAction(msg);
+    if (error) client.send({ t: 'error', message: error });
+    this.broadcast();
+  }
+
+  teacherAction(msg) {
+    switch (msg.t) {
+      case 'assign': {
+        if (this.phase !== 'setup') return 'You can change words only before the round starts.';
+        const p = this.players.get(msg.id);
+        if (!p) return 'That kid is not here any more.';
+        const word = cleanWord(msg.word);
+        if (word === null) return `"${String(msg.word).slice(0, 30)}" can only use the letters A–Z (spaces, - and ' are OK), up to ${LIMITS.maxWord}.`;
+        p.word = word;
+        return null;
+      }
+      case 'start':
+        return this.startRound();
+      case 'pause':
+        if (this.phase === 'round') this.timer.pause();
+        return null;
+      case 'resume':
+        if (this.phase === 'round') this.timer.resume();
+        return null;
+      case 'skip':
+        if (this.phase === 'round') this.endRound();
+        else if (this.phase === 'battle' && this.battle && !this.battle.busy) this.battle.consume();
+        return null;
+      case 'openBattle':
+        return this.openBattle();
+      case 'nextRound':
+        return this.nextRound();
+      case 'launch': {
+        if (this.phase !== 'battle' || this.battle?.turn?.side !== 'teacher') return null;
+        this.fire(msg);
+        return null;
+      }
+      case 'auto':
+        this.fire('auto');
+        return null;
+      case 'reset':
+        this.resetGame();
+        return null;
+      case 'settings':
+        return this.changeSettings(msg);
+      case 'remove': {
+        const p = this.players.get(msg.id);
+        if (!p) return null;
+        this.players.remove(p.id);
+        for (const c of this.clients) {
+          if (c.playerId === p.id) {
+            c.playerId = null;
+            c.send({ t: 'needName' });
+          }
+        }
+        if (this.battle) {
+          this.battle.teamQueue = this.battle.teamQueue.filter((id) => id !== p.id);
+          if (this.battle.turn?.by === p.id && !this.battle.busy) this.battle.advance();
+        }
+        this.checkRoundOver();
+        return null;
+      }
+      case 'clearLog':
+        this.log.clear();
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  changeSettings(msg) {
+    if (msg.duration != null) this.settings.duration = clamp(msg.duration, LIMITS.minDuration, LIMITS.maxDuration);
+    if (msg.castleHp != null) {
+      this.settings.castleHp = clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
+      // Before the first throw of a game the new life is used at once; otherwise at the next reset.
+      const untouched = this.castles.team === this.castles.max && this.castles.teacher === this.castles.max;
+      if (untouched && (this.phase === 'setup' || this.phase === 'round' || this.phase === 'results')) {
+        this.castles = { team: this.settings.castleHp, teacher: this.settings.castleHp, max: this.settings.castleHp };
+      }
+    }
+    return null;
+  }
+
+  // ── Views ─────────────────────────────────────────────────────────
+
+  /** Part of the state that everybody may see. */
+  common() {
+    const t = this.timer;
+    const b = this.battle;
+    let battle = null;
+    if (b) {
+      const by = b.turn?.by ? this.players.get(b.turn.by) : null;
+      battle = { ...b.info(), turn: b.turn ? { side: b.turn.side, by: b.turn.by, byName: by ? by.name : 'Teacher' } : null };
+    }
+    return {
+      t: 'state',
+      now: Date.now(),
+      phase: this.phase,
+      roundNo: this.roundNo,
+      round:
+        this.phase === 'round' && t
+          ? { endsAt: t.endsAt, paused: t.paused, remainingMs: t.paused ? t.remainingMs : null, durationMs: t.durationMs }
+          : null,
+      results: this.results,
+      castles: this.castles,
+      battle,
+      lastShot: this.lastShot,
+      winner: this.winner,
+      names: this.players.list().map((p) => ({ name: p.name, connected: p.connected })),
+    };
+  }
+
+  studentView(playerId) {
+    const v = this.common();
+    const p = this.players.get(playerId);
+    // The word itself never goes to a tablet: only its length and the fixed letters.
+    const showBoxes = p && p.word && p.status !== 'idle' && this.phase !== 'setup';
+    v.you = p
+      ? {
+          id: p.id,
+          name: p.name,
+          status: p.status,
+          hasWord: Boolean(p.word),
+          slots: showBoxes ? maskedWord(p) : null,
+        }
+      : null;
+    return v;
+  }
+
+  teacherView() {
+    const v = this.common();
+    v.settings = this.settings;
+    v.players = this.players.list().map((p) => ({
+      id: p.id,
+      name: p.name,
+      connected: p.connected,
+      word: p.word,
+      status: p.status,
+      slots: p.word && p.status !== 'idle' ? maskedWord(p) : null,
+      wrong: p.wrong.map((w) => w.split('@')[0]),
+      keys: p.keys,
+    }));
+    v.log = this.log.rows.slice(-200);
+    return v;
+  }
+
+  sendState(client) {
+    if (client.role === 'teacher') client.send(this.teacherView());
+    else if (client.role === 'student' && client.playerId) client.send(this.studentView(client.playerId));
+  }
+
+  broadcast() {
+    // Teacher view is built once and shared by every teacher tab.
+    let tv = null;
+    for (const c of this.clients) {
+      if (c.role === 'teacher') c.send((tv ||= this.teacherView()));
+      else this.sendState(c);
+    }
+  }
+
+  sendToPlayer(id, msg) {
+    for (const c of this.clients) if (c.playerId === id) c.send(msg);
+  }
+
+  sendAll(msg) {
+    for (const c of this.clients) if (c.role) c.send(msg);
+  }
+}
