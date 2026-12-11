@@ -19,11 +19,24 @@ export function lanAddresses() {
   const out = [];
   for (const [name, list] of Object.entries(os.networkInterfaces())) {
     for (const a of list || []) {
-      if (a.family === 'IPv4' && !a.internal) out.push({ name, address: a.address });
+      // 169.254.x.x = no network (the computer gave itself an address).
+      if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push({ name, address: a.address });
     }
   }
-  // On a Mac the Wi-Fi is usually en0.
-  return out.sort((a, b) => (a.name === 'en0' ? -1 : b.name === 'en0' ? 1 : 0));
+  return out.sort((a, b) => rank(a.name) - rank(b.name));
+}
+
+/**
+ * Lower = better. The Wi-Fi goes first: "en0" on a Mac, "Wi-Fi"/"WLAN" on Windows,
+ * "wlan0" on Linux. Virtual adapters (WSL, Hyper-V, Docker, VirtualBox, VMware, VPN)
+ * go last: tablets cannot reach those addresses.
+ */
+function rank(name) {
+  const n = name.toLowerCase();
+  if (/vethernet|virtual|vmware|vbox|docker|wsl|hyper-v|tailscale|zerotier|vpn|utun|bridge|loopback/.test(n)) return 3;
+  if (n === 'en0' || /wi-?fi|wlan|wireless|airport/.test(n)) return 0;
+  if (/ethernet|^en\d|^eth/.test(n)) return 1;
+  return 2;
 }
 
 /**
