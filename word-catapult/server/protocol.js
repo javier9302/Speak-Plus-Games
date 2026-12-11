@@ -19,7 +19,7 @@
 //   launch       { angle, power }          teacher throw
 //   auto                                   computer throws for whoever's turn it is
 //   reset                                  new game (players and log stay)
-//   settings     { duration?, castleHp? }
+//   settings     { duration?, castleHp? ('auto' or a number), tabletSound? }
 //   remove       { id }                    take a kid out of the list
 //   clearLog
 //
@@ -39,7 +39,7 @@ export const PHASES = ['setup', 'round', 'results', 'battle', 'over'];
 export const LIMITS = {
   minDuration: 10,
   maxDuration: 180,
-  minHp: 20,
+  minHp: 10,
   maxHp: 1000,
   maxName: 16,
   maxWord: 24,

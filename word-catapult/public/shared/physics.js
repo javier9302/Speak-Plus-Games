@@ -14,7 +14,9 @@ export const DT = 1 / 60;        // simulation step (seconds)
 export const MAX_TIME = 6;       // a shot never lasts longer than this
 
 // Damage per zone. The tower is the small target on top, so it hurts most.
-export const DAMAGE = { tower: 25, wall: 15, base: 10 };
+// Balanced with the castle life (see LIFE_PER_KID in server/game.js): with 4 kids
+// a castle lasts about 7–8 rounds; one tower hit takes 10 %.
+export const DAMAGE = { tower: 10, wall: 6, base: 4 };
 
 // Zones of the castle on the RIGHT side (teacher). The left castle is a mirror.
 const RIGHT_ZONES = [

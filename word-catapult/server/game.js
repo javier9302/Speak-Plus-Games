@@ -10,6 +10,11 @@ import { Stats } from './stats.js';
 import { LIMITS } from './protocol.js';
 import { enemyOf } from '../public/shared/physics.js';
 
+// Castle life when the teacher leaves it on "Auto": more kids = more throws per
+// round, so the castles get more life. 4 kids → 100, 2 kids → 50 (minimum), 6 kids → 150.
+export const LIFE_PER_KID = 25;
+export const MIN_AUTO_LIFE = 50;
+
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n))));
 
 export class Game {
@@ -24,7 +29,7 @@ export class Game {
     this.clients = new Set();
     this.players = new Players();
     this.log = new Log();
-    this.settings = { duration: 30, castleHp: 100, tabletSound: true };
+    this.settings = { duration: 30, castleHp: 'auto', tabletSound: true };
     this.resetGame();
   }
 
@@ -41,8 +46,35 @@ export class Game {
     this.winner = null;
     this.lastShot = null;
     this.stats = new Stats();
-    this.castles = { team: this.settings.castleHp, teacher: this.settings.castleHp, max: this.settings.castleHp };
+    this.setLife(this.lifeFor(this.players.list().length));
     for (const p of this.players.list()) Object.assign(p, emptyRound());
+  }
+
+  /** Castle life for this many kids, from the setting ('auto' or a fixed number). */
+  lifeFor(kids) {
+    if (this.settings.castleHp !== 'auto') return this.settings.castleHp;
+    return Math.max(MIN_AUTO_LIFE, kids * LIFE_PER_KID);
+  }
+
+  setLife(hp) {
+    this.castles = { team: hp, teacher: hp, max: hp };
+  }
+
+  /** True before the first throw of a game: the life can still change. */
+  castlesUntouched() {
+    const noThrows = this.stats.teacher.throws === 0 && [...this.stats.kids.values()].every((k) => k.throws === 0);
+    return noThrows && this.castles.team === this.castles.max && this.castles.teacher === this.castles.max;
+  }
+
+  /**
+   * While writing the words of the first round, keep the life in step with the
+   * kids: those with a word, or everybody if no word is written yet.
+   */
+  refreshAutoLife() {
+    if (this.phase !== 'setup' || this.roundNo !== 0 || !this.castlesUntouched()) return;
+    const all = this.players.list();
+    const withWord = all.filter((p) => p.word).length;
+    this.setLife(this.lifeFor(withWord || all.length));
   }
 
   startRound() {
@@ -50,6 +82,8 @@ export class Game {
     const withWord = this.players.list().filter((p) => p.word);
     if (!withWord.length) return 'Write a word for at least one kid first.';
     this.roundNo++;
+    // Auto life is fixed when the first round of a game starts, from the kids who play it.
+    if (this.roundNo === 1 && this.castlesUntouched()) this.setLife(this.lifeFor(withWord.length));
     for (const p of this.players.list()) {
       if (p.word) {
         setWord(p, p.word);
@@ -205,6 +239,7 @@ export class Game {
       if (error) return client.send({ t: 'error', message: error });
       // A kid who got their old name back: other tablets with the old token lose it.
       for (const c of this.clients) if (c !== client && c.playerId === player.id) c.playerId = null;
+      this.refreshAutoLife();
       return this.bind(client, player);
     }
     const p = this.players.get(client.playerId);
@@ -244,6 +279,7 @@ export class Game {
         const word = cleanWord(msg.word);
         if (word === null) return `"${String(msg.word).slice(0, 30)}" can only use the letters A–Z (spaces, - and ' are OK), up to ${LIMITS.maxWord}.`;
         p.word = word;
+        this.refreshAutoLife();
         return null;
       }
       case 'start':
@@ -290,6 +326,7 @@ export class Game {
           if (this.battle.turn?.by === p.id && !this.battle.busy) this.battle.advance();
         }
         this.checkRoundOver();
+        this.refreshAutoLife();
         return null;
       }
       case 'clearLog':
@@ -304,11 +341,12 @@ export class Game {
     if (msg.duration != null) this.settings.duration = clamp(msg.duration, LIMITS.minDuration, LIMITS.maxDuration);
     if (msg.tabletSound != null) this.settings.tabletSound = Boolean(msg.tabletSound);
     if (msg.castleHp != null) {
-      this.settings.castleHp = clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
+      const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
+      this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
       // Before the first throw of a game the new life is used at once; otherwise at the next reset.
-      const untouched = this.castles.team === this.castles.max && this.castles.teacher === this.castles.max;
-      if (untouched && (this.phase === 'setup' || this.phase === 'round' || this.phase === 'results')) {
-        this.castles = { team: this.settings.castleHp, teacher: this.settings.castleHp, max: this.settings.castleHp };
+      if (this.castlesUntouched() && (this.phase === 'setup' || this.phase === 'round' || this.phase === 'results')) {
+        const all = this.players.list();
+        this.setLife(this.lifeFor(all.filter((p) => p.word).length || all.length));
       }
     }
     return null;

@@ -322,6 +322,20 @@ a.btn.small {
   font-size: 18px;
 }
 
+.controls select {
+  font: inherit;
+  min-height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 0 8px;
+  background: #fff;
+}
+
+.controls input:read-only {
+  background: #f6f1e4;
+  color: var(--muted);
+}
+
 .controls input[type='checkbox'] {
   width: 22px;
   height: 22px;

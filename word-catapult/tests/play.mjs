@@ -135,6 +135,11 @@ try {
   T.send({ t: 'assign', id: aiko.id, word: 'play' }); // correction before the start
   ok('teacher assigns words, invalid word refused');
 
+  // Auto castle life: 25 per kid who has a word (Kenji's word was refused → 3 kids).
+  const life = await T.wait((m) => m.castles?.max === 75, 'auto life 75');
+  assert.equal(life.settings.castleHp, 'auto');
+  ok('castle life on Auto: 25 per kid with a word');
+
   // Start
   T.send({ t: 'start' });
   await aiko.wait((m) => m.phase === 'round', 'round');
@@ -227,8 +232,8 @@ try {
   assert.equal(shot.hit, 'tower');
   assert.ok(shot.points.length > 10);
   s = await T.wait((m) => m.phase === 'battle' && m.battle.turn?.side === 'teacher' && !m.battle.busy, 'teacher turn');
-  assert.equal(s.castles.teacher, hp0 - 25);
-  ok('kid throw: server simulates, tower hit = 25 damage');
+  assert.equal(s.castles.teacher, hp0 - 10);
+  ok('kid throw: server simulates, tower hit = 10 damage');
 
   T.send({ t: 'launch', ...findAim('teacher', false) });
   await T.next((m) => m.t === 'shot' && m.side === 'teacher');
@@ -242,7 +247,7 @@ try {
   // Statistics of this game
   const st1 = s.stats;
   const a = st1.rows.find((r) => r.name === 'Aiko');
-  assert.deepEqual([a.words, a.solved, a.wrong, a.throws, a.hits, a.damage, a.accuracy], [1, 1, 1, 1, 1, 25, 80]);
+  assert.deepEqual([a.words, a.solved, a.wrong, a.throws, a.hits, a.damage, a.accuracy], [1, 1, 1, 1, 1, 10, 80]);
   assert.deepEqual(st1.confusions[0], { pair: 'l→x', count: 1 });
   assert.deepEqual([st1.teacher.throws, st1.teacher.hits], [1, 0]);
   assert.ok(st1.awards.some((w) => w.title === 'Castle Crusher' && w.name === 'Aiko'));
@@ -260,8 +265,9 @@ try {
 
   // A castle falls → game over
   T.send({ t: 'reset' });
-  T.send({ t: 'settings', castleHp: 20 });
-  s = await T.wait((m) => m.castles?.max === 20 && m.phase === 'setup', 'hp 20');
+  T.send({ t: 'settings', castleHp: 10 });
+  s = await T.wait((m) => m.castles?.max === 10 && m.phase === 'setup', 'hp 10');
+  assert.equal(s.settings.castleHp, 10);
   T.send({ t: 'assign', id: aiko.id, word: 'a' });
   await T.wait((m) => m.players?.find((p) => p.id === aiko.id)?.word === 'a');
   T.send({ t: 'start' });

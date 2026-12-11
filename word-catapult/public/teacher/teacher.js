@@ -82,6 +82,8 @@ $('btn-auto').onclick = () => send('auto');
 $('btn-skip-throw').onclick = () => send('skip');
 $('set-duration').onchange = (e) => send('settings', { duration: Number(e.target.value) });
 $('set-hp').onchange = (e) => send('settings', { castleHp: Number(e.target.value) });
+$('set-hp-mode').onchange = (e) =>
+  send('settings', { castleHp: e.target.value === 'auto' ? 'auto' : Number($('set-hp').value) || state.castles.max });
 $('set-tablet-sound').onchange = (e) => send('settings', { tabletSound: e.target.checked });
 
 // Dangerous buttons ask for a second click instead of a popup.
@@ -233,7 +235,11 @@ function render() {
   $('btn-skip-throw').disabled = !canThrow;
 
   if (document.activeElement !== $('set-duration')) $('set-duration').value = s.settings.duration;
-  if (document.activeElement !== $('set-hp')) $('set-hp').value = s.settings.castleHp;
+  // Castle life: "Auto" shows the life it chose (read-only); "Fixed" lets the teacher type it.
+  const auto = s.settings.castleHp === 'auto';
+  $('set-hp-mode').value = auto ? 'auto' : 'fixed';
+  $('set-hp').readOnly = auto;
+  if (document.activeElement !== $('set-hp')) $('set-hp').value = auto ? s.castles.max : s.settings.castleHp;
 
   $('set-tablet-sound').checked = s.settings.tabletSound;
   $('join-url').textContent = (s.joinUrl || location.origin).replace(/^http:\/\//, '');

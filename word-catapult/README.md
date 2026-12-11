@@ -92,7 +92,7 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | 🤖 Auto throw | The computer throws for whoever's turn it is (teacher, or a kid who is away). |
 | Skip throw | Loses the current throw. |
 | ✏️ Next round | After the battle: the word boxes are empty for new words. |
-| Time / Castle life | Round length (default 30 s) and castle life (default 100). A new life is used at once before the first throw, otherwise from the next **New game**. |
+| Time / Castle life | Round length (default 30 s). Castle life: **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100, 6 kids = 150), or choose **Fixed** and type a number. A new life is used at once before the first throw, otherwise from the next **New game**. |
 | Tablet sounds / My sounds | Turn sound on or off on all the kids' tablets / on this computer. |
 | ↺ New game | Full castles, round 1, new stats. Kids and the record stay. (Click twice.) |
 | ✕ on a row | Removes a kid (click twice). |
@@ -113,7 +113,10 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 ### Battle rules
 
 - The kids throw in the order they finished their words. Team and teacher take turns while both have throws, then the remaining throws are used.
-- Damage depends on where the ball hits: **tower 25**, **wall 15**, **base 10**, miss 0.
+- Damage depends on where the ball hits: **tower 10**, **wall 6**, **base 4**, miss 0.
+- With castle life on Auto, a game lasts about **7–8 rounds** whatever the number of kids: more kids means
+  more throws per round, but also more life. Want a shorter game? Choose **Fixed** and a lower number
+  (e.g. 60 with 4 kids ≈ 4–5 rounds); a longer one, a higher number.
 - Throws that are not used do not carry over to the next round.
 - Life bars slide down, holes appear in the stones as a castle loses life, and at 0 it falls down.
 - The aim shows only the start of the path: the kids still have to guess the end.

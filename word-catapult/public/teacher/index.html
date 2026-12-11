@@ -31,7 +31,14 @@
       <button id="btn-next" class="good">✏️ Next round</button>
       <span class="spacer"></span>
       <label>Time <input id="set-duration" type="number" min="10" max="180" step="5" /> s</label>
-      <label>Castle life <input id="set-hp" type="number" min="20" max="1000" step="10" /></label>
+      <label title="Auto: 25 life per kid (4 kids = 100). One tower hit takes 10.">
+        Castle life
+        <select id="set-hp-mode">
+          <option value="auto">Auto</option>
+          <option value="fixed">Fixed</option>
+        </select>
+        <input id="set-hp" type="number" min="10" max="1000" step="10" />
+      </label>
       <label title="Sounds on the kids' tablets"><input id="set-tablet-sound" type="checkbox" /> Tablet sounds</label>
       <label title="Sounds on this computer"><input id="set-my-sound" type="checkbox" /> My sounds</label>
       <button id="btn-reset" class="danger">↺ New game</button>
