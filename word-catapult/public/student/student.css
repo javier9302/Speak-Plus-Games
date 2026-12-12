@@ -168,6 +168,73 @@ button.big {
   color: var(--blue-dark);
 }
 
+.prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hearts {
+  display: flex;
+  gap: 4px;
+  font-size: clamp(22px, 3.4vw, 36px);
+  line-height: 1;
+}
+
+.hearts i {
+  font-style: normal;
+  transition: transform 0.2s, opacity 0.2s, filter 0.2s;
+}
+
+.hearts i.gone {
+  opacity: 0.35;
+  filter: grayscale(1);
+  transform: scale(0.8);
+}
+
+.hearts i.lose {
+  animation: heart-lose 0.6s;
+}
+
+@keyframes heart-lose {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.6) rotate(-12deg); }
+  100% { transform: scale(0.8); }
+}
+
+.hearts.low i:not(.gone) {
+  animation: heart-beat 0.8s infinite;
+}
+
+@keyframes heart-beat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+
+.kb-wrap {
+  position: relative;
+}
+
+.freeze {
+  position: absolute;
+  inset: -6px;
+  border-radius: 20px;
+  background: rgba(190, 225, 255, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(30px, 5vw, 56px);
+  font-weight: 900;
+  color: var(--blue-dark);
+  backdrop-filter: blur(2px);
+}
+
+.freeze b {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+}
+
 .slots.small {
   --size: 56px;
 }

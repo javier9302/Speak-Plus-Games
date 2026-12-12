@@ -5,9 +5,10 @@ the teacher's computer runs the server, and the kids use tablets with a web brow
 
 1. **Words**: the teacher says a word to each kid and types it in the panel. The tablet shows only
    empty boxes (one per letter). The kid spells it with the big A–Z keyboard. Right letters stay
-   green; wrong letters flash red and are erased.
+   green; wrong letters flash red and are erased. Each wrong letter costs a heart ❤️ and freezes the
+   keyboard for a moment, so pressing letters at random does not pay.
 2. **Results**: each kid who finishes in time earns 1 throw for the team. Each kid who runs out of time
-   gives 1 throw to the teacher.
+   or out of hearts gives 1 throw to the teacher.
 3. **Battle**: the kids attack the teacher's castle and the teacher attacks theirs. Each throw is made on
    the tablet of the kid who earned it: pull back, then let go. The game ends when a castle falls.
 
@@ -96,6 +97,7 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Skip throw | Loses the current throw. |
 | ✏️ Next round | After the battle: the word boxes are empty for new words. |
 | Time / Castle life | Round length (default 30 s). Castle life: **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100, 6 kids = 150), or choose **Fixed** and type a number. A new life is used at once before the first throw, otherwise from the next **New game**. |
+| Hearts / Freeze | Mistakes cost something. **Hearts** (default 5, or Off): each wrong letter takes one; with no hearts left the word is over and the teacher gets the throw. **Freeze** (default 1 s, or Off): after a wrong letter the keyboard waits, longer for each mistake in a row (1 s → 2 s → 3 s…, up to 6 s); a right letter starts again from 1 s. Keys pressed while frozen do nothing. Both are used from the next round. |
 | Tablet sounds / My sounds | Turn sound on or off on all the kids' tablets / on this computer. |
 | ↺ New game | Full castles, round 1, new stats. Kids and the record stay. (Click twice.) |
 | ✕ on a row | Removes a kid (click twice). |

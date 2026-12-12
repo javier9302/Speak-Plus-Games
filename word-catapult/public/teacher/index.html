@@ -49,6 +49,26 @@
         </select>
         <input id="set-hp" type="number" min="10" max="1000" step="10" />
       </label>
+      <label title="Hearts per word: each wrong letter takes one. No hearts left = the teacher gets the throw. Used from the next round.">
+        Hearts
+        <select id="set-lives">
+          <option value="0">Off</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="7">7</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+      <label title="After a wrong letter the keyboard waits this long (longer for each mistake in a row, up to 6 s). Stops random guessing.">
+        Freeze
+        <select id="set-freeze">
+          <option value="0">Off</option>
+          <option value="1">1 s</option>
+          <option value="2">2 s</option>
+          <option value="3">3 s</option>
+        </select>
+      </label>
       <label title="Sounds on the kids' tablets"><input id="set-tablet-sound" type="checkbox" /> Tablet sounds</label>
       <label title="Sounds on this computer"><input id="set-my-sound" type="checkbox" /> My sounds</label>
       <button id="btn-reset" class="danger">↺ New game</button>

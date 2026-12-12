@@ -119,6 +119,8 @@ $('set-hp').onchange = (e) => send('settings', { castleHp: Number(e.target.value
 $('set-hp-mode').onchange = (e) =>
   send('settings', { castleHp: e.target.value === 'auto' ? 'auto' : Number($('set-hp').value) || state.castles.max });
 $('set-tablet-sound').onchange = (e) => send('settings', { tabletSound: e.target.checked });
+$('set-lives').onchange = (e) => send('settings', { lives: Number(e.target.value) });
+$('set-freeze').onchange = (e) => send('settings', { freeze: Number(e.target.value) });
 
 // Dangerous buttons ask for a second click instead of a popup.
 function confirmButton(btn, action) {
@@ -187,7 +189,7 @@ function statusLabel(p, phase) {
     {
       playing: ['playing', 'Spelling…'],
       won: ['won', '✓ Done'],
-      lost: ['lost', "✗ Time's up"],
+      lost: p.outOfLives ? ['lost', '💔 No hearts'] : ['lost', "✗ Time's up"],
       sitout: ['', 'Watching'],
       idle: ['', 'Joined late'],
     }[p.status] || ['', p.status]
@@ -225,7 +227,8 @@ function renderRows() {
     slots.innerHTML = p.slots
       ? p.slots.map((ch) => `<div class="slot ${ch && ch !== ' ' ? 'ok' : ''} ${ch === ' ' ? 'gap' : ''}">${ch ? esc(ch) : ''}</div>`).join('')
       : '';
-    r.tr.querySelector('.wrong').textContent = p.wrong.length ? '✗ ' + p.wrong.join(' ').toUpperCase() : '';
+    const hearts = p.lives != null && state.phase !== 'setup' ? `${'❤️'.repeat(p.lives)}${'🤍'.repeat(Math.max(0, (state.settings.lives || 0) - p.lives))} ` : '';
+    r.tr.querySelector('.wrong').textContent = (p.wrong.length || hearts) ? hearts + (p.wrong.length ? '✗ ' + p.wrong.join(' ').toUpperCase() : '') : '';
   });
   for (const [id, r] of rowEls) {
     if (!seen.has(id)) {
@@ -276,6 +279,8 @@ function render() {
   if (document.activeElement !== $('set-hp')) $('set-hp').value = auto ? s.castles.max : s.settings.castleHp;
 
   $('set-tablet-sound').checked = s.settings.tabletSound;
+  $('set-lives').value = String(s.settings.lives);
+  $('set-freeze').value = String(s.settings.freeze);
   $('join-url').textContent = (s.joinUrl || location.origin).replace(/^https?:\/\//, '');
 
   csvLinks();

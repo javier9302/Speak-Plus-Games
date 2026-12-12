@@ -415,3 +415,9 @@ body {
     transform: scale(1.08);
   }
 }
+
+.kid-card .khearts {
+  font-size: 18px;
+  letter-spacing: 2px;
+  line-height: 1;
+}

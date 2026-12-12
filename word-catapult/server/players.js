@@ -77,6 +77,10 @@ export function emptyRound() {
     keys: 0,         // keys pressed this round
     timeMs: null,    // time used when the round ended for this kid
     wonAt: null,
+    lives: null,     // hearts left this round (null = mistakes do not cost hearts)
+    outOfLives: false, // lost because the hearts ran out (not the timer)
+    badStreak: 0,    // wrong keys in a row on the same box
+    frozenUntil: 0,  // Date.now() until which the keyboard is frozen after a mistake
   };
 }
 

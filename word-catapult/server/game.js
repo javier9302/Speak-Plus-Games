@@ -32,7 +32,7 @@ export class Game {
     this.clients = new Set();
     this.players = new Players();
     this.log = new Log();
-    this.settings = { duration: 30, castleHp: 'auto', tabletSound: true };
+    this.settings = { duration: 30, castleHp: 'auto', tabletSound: true, lives: 5, freeze: 1 };
     this.resetGame();
   }
 
@@ -89,7 +89,7 @@ export class Game {
     if (this.roundNo === 1 && this.castlesUntouched()) this.setLife(this.lifeFor(withWord.length));
     for (const p of this.players.list()) {
       if (p.word) {
-        setWord(p, p.word);
+        setWord(p, p.word, this.settings.lives);
         p.status = 'playing';
       } else {
         Object.assign(p, emptyRound());
@@ -131,7 +131,7 @@ export class Game {
       rows: this.players
         .list()
         .filter((p) => p.status === 'won' || p.status === 'lost')
-        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won' })),
+        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won', outOfLives: p.outOfLives })),
     };
     this.phase = 'results';
   }
@@ -263,14 +263,19 @@ export class Game {
     if (!p) return;
 
     if (msg.t === 'letter' && this.phase === 'round' && !this.timer.paused) {
-      const res = pressLetter(p, msg.ch);
+      const res = pressLetter(p, msg.ch, this.settings.freeze);
       if (!res) return;
       if (res.done) {
         p.status = 'won';
         p.timeMs = this.timer.elapsed();
         p.wonAt = Date.now();
+      } else if (res.out) {
+        // No hearts left: this word is over and the teacher gets the throw.
+        p.status = 'lost';
+        p.outOfLives = true;
+        p.timeMs = this.timer.elapsed();
       }
-      this.sendToPlayer(p.id, { t: 'letter', ok: res.ok, index: res.index, ch: res.ch });
+      this.sendToPlayer(p.id, { t: 'letter', ok: res.ok, index: res.index, ch: res.ch, lives: p.lives, freezeMs: res.freezeMs });
       this.checkRoundOver();
       return this.broadcast();
     }
@@ -357,6 +362,9 @@ export class Game {
   changeSettings(msg) {
     if (msg.duration != null) this.settings.duration = clamp(msg.duration, LIMITS.minDuration, LIMITS.maxDuration);
     if (msg.tabletSound != null) this.settings.tabletSound = Boolean(msg.tabletSound);
+    // Hearts and freeze are used from the next round (a round that is on keeps its rules).
+    if (msg.lives != null) this.settings.lives = Number(msg.lives) > 0 ? clamp(msg.lives, 1, LIMITS.maxLives) : 0;
+    if (msg.freeze != null) this.settings.freeze = Number(msg.freeze) > 0 ? clamp(msg.freeze, 0, LIMITS.maxFreeze) : 0;
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
@@ -413,6 +421,10 @@ export class Game {
           status: p.status,
           hasWord: Boolean(p.word),
           slots: showBoxes ? maskedWord(p) : null,
+          lives: p.lives,
+          maxLives: this.settings.lives,
+          outOfLives: p.outOfLives,
+          frozenUntil: p.frozenUntil,
         }
       : null;
     return v;
@@ -430,6 +442,8 @@ export class Game {
       slots: p.word && p.status !== 'idle' ? maskedWord(p) : null,
       wrong: p.wrong.map((w) => w.split('@')[0]),
       keys: p.keys,
+      lives: p.lives,
+      outOfLives: p.outOfLives,
     }));
     v.log = this.log.rows.slice(-200);
     v.stats = this.stats.summary();
@@ -451,6 +465,8 @@ export class Game {
         hasWord: Boolean(p.word),
         boxes: slots ? slots.map((ch) => (ch === null ? 0 : /[a-z]/.test(ch) ? 1 : 2)) : null, // 0 empty · 1 done · 2 space
         word: this.phase !== 'round' && this.phase !== 'setup' && slots ? p.word : null,
+        lives: p.lives,
+        outOfLives: p.outOfLives,
       };
     });
     return v;

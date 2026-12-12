@@ -113,10 +113,55 @@ document.addEventListener('keydown', (e) => {
 
 function pressKey(k) {
   if (!state || state.phase !== 'round' || state.round?.paused || state.you?.status !== 'playing') return;
+  if (net.serverNow() < frozenUntil) return; // the server ignores these keys too
   net.send({ t: 'letter', ch: k.toLowerCase() });
 }
 
-function letterFeedback({ ok, index, ch }) {
+// ── Mistakes: hearts and the frozen keyboard ──
+
+let frozenUntil = 0; // server time
+let freezeTimer = null;
+let shownLives = null;
+
+function renderHearts(lives, max, animate) {
+  const box = $('hearts');
+  if (lives == null || !max) {
+    box.innerHTML = '';
+    shownLives = null;
+    return;
+  }
+  if (box.children.length !== max) box.innerHTML = '<i>❤️</i>'.repeat(max);
+  [...box.children].forEach((h, i) => {
+    const gone = i >= lives;
+    if (gone && !h.classList.contains('gone') && animate) {
+      h.classList.add('lose');
+      setTimeout(() => h.classList.remove('lose'), 600);
+    }
+    h.classList.toggle('gone', gone);
+  });
+  box.classList.toggle('low', lives === 1);
+  shownLives = lives;
+}
+
+function freezeKeyboard(until) {
+  frozenUntil = until;
+  clearInterval(freezeTimer);
+  const update = () => {
+    const left = frozenUntil - net.serverNow();
+    const on = left > 0 && state?.phase === 'round' && state.you?.status === 'playing';
+    $('freeze').classList.toggle('hidden', !on);
+    if (!on) return clearInterval(freezeTimer);
+    $('freeze-num').textContent = Math.ceil(left / 1000);
+  };
+  update();
+  freezeTimer = setInterval(update, 100);
+}
+
+function letterFeedback({ ok, index, ch, lives, freezeMs }) {
+  if (!ok) {
+    if (lives != null) renderHearts(lives, state?.you?.maxLives, true);
+    if (freezeMs > 0) freezeKeyboard(net.serverNow() + freezeMs);
+  }
   const el = $('slots').children[index];
   if (!el) return;
   if (ok) {
@@ -149,7 +194,11 @@ function render() {
   setMuted(s.sound === false); // the teacher can turn tablet sounds off
 
   if (s.phase !== lastPhase) {
-    if (s.phase === 'round') play('start');
+    if (s.phase === 'round') {
+      play('start');
+      shownLives = null;
+      frozenUntil = 0;
+    }
     if (s.phase !== 'battle' && s.phase !== 'over') inBattle = false;
     lastPhase = s.phase;
   }
@@ -207,6 +256,9 @@ let tick = null;
 function renderRound() {
   show('s-round');
   renderSlots($('slots'), state.you.slots, true);
+  renderHearts(state.you.lives, state.you.maxLives, shownLives != null);
+  // After a reload the server tells how long the keyboard is still frozen.
+  if (state.you.frozenUntil > net.serverNow() && state.you.frozenUntil !== frozenUntil) freezeKeyboard(state.you.frozenUntil);
   $('paused').classList.toggle('hidden', !state.round?.paused);
   clearInterval(tick);
   const update = () => {
@@ -228,7 +280,11 @@ function renderResult() {
   show('s-result');
   const you = state.you;
   const won = you.status === 'won';
-  $('res-title').textContent = won ? '🎉 Great job! +1 throw for your team!' : "⏰ Time's up! The teacher gets a throw.";
+  $('res-title').textContent = won
+    ? '🎉 Great job! +1 throw for your team!'
+    : you.outOfLives
+      ? '💔 No more hearts! The teacher gets a throw.'
+      : "⏰ Time's up! The teacher gets a throw.";
   $('res-title').className = 'res-title ' + (won ? 'won' : 'lost');
   renderSlots($('res-slots'), you.slots, false);
   renderTeam();
@@ -249,7 +305,7 @@ function renderTeam() {
     $('res-team-n').textContent = r.teamShots;
     $('res-teacher-n').textContent = r.teacherShots;
     $('res-list').innerHTML = r.rows
-      .map((row) => `<li class="${row.won ? 'won' : 'lost'}">${row.won ? '✓' : '✗'} ${esc(row.name)}</li>`)
+      .map((row) => `<li class="${row.won ? 'won' : 'lost'}">${row.won ? '✓' : row.outOfLives ? '💔' : '✗'} ${esc(row.name)}</li>`)
       .join('');
   }
   const open = state.phase === 'battle' || state.phase === 'over';

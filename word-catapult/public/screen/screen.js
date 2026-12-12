@@ -75,7 +75,7 @@ function kidCard(k, showWord) {
   const label = {
     playing: 'Spelling…',
     won: '✓ +1 throw for the team!',
-    lost: "⏰ Time's up",
+    lost: k.outOfLives ? '💔 No hearts' : "⏰ Time's up",
     sitout: 'Watching',
     idle: 'Joined late',
   }[k.status];
@@ -83,6 +83,7 @@ function kidCard(k, showWord) {
   return `<div class="kid-card ${k.status}">
     <div class="kname">${esc(k.name)}</div>
     ${showWord && k.word ? `<div class="kword">${esc(k.word)}</div>` : boxes}
+    ${k.lives != null && k.status === 'playing' ? `<div class="khearts">${'❤️'.repeat(k.lives)}</div>` : ''}
     <div class="kstate">${label || ''}</div>
   </div>`;
 }

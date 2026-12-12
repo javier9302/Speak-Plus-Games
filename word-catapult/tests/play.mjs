@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { startServer } from '../server/index.js';
 import { simulate } from '../public/shared/physics.js';
+import { setWord, pressLetter } from '../server/round.js';
 
 const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20 } });
 const URL = `ws://localhost:${app.port}/ws`;
@@ -169,6 +170,13 @@ try {
   aiko.send({ t: 'letter', ch: 'x' });
   const wrong = await aiko.next((m) => m.t === 'letter');
   assert.deepEqual([wrong.ok, wrong.index], [false, 1]);
+  // Default rules: 5 hearts, 1 s freeze after a mistake. Keys while frozen are ignored.
+  assert.deepEqual([wrong.lives, wrong.freezeMs], [4, 1000]);
+  aiko.send({ t: 'letter', ch: 'l' });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(aiko.msgs.filter((m) => m.t === 'letter').length, 2, 'key during the freeze is ignored');
+  ok('a mistake costs a heart and freezes the keyboard');
+  await new Promise((r) => setTimeout(r, 1000));
   await type(aiko, 'lay');
   await aiko.wait((m) => m.you?.status === 'won', 'aiko won');
   ok('letter by letter: right letters stay, wrong ones are erased, word complete = won');
@@ -288,6 +296,36 @@ try {
   T.send({ t: 'settings', tabletSound: false });
   await aiko.wait((m) => m.sound === false, 'tablet sound off');
   ok('teacher can turn tablet sounds off');
+
+  // No hearts left: the word is over and the teacher gets the throw.
+  T.send({ t: 'settings', lives: 3, freeze: 0 });
+  T.send({ t: 'reset' });
+  T.send({ t: 'assign', id: aiko.id, word: 'cat' });
+  await T.wait((m) => m.phase === 'setup' && m.settings.lives === 3 && m.players?.find((p) => p.id === aiko.id)?.word === 'cat');
+  T.send({ t: 'start' });
+  await aiko.wait((m) => m.phase === 'round' && m.you?.lives === 3, 'round with 3 hearts');
+  await type(aiko, 'cxyz'); // c right, x y z wrong; no freeze, so all count
+  const out = await T.wait((m) => m.phase === 'results', 'out of hearts ends the round');
+  assert.equal(out.results.teacherShots, 1);
+  assert.equal(out.results.rows[0].outOfLives, true);
+  const av = await aiko.wait((m) => m.phase === 'results');
+  assert.deepEqual([av.you.status, av.you.outOfLives, av.you.lives], ['lost', true, 0]);
+  ok('no hearts left = word lost, teacher gets the throw');
+
+  // The freeze grows with each mistake in a row, up to 6 s; a right letter resets it.
+  const fake = { status: 'playing' };
+  setWord(fake, 'dog', 0);
+  fake.status = 'playing';
+  const r1 = pressLetter(fake, 'x', 2, 0);
+  const r2 = pressLetter(fake, 'y', 2, 2000);
+  const r3 = pressLetter(fake, 'z', 2, 6000);
+  assert.deepEqual([r1.freezeMs, r2.freezeMs, r3.freezeMs], [2000, 4000, 6000]);
+  assert.equal(pressLetter(fake, 'd', 2, 7000), null, 'still frozen');
+  assert.equal(pressLetter(fake, 'd', 2, 12000).ok, true);
+  assert.equal(pressLetter(fake, 'q', 2, 12000).freezeMs, 2000);
+  assert.equal(fake.lives, null, 'hearts off');
+  ok('freeze grows with mistakes in a row, hearts can be off');
+  T.send({ t: 'settings', lives: 5, freeze: 1 });
 
   // Remove a kid
   T.send({ t: 'remove', id: kenji.id });

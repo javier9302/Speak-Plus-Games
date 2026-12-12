@@ -40,9 +40,16 @@
     <!-- 3. Spell the word -->
     <section id="s-round" class="screen hidden">
       <div class="timer"><div id="timer-bar"></div><span id="timer-num">30</span></div>
-      <div class="prompt">Spell your word!</div>
+      <div class="prompt-row">
+        <div class="prompt">Spell your word!</div>
+        <div id="hearts" class="hearts" aria-label="Hearts left"></div>
+      </div>
       <div id="slots" class="slots"></div>
-      <div id="keyboard" class="keyboard"></div>
+      <div class="kb-wrap">
+        <div id="keyboard" class="keyboard"></div>
+        <!-- After a wrong letter the keyboard waits a moment: guessing at random does not pay. -->
+        <div id="freeze" class="freeze hidden"><span>❄️ Think… <b id="freeze-num"></b></span></div>
+      </div>
       <div id="paused" class="overlay hidden"><div>⏸ Paused</div></div>
     </section>
 

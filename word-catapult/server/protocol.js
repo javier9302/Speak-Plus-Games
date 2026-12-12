@@ -19,7 +19,8 @@
 //   launch       { angle, power }          teacher throw
 //   auto                                   computer throws for whoever's turn it is
 //   reset                                  new game (players and log stay)
-//   settings     { duration?, castleHp? ('auto' or a number), tabletSound? }
+//   settings     { duration?, castleHp? ('auto' or a number), tabletSound?,
+//                  lives? (0 = off, 1–10), freeze? (0–5 s) }
 //   remove       { id }                    take a kid out of the list
 //   clearLog
 //
@@ -28,7 +29,8 @@
 //   needName                               student: unknown token, ask for a name
 //   error     { message }
 //   state     { ...view }                  full view for that browser (see game.js)
-//   letter    { ok, index, ch }            student: result of one key
+//   letter    { ok, index, ch, lives, freezeMs }   student: result of one key
+//                                          (lives = hearts left, freezeMs = keyboard frozen this long)
 //   shot      { side, by, points, hit, damage, durationMs }   battle animation
 //
 // Phases: 'setup' (lobby / writing words) → 'round' → 'results' → 'battle' → 'setup' …
@@ -43,4 +45,9 @@ export const LIMITS = {
   maxHp: 1000,
   maxName: 16,
   maxWord: 24,
+  maxLives: 10,
+  maxFreeze: 5,
 };
+
+/** The freeze grows with each wrong key in a row on the same box, up to this. */
+export const FREEZE_MAX_MS = 6000;
