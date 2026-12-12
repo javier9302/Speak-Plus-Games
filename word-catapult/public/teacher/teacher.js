@@ -34,8 +34,17 @@ $('set-my-sound').onchange = (e) => {
   }
 };
 
+// Online the server asks for a PIN; it is remembered in this browser.
+const PIN_KEY = 'word-catapult-pin';
+let pin = '';
+try {
+  pin = localStorage.getItem(PIN_KEY) || '';
+} catch {
+  /* ignore */
+}
+
 const net = connect({
-  onOpen: () => net.send({ t: 'hello', role: 'teacher' }),
+  onOpen: () => net.send({ t: 'hello', role: 'teacher', pin }),
   onMessage,
   onStatus: (online) => {
     $('net').textContent = online ? 'Online' : 'Connecting…';
@@ -44,11 +53,36 @@ const net = connect({
 });
 
 const send = (t, extra = {}) => net.send({ t, ...extra });
+
+$('pin-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  pin = $('pin').value.trim();
+  try {
+    localStorage.setItem(PIN_KEY, pin);
+  } catch {
+    /* ignore */
+  }
+  $('pin-error').textContent = 'Checking…';
+  net.send({ t: 'hello', role: 'teacher', pin });
+});
+
+// The CSV links carry the PIN (the server checks it before sending the file).
+function csvLinks() {
+  const q = pin ? `?pin=${encodeURIComponent(pin)}` : '';
+  $('csv').href = `/teacher/log.csv${q}`;
+  $('stats-csv').href = `/teacher/stats.csv${q}`;
+}
 document.addEventListener('pointerdown', unlock, { passive: true });
 document.addEventListener('keydown', unlock);
 
 function onMessage(msg) {
-  if (msg.t === 'state') {
+  if (msg.t === 'needPin') {
+    $('pin-box').classList.remove('hidden');
+    $('pin-error').textContent = msg.wrong ? 'Wrong PIN. Try again.' : '';
+    $('pin').value = '';
+    $('pin').focus();
+  } else if (msg.t === 'state') {
+    $('pin-box').classList.add('hidden');
     state = msg;
     render();
   } else if (msg.t === 'shot') {
@@ -242,8 +276,9 @@ function render() {
   if (document.activeElement !== $('set-hp')) $('set-hp').value = auto ? s.castles.max : s.settings.castleHp;
 
   $('set-tablet-sound').checked = s.settings.tabletSound;
-  $('join-url').textContent = (s.joinUrl || location.origin).replace(/^http:\/\//, '');
+  $('join-url').textContent = (s.joinUrl || location.origin).replace(/^https?:\/\//, '');
 
+  csvLinks();
   $('hint').textContent = hint(s);
   renderRows();
   renderClock();

@@ -43,8 +43,16 @@ function rank(name) {
  * Start the server. Returns { server, game, port, close }.
  * Used by `npm start` and by the tests.
  */
-export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
-  const game = new Game(gameOptions);
+/**
+ * @param {object} [o]
+ * @param {number} [o.port]
+ * @param {boolean} [o.quiet] do not print the addresses
+ * @param {string} [o.teacherPin] PIN for the teacher panel and the CSV files (online use)
+ * @param {string} [o.publicUrl] public address (online use): shown in the QR instead of the LAN address
+ * @param {object} [o.gameOptions]
+ */
+export function startServer({ port = 3000, quiet = false, teacherPin = null, publicUrl = null, gameOptions } = {}) {
+  const game = new Game({ ...gameOptions, teacherPin });
   const app = express();
 
   // Never cache: after an update, tablets get the new files with a simple reload.
@@ -52,13 +60,19 @@ export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
     res.set('Cache-Control', 'no-store');
     next();
   });
-  app.get('/teacher/log.csv', (req, res) => {
+  app.get('/health', (req, res) => res.send('ok'));
+  // The CSV files are for the teacher only: with a PIN set, the link carries it (?pin=…).
+  const teacherOnly = (req, res, next) => {
+    if (game.pinOk(req.query.pin)) return next();
+    res.status(403).type('text').send('Wrong PIN. Open the teacher panel and download the file from there.');
+  };
+  app.get('/teacher/log.csv', teacherOnly, (req, res) => {
     const day = new Date().toISOString().slice(0, 10);
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Content-Disposition', `attachment; filename="word-catapult-${day}.csv"`);
     res.send(game.log.toCSV());
   });
-  app.get('/teacher/stats.csv', (req, res) => {
+  app.get('/teacher/stats.csv', teacherOnly, (req, res) => {
     const day = new Date().toISOString().slice(0, 10);
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Content-Disposition', `attachment; filename="word-catapult-stats-${day}.csv"`);
@@ -121,8 +135,8 @@ export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
     server.listen(port, () => {
       const actual = server.address().port;
       const ip = lanAddresses()[0];
-      game.joinUrl = ip ? `http://${ip.address}:${actual}` : null;
-      if (!quiet) printUrls(actual);
+      game.joinUrl = publicUrl ? publicUrl.replace(/\/+$/, '') : ip ? `http://${ip.address}:${actual}` : null;
+      if (!quiet) publicUrl ? printOnline(game.joinUrl, Boolean(teacherPin)) : printUrls(actual);
       resolve({
         server,
         game,
@@ -138,6 +152,11 @@ export function startServer({ port = 3000, quiet = false, gameOptions } = {}) {
       });
     });
   });
+}
+
+function printOnline(url, hasPin) {
+  console.log(`\nWORD CATAPULT online\n  Tablets:   ${url}\n  Teacher:   ${url}/teacher\n  Projector: ${url}/screen`);
+  if (!hasPin) console.log('  WARNING: no TEACHER_PIN set: anybody with the address can control the game.');
 }
 
 function printUrls(port) {
@@ -160,7 +179,9 @@ function printUrls(port) {
 // Run when started with `node server/index.js` (not when imported by a test).
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  startServer({ port }).catch((err) => {
+  // Online (Render): RENDER_EXTERNAL_URL is set by Render; PUBLIC_URL works on any host.
+  const publicUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || null;
+  startServer({ port, teacherPin: process.env.TEACHER_PIN || null, publicUrl }).catch((err) => {
     if (err.code === 'EADDRINUSE') {
       console.error(`\nPort ${port} is busy. Is Word Catapult already open? Or try: PORT=3001 npm start\n`);
     } else {

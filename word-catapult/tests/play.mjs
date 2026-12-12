@@ -294,6 +294,40 @@ try {
   await kenji.next((m) => m.t === 'needName', 'kenji removed');
   ok('teacher can remove a kid');
 
+  // Online mode (Render): teacher PIN and public address.
+  const online = await startServer({ port: 0, quiet: true, teacherPin: '4321', publicUrl: 'https://wc.example.com/' });
+  try {
+    const base = `http://localhost:${online.port}`;
+    const t2 = new Client();
+    await new Promise((resolve) => {
+      t2.ws = new WebSocket(`ws://localhost:${online.port}/ws`);
+      t2.ws.on('open', resolve);
+      t2.ws.on('message', (d) => {
+        const m = JSON.parse(d.toString());
+        t2.msgs.push(m);
+        if (m.t === 'state') t2.state = m;
+        t2.waiters = t2.waiters.filter((w) => !w(m));
+      });
+    });
+    t2.send({ t: 'hello', role: 'teacher' });
+    assert.equal((await t2.next((m) => m.t === 'needPin', 'pin asked')).wrong, false);
+    t2.send({ t: 'hello', role: 'teacher', pin: '1111' });
+    assert.equal((await t2.next((m) => m.t === 'needPin', 'wrong pin')).wrong, true);
+    t2.send({ t: 'start' }); // not a teacher yet: ignored
+    t2.send({ t: 'hello', role: 'teacher', pin: '4321' });
+    const st2 = await t2.next((m) => m.t === 'state', 'teacher state with pin');
+    assert.equal(st2.joinUrl, 'https://wc.example.com');
+    assert.equal(st2.phase, 'setup');
+    assert.equal((await fetch(`${base}/teacher/log.csv`)).status, 403);
+    assert.equal((await fetch(`${base}/teacher/stats.csv?pin=0000`)).status, 403);
+    assert.equal((await fetch(`${base}/teacher/log.csv?pin=4321`)).status, 200);
+    assert.equal(await (await fetch(`${base}/health`)).text(), 'ok');
+    t2.close();
+    ok('online: teacher PIN for the panel and the CSV files, public address in the QR, /health');
+  } finally {
+    await online.close();
+  }
+
   console.log(`\nAll ${passed} checks passed.`);
 } catch (e) {
   console.error('\n✗ FAILED:', e.message);

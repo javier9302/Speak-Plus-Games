@@ -2,8 +2,9 @@
 # mobile data or any Wi-Fi. Step-by-step instructions: lantern-island/docs/RENDER.md
 # and Commands/stealth-squad/docs/DEPLOY.md
 #
-# Three services: Lantern Island, Speak Plus City and Stealth Squad. The other
-# games of the hub are static pages and don't need a server.
+# Four services: Lantern Island, Speak Plus City, Stealth Squad and Word Catapult
+# (steps: word-catapult/docs/RENDER.md). The other games of the hub are static
+# pages and don't need a server.
 services:
   - type: web
     name: lantern-island
@@ -58,3 +59,22 @@ services:
       - key: NODE_VERSION
         value: "22"
       # Rooms live in memory: keep a single instance, never scale out.
+
+  - type: web
+    name: word-catapult
+    runtime: node
+    region: singapore
+    plan: free                 # free: sleeps after 15 min and forgets the game. "starter" stays awake.
+    rootDir: word-catapult
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Asked for when you create the service (never stored in this file):
+      # the PIN that opens the teacher panel and the CSV downloads.
+      - key: TEACHER_PIN
+        sync: false
+      # PUBLIC_URL is not needed: the QR code uses Render's own address (RENDER_EXTERNAL_URL).
+      # The game lives in memory: keep a single instance, never scale out.

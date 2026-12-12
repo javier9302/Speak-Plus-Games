@@ -21,6 +21,9 @@ There are three pages:
 | Teacher panel | the teacher's computer | `http://<ip>:3000/teacher` |
 | Projector screen (optional) | the projector or a TV | `http://<ip>:3000/screen` |
 
+**Online instead of the local network?** The game can also run on Render (tablets join from any
+Wi‑Fi or mobile data, the teacher panel asks for a PIN). Steps: [docs/RENDER.md](docs/RENDER.md).
+
 ---
 
 ## 1. Install Node.js (once)

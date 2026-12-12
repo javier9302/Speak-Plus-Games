@@ -10,6 +10,16 @@
   <body>
     <div id="net" class="net off">Connecting…</div>
 
+    <!-- Only online (when the server has a TEACHER_PIN) -->
+    <div id="pin-box" class="pin-box hidden">
+      <form id="pin-form" class="pin-card" autocomplete="off">
+        <h2>Teacher PIN</h2>
+        <input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="Teacher PIN" />
+        <button type="submit">Open the panel</button>
+        <p id="pin-error" class="pin-error" role="alert"></p>
+      </form>
+    </div>
+
     <header class="top">
       <h1>Word <span>Catapult</span> <small>Teacher</small></h1>
       <div class="join-info">
@@ -81,7 +91,7 @@
     <section class="card stats-card">
       <div class="log-head">
         <h2>Stats <small>this game</small></h2>
-        <a class="btn" href="/teacher/stats.csv" download>⬇ Stats CSV</a>
+        <a id="stats-csv" class="btn" href="/teacher/stats.csv" download>⬇ Stats CSV</a>
       </div>
       <div id="t-awards" class="awards"></div>
       <div class="stats-grid">

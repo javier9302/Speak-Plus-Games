@@ -2,6 +2,7 @@
 // index.js gives it "clients" (objects with a send(msg) method) and passes
 // their messages to handle(). That keeps the game easy to test.
 
+import crypto from 'node:crypto';
 import { Players, cleanWord, emptyRound } from './players.js';
 import { RoundTimer, setWord, pressLetter, maskedWord } from './round.js';
 import { Battle } from './battle.js';
@@ -22,10 +23,12 @@ export class Game {
    * @param {object} [opts]
    * @param {number} [opts.shotPauseMs] pause after a ball lands before the next turn
    * @param {string} [opts.joinUrl] address the tablets open (shown on the projector)
+   * @param {string} [opts.teacherPin] when set, the teacher panel needs this PIN (online use)
    */
   constructor(opts = {}) {
     this.shotPauseMs = opts.shotPauseMs ?? 900;
     this.joinUrl = opts.joinUrl || null;
+    this.teacherPin = opts.teacherPin ? String(opts.teacherPin) : null;
     this.clients = new Set();
     this.players = new Players();
     this.log = new Log();
@@ -214,7 +217,21 @@ export class Game {
     if (client.role === 'teacher') return this.teacherMessage(client, msg);
   }
 
+  /** True when no PIN is set (local network) or when the PIN is right. */
+  pinOk(pin) {
+    if (!this.teacherPin) return true;
+    const a = crypto.createHash('sha256').update(String(pin ?? '')).digest();
+    const b = crypto.createHash('sha256').update(this.teacherPin).digest();
+    return crypto.timingSafeEqual(a, b);
+  }
+
   hello(client, msg) {
+    if (msg.role === 'teacher' && !this.pinOk(msg.pin)) {
+      // A wrong PIN is answered a little later, so nobody can try many PINs quickly.
+      const wrong = Boolean(msg.pin);
+      setTimeout(() => client.send({ t: 'needPin', wrong }), wrong ? 1000 : 0);
+      return;
+    }
     if (msg.role === 'teacher' || msg.role === 'screen') {
       client.role = msg.role;
       return this.sendState(client);

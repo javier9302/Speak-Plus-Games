@@ -61,7 +61,7 @@ function render() {
 function renderLobby() {
   show('v-lobby');
   const url = state.joinUrl || location.origin;
-  $('join-url').textContent = url.replace(/^http:\/\//, '');
+  $('join-url').textContent = url.replace(/^https?:\/\//, '');
   if (!$('qr').src) $('qr').src = '/qr.svg';
   const names = new Set(state.kids.map((k) => k.name));
   for (const n of names) if (!lastNames.has(n)) play('join');
