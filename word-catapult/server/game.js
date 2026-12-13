@@ -10,7 +10,7 @@ import { Battle } from './battle.js';
 import { Log } from './log.js';
 import { Stats } from './stats.js';
 import { LIMITS } from './protocol.js';
-import { enemyOf } from '../public/shared/physics.js';
+import { enemyOf, ZONE_POINTS, ROCKS } from '../public/shared/physics.js';
 
 // Castle life when the teacher leaves it on "Auto": more kids = more throws per
 // round, so the castles get more life. 4 kids → 100, 2 kids → 50 (minimum), 6 kids → 150.
@@ -35,7 +35,17 @@ export const DEFAULT_SETTINGS = {
   waitMax: 5,
   goldMax: 1,
   silverMax: 2,
+  // Rocks & zones: points per castle zone, damage × per rock (from the medal),
+  // and the rock the teacher throws.
+  zonePoints: { ...ZONE_POINTS },
+  rockMult: { gold: ROCKS.gold.mult, silver: ROCKS.silver.mult, bronze: ROCKS.bronze.mult },
+  teacherRock: 'silver',
 };
+
+/** A fresh copy of the defaults (the objects inside are copied too). */
+export function defaultSettings() {
+  return { ...DEFAULT_SETTINGS, zonePoints: { ...ZONE_POINTS }, rockMult: { ...DEFAULT_SETTINGS.rockMult } };
+}
 
 export class Game {
   /**
@@ -51,7 +61,7 @@ export class Game {
     this.clients = new Set();
     this.players = new Players();
     this.log = new Log();
-    this.settings = { ...DEFAULT_SETTINGS };
+    this.settings = defaultSettings();
     this.bots = new Bots(this, opts.botTickMs);
     this.resetGame();
   }
@@ -103,6 +113,7 @@ export class Game {
   startRound() {
     if (this.phase !== 'setup') return 'You can start a round only while writing words.';
     this.bots.giveWords();
+    for (const p of this.players.list()) p.logRow = null;
     const withWord = this.players.list().filter((p) => p.word);
     if (!withWord.length) return 'Write a word for at least one kid first.';
     this.roundNo++;
@@ -141,7 +152,7 @@ export class Game {
       if (p.status === 'won') team++;
       if (p.status === 'lost') teacher++;
       if (p.status === 'won' || p.status === 'lost') {
-        this.log.add(this.roundNo, p);
+        p.logRow = this.log.add(this.roundNo, p); // the throw is added to it in the battle
         this.stats.addWord(p);
       }
     }
@@ -169,7 +180,10 @@ export class Game {
       .filter((p) => p.status === 'won')
       .sort((a, b) => a.wonAt - b.wonAt)
       .map((p) => p.id);
-    this.battle = new Battle(queue, this.results.teacherShots);
+    this.battle = new Battle(queue, this.results.teacherShots, {
+      zonePoints: { ...this.settings.zonePoints },
+      rockMult: { ...this.settings.rockMult },
+    });
     this.lastShot = null;
     this.phase = 'battle';
     return null;
@@ -188,11 +202,12 @@ export class Game {
   /** Throw for the current turn. aim = {angle, power} or 'auto'. */
   fire(aim) {
     if (this.phase !== 'battle' || !this.battle) return;
-    const shot = this.battle.fire(aim);
+    const shot = this.battle.fire(aim, this.rockFor(this.battle.turn));
     if (!shot) return;
     this.battle.busy = true;
     const by = shot.by ? this.players.get(shot.by) : null;
-    this.stats.addShot(shot, by);
+    this.stats.addShot(shot, by, this.roundNo);
+    if (by?.logRow) Object.assign(by.logRow, { rock: shot.rock, zone: shot.hit || 'miss', damage: shot.damage });
     this.lastShot = { ...shot, byName: by ? by.name : 'Teacher', points: undefined };
     this.sendAll({ t: 'shot', ...shot, byName: this.lastShot.byName });
     this.broadcast();
@@ -208,6 +223,13 @@ export class Game {
       }
       this.broadcast();
     }, shot.durationMs + this.shotPauseMs);
+  }
+
+  /** Rock for a turn: a kid throws the rock of their medal, the teacher the chosen one. */
+  rockFor(turn) {
+    if (!turn) return null;
+    if (turn.side === 'teacher') return this.settings.teacherRock;
+    return this.players.get(turn.by)?.tier || 'silver';
   }
 
   // ── Messages ──────────────────────────────────────────────────────
@@ -415,6 +437,21 @@ export class Game {
     if (msg.goldMax != null) this.settings.goldMax = clamp(msg.goldMax, 1, 5);
     if (msg.silverMax != null) this.settings.silverMax = clamp(msg.silverMax, 1, 10);
     if (this.settings.silverMax < this.settings.goldMax) this.settings.silverMax = this.settings.goldMax;
+    // Rocks & zones: used from the next battle.
+    if (msg.zonePoints === 'default') this.settings.zonePoints = { ...ZONE_POINTS };
+    else if (msg.zonePoints && typeof msg.zonePoints === 'object') {
+      for (const z of Object.keys(ZONE_POINTS)) {
+        if (msg.zonePoints[z] != null) this.settings.zonePoints[z] = clamp(msg.zonePoints[z], 0, 50);
+      }
+    }
+    if (msg.rockMult === 'default') this.settings.rockMult = { ...DEFAULT_SETTINGS.rockMult };
+    else if (msg.rockMult && typeof msg.rockMult === 'object') {
+      for (const r of Object.keys(ROCKS)) {
+        const v = Number(msg.rockMult[r]);
+        if (msg.rockMult[r] != null && Number.isFinite(v)) this.settings.rockMult[r] = Math.min(3, Math.max(0, Math.round(v * 10) / 10));
+      }
+    }
+    if (ROCKS[msg.teacherRock]) this.settings.teacherRock = msg.teacherRock;
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
@@ -436,7 +473,10 @@ export class Game {
     let battle = null;
     if (b) {
       const by = b.turn?.by ? this.players.get(b.turn.by) : null;
-      battle = { ...b.info(), turn: b.turn ? { side: b.turn.side, by: b.turn.by, byName: by ? by.name : 'Teacher' } : null };
+      battle = {
+        ...b.info(),
+        turn: b.turn ? { side: b.turn.side, by: b.turn.by, byName: by ? by.name : 'Teacher', rock: this.rockFor(b.turn) } : null,
+      };
     }
     return {
       t: 'state',

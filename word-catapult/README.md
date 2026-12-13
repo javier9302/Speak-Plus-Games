@@ -11,8 +11,8 @@ the teacher's computer runs the server, and the kids use tablets with a web brow
    (longer after each wrong Send in a row), so guessing at random does not pay.
 2. **Results**: each kid who finishes in time earns 1 throw for the team and a medal:
    🥇 **Gold** = right at the 1st Send, 🥈 **Silver** = at the 2nd, 🥉 **Bronze** = at the 3rd or later.
-   ⚡ **Fast** = Gold in less than half the round time. (For now medals are shown and recorded;
-   later they will change the throw.) Each kid who runs out of time gives 1 throw to the teacher.
+   ⚡ **Fast** = Gold in less than half the round time. The medal decides the rock of the kid's throw
+   (see Battle rules). Each kid who runs out of time gives 1 throw to the teacher.
 3. **Battle**: the kids attack the teacher's castle and the teacher attacks theirs. Each throw is made on
    the tablet of the kid who earned it: pull back, then let go. The game ends when a castle falls.
 
@@ -105,8 +105,8 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | ↺ New game | Full castles, round 1, new stats. Kids and the record stay. (Click twice.) |
 | ✕ on a row | Removes a kid (click twice). |
 | Live column | Green boxes = right letters, grey = typed but not sent yet. Below: the wrong letters of each Send, e.g. `Send 1: pos 2 L→X` (the box needed L, the kid typed X). |
-| Record → Download CSV | One row per kid per round: word, number of Sends, wrong letters by Send and position (`(1) pos 2: L→X`, expected→typed), keys pressed, time, medal (Gold/Silver/Bronze/Timeout), Fast yes/no. Opens in Excel/Numbers. |
-| Stats → Stats CSV | One row per kid for this game: words solved, medals, Fast, average Sends, % right letters, average and fastest time, throws, hits, damage, plus the letter mix-ups. |
+| Record → Download CSV | One row per kid per round: word, number of Sends, wrong letters by Send and position (`(1) pos 2: L→X`, expected→typed), keys pressed, time, medal (Gold/Silver/Bronze/Timeout), Fast yes/no, and the kid's throw: rock, zone hit, damage. Opens in Excel/Numbers. |
+| Stats → Stats CSV | One row per kid for this game: words solved, medals, Fast, average Sends, % right letters, average and fastest time, throws, hits, damage, plus the letter mix-ups and a list of every throw (round, who, rock, zone, points, damage). |
 
 ### Settings
 
@@ -119,9 +119,12 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Spelling | up to | 5 s | Longest wait (0–8 s). All three at 0 = no wait. |
 | Rewards | Gold up to Send | 1 | Gold when the word is right by this Send. |
 | Rewards | Silver up to Send | 2 | Silver up to this Send; after it, Bronze. |
+| Rocks & zones | Zone points | Flag 15, Window 12, Tower 10, Door 8, Wall 6, Base 4, So close 1 | Points for each part of the castle (0–50). **Reset to default** puts back all the rock and zone values. |
+| Rocks & zones | Big / Normal / Small × | 1.5 / 1 / 0.6 | Damage multiplier of each rock (0–3). |
+| Rocks & zones | Teacher throws | Normal rock | The rock of the teacher's throws. |
 | Castle | Life | Auto | **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100), or choose **Fixed** and type a number. Used at once before the first throw, otherwise from the next **New game**. |
 
-Spelling and Rewards settings count from the next Send / the next word.
+Spelling and Rewards settings count from the next Send / the next word; Rocks & zones from the next battle.
 
 ### Stats and awards
 
@@ -137,7 +140,24 @@ Spelling and Rewards settings count from the next Send / the next word.
 ### Battle rules
 
 - The kids throw in the order they finished their words. Team and teacher take turns while both have throws, then the remaining throws are used.
-- Damage depends on where the ball hits: **tower 10**, **wall 6**, **base 4**, miss 0.
+- Damage = **points of the zone hit × the rock**. Each castle has seven zones:
+
+  | Zone | Points | Size |
+  |---|---|---|
+  | 🚩 Flag (top of the tower) | 15 | very small |
+  | 🪟 Window of the tower | 12 | small |
+  | 🗼 Tower (and its roof) | 10 | medium |
+  | 🚪 Door (in the wall, on the side facing the enemy) | 8 | small |
+  | 🧱 Wall | 6 | big |
+  | 🪨 Base | 4 | big |
+  | 👣 So close (the ground just in front of the castle) | 1 | strip |
+
+- The kid's medal decides the rock: 🥇 Gold = **big rock ×1.5** (bigger, so it touches the small targets
+  more easily), 🥈 Silver = **normal rock ×1**, 🥉 Bronze = **small rock ×0.6**. Rocks have a gold, silver or
+  bronze rim. When a rock touches two zones at once, it counts the one with more points.
+  Damage is rounded, at least 1 (e.g. Flag with a big rock = 23, Base with a small rock = 2).
+- The teacher throws a normal rock (change it in Settings).
+- A floating text shows the zone and the damage, e.g. **Flag! +23**.
 - With castle life on Auto, a game lasts about **7–8 rounds** whatever the number of kids: more kids means
   more throws per round, but also more life. Want a shorter game? Choose **Fixed** and a lower number
   (e.g. 60 with 4 kids ≈ 4–5 rounds); a longer one, a higher number.

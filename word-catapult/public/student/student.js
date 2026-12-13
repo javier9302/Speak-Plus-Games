@@ -383,6 +383,7 @@ $('go-battle').addEventListener('click', () => {
 function renderBattle() {
   show('s-battle');
   view.setCastles(state.castles);
+  view.setTurn(state.phase === 'battle' && !state.battle?.busy ? state.battle?.turn : null);
   const b = state.battle;
   const banner = $('banner');
   const mine = b?.turn?.side === 'team' && b.turn.by === state.you.id && !b.busy && state.phase === 'battle';
@@ -423,7 +424,8 @@ function renderBattle() {
   } else if (b.busy) {
     banner.textContent = `${b.turn.side === 'team' ? b.turn.byName : 'Teacher'} threw! 💥`;
   } else if (mine) {
-    banner.textContent = '🎯 Your turn! Pull back and let go!';
+    const rock = { gold: '🥇 Big rock', silver: '🥈 Normal rock', bronze: '🥉 Small rock' }[b.turn.rock] || '';
+    banner.textContent = `🎯 Your turn! ${rock} · Pull back and let go!`;
     banner.classList.add('mine');
   } else if (b.turn.side === 'team') {
     banner.textContent = `${b.turn.byName}'s turn`;

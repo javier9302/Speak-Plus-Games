@@ -2,7 +2,7 @@
 // It draws what the server says; the only input is the aim (drag and let go).
 // Effects (rocks, smoke, collapse, confetti) are only for show: they never change the game.
 
-import { WORLD, castleZones, launchPoint, simulate, clampAim, MIN_POWER, BALL_R } from './physics.js';
+import { WORLD, castleZones, castleBlocks, launchPoint, simulate, clampAim, MIN_POWER, ROCKS, ZONE_LABELS } from './physics.js';
 
 const COLORS = {
   team: { flag: '#2f80ed', roof: '#1c5fbf', label: 'TEAM' },
@@ -13,6 +13,10 @@ const HOLES = 12;          // damage holes drawn when a castle is at 0 life
 const FALL_MS = 1400;      // collapse animation
 const GRAVITY_FX = 900;    // gravity for rocks and confetti (looks better than the real one)
 const SIDES = ['team', 'teacher'];
+// Outline of each rock: gold (big), silver (normal), bronze (small).
+const ROCK_RIM = { gold: '#f2b705', silver: '#b8c2cf', bronze: '#c0743a' };
+const BIG_ZONES = new Set(['flag', 'window']);
+const rockR = (rock) => (ROCKS[rock] || ROCKS.silver).r;
 
 export class BattleView {
   /** @param {HTMLCanvasElement} canvas */
@@ -24,6 +28,8 @@ export class BattleView {
     this.fallAt = { team: null, teacher: null }; // time the castle started to fall
     this.scale = 1;
     this.ball = null;        // [x, y] while flying
+    this.ballRock = 'silver';
+    this.turn = null;        // { side, rock } whose catapult is loaded
     this.effects = [];       // rings and floating texts
     this.particles = [];     // rocks, smoke, dirt, confetti
     this.aim = null;         // { side, onFire, drag }
@@ -78,7 +84,7 @@ export class BattleView {
     this.fallAt[side] = performance.now();
     this.shake = 26;
     this.sounds?.('collapse');
-    const [tower, wall] = castleZones(side);
+    const [tower, wall] = castleBlocks(side);
     for (let i = 0; i < 30; i++) {
       const z = i % 2 ? tower : wall;
       this.rock(z.x + Math.random() * z.w, z.y + Math.random() * z.h, (Math.random() - 0.5) * 300, -Math.random() * 300);
@@ -104,6 +110,11 @@ export class BattleView {
         life: 6,
       });
     }
+  }
+
+  /** Whose turn it is and their rock (from state.battle.turn); the rock waits on that catapult. */
+  setTurn(turn) {
+    this.turn = turn ? { side: turn.side, rock: turn.rock || 'silver' } : null;
   }
 
   /** Let the player aim. side: 'team' | 'teacher'. onFire({angle, power}). null to stop. */
@@ -171,6 +182,7 @@ export class BattleView {
       const t0 = performance.now();
       const total = Math.max(1, shot.durationMs);
       sounds?.('throw');
+      this.ballRock = shot.rock || 'silver';
       let lastI = 0;
       const step = (now) => {
         const k = Math.min(1, (now - t0) / total);
@@ -189,17 +201,23 @@ export class BattleView {
 
   impact(shot, [x, y], sounds) {
     const now = performance.now();
-    if (shot.hit) {
+    const big = BIG_ZONES.has(shot.hit);
+    if (shot.hit && shot.hit !== 'near') {
       const target = shot.side === 'team' ? 'teacher' : 'team';
       this.lastHit[target] = now;
-      this.shake = shot.hit === 'tower' ? 18 : 12;
-      this.effects.push({ kind: 'ring', x, y, t: now });
+      this.shake = big ? 20 : shot.hit === 'tower' ? 16 : 11;
+      this.effects.push({ kind: 'ring', x, y, t: now, gold: big });
       const dir = shot.side === 'team' ? 1 : -1;
-      for (let i = 0; i < 16; i++) this.rock(x, y, (Math.random() * 260 + 40) * dir * (Math.random() < 0.25 ? -1 : 1), -Math.random() * 380 - 60);
+      const n = Math.round(10 + rockR(shot.rock) * 0.8);
+      for (let i = 0; i < n; i++) this.rock(x, y, (Math.random() * 260 + 40) * dir * (Math.random() < 0.25 ? -1 : 1), -Math.random() * 380 - 60);
       for (let i = 0; i < 6; i++) this.smoke(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, 1.2);
-      const label = { tower: 'TOWER!', wall: 'WALL!', base: 'BASE!' }[shot.hit];
-      this.effects.push({ kind: 'text', x, y: y - 30, text: `-${shot.damage} ${label}`, t: now, big: shot.hit === 'tower' });
+      this.effects.push({ kind: 'text', x, y: y - 30, text: `${ZONE_LABELS[shot.hit]}! +${shot.damage}`, t: now, big });
       sounds?.('hit');
+    } else if (shot.hit === 'near') {
+      for (let i = 0; i < 8; i++) this.rock(x, y, (Math.random() - 0.5) * 200, -Math.random() * 220, '#8a6440');
+      for (let i = 0; i < 3; i++) this.smoke(x + (Math.random() - 0.5) * 30, y, 1, false, '150,110,70');
+      this.effects.push({ kind: 'text', x, y: y - 30, text: `So close! +${shot.damage}`, t: now });
+      sounds?.('miss');
     } else {
       for (let i = 0; i < 10; i++) this.rock(x, y, (Math.random() - 0.5) * 240, -Math.random() * 260, '#8a6440');
       for (let i = 0; i < 3; i++) this.smoke(x + (Math.random() - 0.5) * 30, y, 1, false, '150,110,70');
@@ -286,7 +304,7 @@ export class BattleView {
     for (const side of SIDES) this.drawCatapult(side);
     this.drawAim();
     this.drawParticles('smoke');
-    if (this.ball) this.drawBall(this.ball[0], this.ball[1]);
+    if (this.ball) this.drawBall(this.ball[0], this.ball[1], rockR(this.ballRock), this.ballRock);
     this.drawParticles('rock');
     this.drawEffects();
     this.drawBars();
@@ -325,7 +343,10 @@ export class BattleView {
 
   drawCastle(side) {
     const { ctx } = this;
-    const [tower, wall, base] = castleZones(side);
+    const [tower, wall, base] = castleBlocks(side);
+    const zones = castleZones(side);
+    const door = zones.find((z) => z.zone === 'door');
+    const win = zones.find((z) => z.zone === 'window');
     const life = this.castles ? this.castles[side] / this.castles.max : 1;
     const flash = performance.now() - this.lastHit[side] < 200;
     const fallAt = this.fallAt[side];
@@ -347,7 +368,8 @@ export class BattleView {
         ctx.rotate(-e * tilt * d);
         ctx.translate(-(z.x + z.w / 2), -(z.y + z.h));
         this.block(z, flash);
-        if (z === tower) this.towerTop(side, tower);
+        if (z === tower) this.towerTop(side, tower, win);
+        if (z === wall) this.gate(door, side);
         this.drawHoles(side, [z], life);
         ctx.restore();
       }
@@ -359,11 +381,33 @@ export class BattleView {
       }
     }
     if (fall > 0) this.rubble(side, base, fall);
+  }
 
-    // Gate
+  /** Wooden gate in the wall, on the side that faces the enemy (the "Door" zone). */
+  gate(door, side) {
+    const { ctx } = this;
+    const x = door.x + 2;
+    const w = door.w - 4;
+    const top = door.y + w / 2;
     ctx.fillStyle = '#6b4a2b';
     ctx.beginPath();
-    ctx.arc(base.x + base.w / 2, base.y + base.h, 18, Math.PI, 0);
+    ctx.moveTo(x, door.y + door.h);
+    ctx.lineTo(x, top);
+    ctx.arc(x + w / 2, top, w / 2, Math.PI, 0);
+    ctx.lineTo(x + w, door.y + door.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#3f2a17';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const k of [0.33, 0.66]) {
+      ctx.moveTo(x + w * k, top - 4);
+      ctx.lineTo(x + w * k, door.y + door.h);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#e0b54a';
+    ctx.beginPath();
+    ctx.arc(side === 'team' ? x + w * 0.2 : x + w * 0.8, door.y + door.h * 0.65, 1.8, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -390,10 +434,19 @@ export class BattleView {
     for (let bx = z.x; bx < z.x + z.w - 4; bx += 16) ctx.fillRect(bx, z.y - 10, 10, 10);
   }
 
-  towerTop(side, tower) {
+  towerTop(side, tower, win) {
     const { ctx } = this;
+    // Window (the "Window" zone), near the side that faces the enemy.
     ctx.fillStyle = '#3b3a36';
-    ctx.fillRect(tower.x + tower.w / 2 - 7, tower.y + 22, 14, 22);
+    ctx.beginPath();
+    ctx.moveTo(win.x + 3, win.y + win.h);
+    ctx.lineTo(win.x + 3, win.y + 6);
+    ctx.arc(win.x + win.w / 2, win.y + 6, win.w / 2 - 3, Math.PI, 0);
+    ctx.lineTo(win.x + win.w - 3, win.y + win.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,102,.35)';
+    ctx.fillRect(win.x + 5, win.y + win.h - 8, win.w - 10, 5);
     ctx.fillStyle = COLORS[side].roof;
     ctx.beginPath();
     ctx.moveTo(tower.x - 6, tower.y - 10);
@@ -500,10 +553,13 @@ export class BattleView {
     ctx.lineTo(p.x, p.y + 6);
     ctx.stroke();
     ctx.lineCap = 'butt';
+    const loaded = this.turn?.side === side && !this.ball && !this.aim?.drag;
+    if (loaded && this.aim?.side !== side) this.drawBall(p.x, p.y, rockR(this.turn.rock), this.turn.rock);
     if (this.aim?.side === side && !this.ball && !this.aim.drag) {
       // A pulsing ball and ring show it is this side's turn.
       const t = performance.now() / 180;
-      this.drawBall(p.x, p.y, BALL_R + Math.sin(t) * 2);
+      const rock = this.turn?.rock || 'silver';
+      this.drawBall(p.x, p.y, rockR(rock) + Math.sin(t) * 2, rock);
       ctx.strokeStyle = `rgba(242,153,74,${0.5 + Math.sin(t) * 0.3})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -530,9 +586,10 @@ export class BattleView {
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(bx, by);
     ctx.stroke();
-    this.drawBall(bx, by);
+    const rock = this.turn?.rock || 'silver';
+    this.drawBall(bx, by, rockR(rock), rock);
     // Only the start of the path is shown: kids still have to guess the end.
-    const sim = simulate(a.side, shot.angle, shot.power, 0.45);
+    const sim = simulate(a.side, shot.angle, shot.power, 0.45, rockR(rock));
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     sim.points.forEach(([x, y], i) => {
       if (i % 3) return;
@@ -546,12 +603,16 @@ export class BattleView {
     ctx.fillRect(p.x - 40, p.y + 62, 80 * shot.power, 10);
   }
 
-  drawBall(x, y, r = BALL_R) {
+  drawBall(x, y, r = ROCKS.silver.r, rock = 'silver') {
     const { ctx } = this;
     ctx.fillStyle = '#3d3d3d';
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+    // Coloured rim: gold, silver or bronze rock.
+    ctx.strokeStyle = ROCK_RIM[rock] || ROCK_RIM.silver;
+    ctx.lineWidth = rock === 'gold' ? 4 : 3;
+    ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     ctx.beginPath();
     ctx.arc(x - r / 3, y - r / 3, r / 3, 0, Math.PI * 2);
@@ -587,7 +648,7 @@ export class BattleView {
     for (const e of this.effects) {
       const k = (now - e.t) / 1400;
       if (e.kind === 'ring') {
-        ctx.fillStyle = `rgba(255,170,40,${Math.max(0, 1 - k * 2)})`;
+        ctx.fillStyle = e.gold ? `rgba(255,215,0,${Math.max(0, 1 - k * 2)})` : `rgba(255,170,40,${Math.max(0, 1 - k * 2)})`;
         ctx.beginPath();
         ctx.arc(e.x, e.y, 20 + k * 60, 0, Math.PI * 2);
         ctx.fill();

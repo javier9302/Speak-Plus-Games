@@ -6,6 +6,7 @@ import { BattleView } from '/shared/battle-view.js';
 import { unlock, play } from '/shared/sounds.js';
 import { medalHTML, awardsHTML, statsRowsHTML } from '/shared/stats-view.js';
 
+const ROCK_TEXT = { gold: '🥇 Big rock', silver: '🥈 Normal rock', bronze: '🥉 Small rock' };
 const $ = (id) => document.getElementById(id);
 let state = null;
 let lastPhase = null;
@@ -51,6 +52,7 @@ function render() {
   }
   $('head-info').textContent = s.roundNo ? `Round ${s.roundNo}` : '';
   view.setCastles(s.castles);
+  view.setTurn(s.phase === 'battle' && !s.battle?.busy ? s.battle?.turn : null);
 
   if (s.phase === 'setup') return renderLobby();
   if (s.phase === 'round') return renderRound();
@@ -149,10 +151,10 @@ function renderBattle() {
   if (!b || b.done) banner.textContent = 'Battle done! New words are coming…';
   else if (b.busy) banner.textContent = `💥 ${b.turn.byName}!`;
   else if (b.turn.side === 'team') {
-    banner.textContent = `🎯 ${b.turn.byName}'s turn · Team ${b.teamLeft} · Teacher ${b.teacherLeft}`;
+    banner.textContent = `🎯 ${b.turn.byName}'s turn · ${ROCK_TEXT[b.turn.rock] || ''} · Team ${b.teamLeft} · Teacher ${b.teacherLeft}`;
     banner.classList.add('team');
   } else {
-    banner.textContent = `😈 Teacher's turn · Team ${b.teamLeft} · Teacher ${b.teacherLeft}`;
+    banner.textContent = `😈 Teacher's turn · ${ROCK_TEXT[b.turn.rock] || ''} · Team ${b.teamLeft} · Teacher ${b.teacherLeft}`;
     banner.classList.add('teacher');
   }
 }

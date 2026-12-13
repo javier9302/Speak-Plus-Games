@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { startServer } from '../server/index.js';
-import { simulate } from '../public/shared/physics.js';
+import { simulate, ROCKS, ZONES, damageFor } from '../public/shared/physics.js';
 import { waitFor, tierFor } from '../server/round.js';
 
 const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20, botTickMs: 15 } });
@@ -102,15 +102,15 @@ async function spell(c, letters) {
   return res;
 }
 
-/** Find an aim that hits the enemy castle (any zone) / that misses. */
-function findAim(side, wantHit) {
-  for (let angle = 20; angle <= 70; angle += 1) {
-    for (let power = 0.3; power <= 1; power += 0.01) {
-      const s = simulate(side, angle, power);
-      if (Boolean(s.hit) === wantHit && (!wantHit || s.hit.zone === 'tower')) return { angle, power };
+/** Find an aim that hits this zone of the enemy castle (false = a clean miss), for a rock radius. */
+function findAim(side, zone, r = ROCKS.silver.r) {
+  for (let angle = 15; angle <= 80; angle += 0.5) {
+    for (let power = 0.3; power <= 1; power += 0.005) {
+      const s = simulate(side, angle, power, undefined, r);
+      if (zone === false ? !s.hit : s.hit?.zone === zone) return { angle, power };
     }
   }
-  throw new Error('no aim found');
+  throw new Error('no aim found for ' + zone);
 }
 
 try {
@@ -263,23 +263,27 @@ try {
   ok('battle opens, only the kid on turn can throw');
 
   const hp0 = s.castles.teacher;
-  aiko.send({ t: 'launch', ...findAim('team', true) });
+  assert.equal(s.battle.turn.rock, 'silver', 'Aiko has Silver: normal rock');
+  aiko.send({ t: 'launch', ...findAim('team', 'tower') });
   const shot = await T.next((m) => m.t === 'shot', 'shot');
   assert.equal(shot.side, 'team');
-  assert.equal(shot.hit, 'tower');
+  assert.deepEqual([shot.hit, shot.rock, shot.base, shot.damage], ['tower', 'silver', 10, 10]);
   assert.ok(shot.points.length > 10);
   s = await T.wait((m) => m.phase === 'battle' && m.battle.turn?.side === 'teacher' && !m.battle.busy, 'teacher turn');
   assert.equal(s.castles.teacher, hp0 - 10);
-  ok('kid throw: server simulates, tower hit = 10 damage');
+  ok('kid throw: server simulates, Silver = normal rock, tower hit = 10 damage');
 
   T.send({ t: 'launch', ...findAim('teacher', false) });
   await T.next((m) => m.t === 'shot' && m.side === 'teacher');
   s = await T.wait((m) => m.battle?.turn?.by === ben.id && !m.battle.busy, 'ben turn');
   assert.equal(s.castles.team, s.castles.max);
-  ben2.send({ t: 'launch', angle: 45, power: 0.2 });
-  await T.next((m) => m.t === 'shot' && m.side === 'team');
+  assert.equal(s.battle.turn.rock, 'gold');
+  ben2.send({ t: 'launch', ...findAim('team', 'flag', ROCKS.gold.r) });
+  const flag = await T.next((m) => m.t === 'shot' && m.side === 'team');
+  assert.deepEqual([flag.hit, flag.rock, flag.base, flag.damage], ['flag', 'gold', 15, 23], 'flag 15 × 1.5 (big rock)');
   s = await T.wait((m) => m.battle?.done, 'battle done');
-  ok('turns alternate (kid, teacher, kid) and the battle ends with no throws left');
+  assert.equal(s.castles.teacher, hp0 - 10 - 23);
+  ok('turns alternate (kid, teacher, kid); Gold = big rock ×1.5: flag 15 → 23');
 
   // Statistics of this game
   const st1 = s.stats;
@@ -287,12 +291,20 @@ try {
   assert.deepEqual([a.words, a.solved, a.wrong, a.throws, a.hits, a.damage, a.accuracy], [1, 1, 1, 1, 1, 10, 80]);
   assert.deepEqual(st1.confusions, [{ pair: 'e→x', count: 1 }, { pair: 'l→x', count: 1 }]);
   assert.deepEqual([st1.teacher.throws, st1.teacher.hits], [1, 0]);
+  // Ben (Gold) is the Super Speller, so Castle Crusher goes to the next kid: awards are shared out.
+  assert.ok(st1.awards.some((w) => w.title === 'Super Speller' && w.name === 'Ben'));
   assert.ok(st1.awards.some((w) => w.title === 'Castle Crusher' && w.name === 'Aiko'));
+  assert.deepEqual(st1.rows.find((r) => r.name === 'Ben').zones, { flag: 1 });
   const sc2 = await screen.wait((m) => m.phase === 'battle' && m.battle?.done, 'screen battle');
   assert.equal(sc2.kids.find((k) => k.name === 'Aiko').word, 'play', 'words are shown after the round');
   const statsCsv = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
   assert.match(statsCsv, /Aiko,1,1,0,1,0,0,2,80,/);
   assert.match(statsCsv, /l→x,1/);
+  assert.match(statsCsv, /throws\r\nround,name,rock,zone_hit,zone_points,damage\r\n1,Aiko,silver,tower,10,10\r\n1,Teacher,silver,miss,0,0\r\n1,Ben,gold,flag,15,23/);
+  const csv2 = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
+  assert.match(csv2, /Aiko,play,.*,Silver,no,yes,Normal \(silver\),tower,10/);
+  assert.match(csv2, /Ben,fly,.*,Gold,yes,yes,Big \(gold\),flag,23/);
+  assert.match(csv2, /Chika,ice cream,.*,Timeout,no,no,,,/);
   ok('stats: words, accuracy, throws, damage, letter mix-ups, awards, stats CSV');
 
   T.send({ t: 'nextRound' });
@@ -313,7 +325,7 @@ try {
   await T.wait((m) => m.phase === 'results', 'auto end when everyone is done');
   T.send({ t: 'openBattle' });
   await aiko.wait((m) => m.phase === 'battle');
-  aiko.send({ t: 'launch', ...findAim('team', true) });
+  aiko.send({ t: 'launch', ...findAim('team', 'tower', ROCKS.gold.r) });
   s = await T.wait((m) => m.phase === 'over', 'over');
   assert.equal(s.winner, 'team');
   assert.equal(s.castles.teacher, 0);
@@ -337,6 +349,17 @@ try {
   assert.deepEqual([s.settings.silverMax, s.settings.waitStart, s.settings.waitMax], [2, 3, 2.5], 'settings are checked');
   T.send({ t: 'settings', goldMax: 1, silverMax: 2, waitStart: 1, waitMax: 5 });
   ok('wait grows to the maximum, medal thresholds and settings checks');
+
+  // Rocks & zones: every zone can be hit by every rock; damage = points × rock; settings.
+  for (const [rock, R] of Object.entries(ROCKS)) for (const z of ZONES) findAim('team', z, R.r);
+  assert.deepEqual([damageFor(15, 1.5), damageFor(10, 1), damageFor(4, 0.6), damageFor(1, 0.6), damageFor(0, 1.5)], [23, 10, 2, 1, 0]);
+  T.send({ t: 'settings', zonePoints: { flag: 99, door: 3 }, rockMult: { gold: 2.04, bronze: -1 }, teacherRock: 'gold' });
+  s = await T.wait((m) => m.settings?.zonePoints.door === 3, 'zone settings');
+  assert.deepEqual([s.settings.zonePoints.flag, s.settings.rockMult.gold, s.settings.rockMult.bronze, s.settings.teacherRock], [50, 2, 0, 'gold']);
+  T.send({ t: 'settings', zonePoints: 'default', rockMult: 'default', teacherRock: 'silver' });
+  s = await T.wait((m) => m.settings?.zonePoints.door === 8, 'reset to default');
+  assert.deepEqual(s.settings.rockMult, { gold: 1.5, silver: 1, bronze: 0.6 });
+  ok('every zone can be hit by every rock; damage = points × rock; zone settings and Reset to default');
 
   // Test bots: they spell, send and throw on their own.
   T.send({ t: 'reset' });

@@ -539,3 +539,13 @@ button.small { padding: 6px 12px; min-height: 0; font-size: 14px; }
   border: 2px solid var(--line, #e6dcc3);
   background: #fff;
 }
+
+.settings fieldset.wide { flex-basis: 100%; }
+.zone-points, .rock-mults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+.zone-points input { width: 60px !important; }
+.rock-mults input { width: 70px !important; }

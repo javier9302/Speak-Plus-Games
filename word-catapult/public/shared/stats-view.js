@@ -1,6 +1,17 @@
 // HTML pieces for the end-of-game statistics (projector, teacher panel, tablets).
 import { esc } from './socket.js';
 
+/** Small icons for the castle zones. */
+export const ZONE_ICONS = { flag: '🚩', window: '🪟', tower: '🗼', door: '🚪', wall: '🧱', base: '🪨', near: '👣' };
+
+/** "🚩1 🪟2 🧱1": zones hit, best first. */
+export function zonesHTML(zones) {
+  return Object.keys(ZONE_ICONS)
+    .filter((z) => zones?.[z])
+    .map((z) => `<span title="${z}">${ZONE_ICONS[z]}${zones[z]}</span>`)
+    .join(' ');
+}
+
 /** Medal icons for a solved word. */
 export const MEDALS = { gold: '🥇', silver: '🥈', bronze: '🥉' };
 export const MEDAL_NAMES = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
@@ -35,11 +46,11 @@ export function statsRowsHTML(stats) {
       <td>${r.avgSends == null ? '–' : r.avgSends}</td>
       <td>${r.accuracy == null ? '–' : r.accuracy + '%'}</td>
       <td>${r.fastestSec == null ? '–' : r.fastestSec + ' s'}</td>
-      <td>${r.hits} / ${r.throws}</td>
+      <td>${r.hits} / ${r.throws} <small class="zones">${zonesHTML(r.zones)}</small></td>
       <td>${r.damage}</td>
     </tr>`,
   );
   const t = stats.teacher;
-  rows.push(`<tr class="teacher-row"><td>Teacher</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${t.hits} / ${t.throws}</td><td>${t.damage}</td></tr>`);
+  rows.push(`<tr class="teacher-row"><td>Teacher</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${t.hits} / ${t.throws} <small class="zones">${zonesHTML(t.zones)}</small></td><td>${t.damage}</td></tr>`);
   return rows.join('');
 }

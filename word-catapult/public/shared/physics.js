@@ -13,23 +13,58 @@ export const BALL_R = 10;
 export const DT = 1 / 60;        // simulation step (seconds)
 export const MAX_TIME = 6;       // a shot never lasts longer than this
 
-// Damage per zone. The tower is the small target on top, so it hurts most.
-// Balanced with the castle life (see LIFE_PER_KID in server/game.js): with 4 kids
-// a castle lasts about 7–8 rounds; one tower hit takes 10 %.
-export const DAMAGE = { tower: 10, wall: 6, base: 4 };
+// Points per zone (the teacher can change them). Small targets are worth more.
+// The rock multiplies them (see ROCKS). Balanced with the castle life
+// (LIFE_PER_KID in server/game.js).
+export const ZONE_POINTS = { flag: 15, window: 12, tower: 10, door: 8, wall: 6, base: 4, near: 1 };
+export const ZONES = Object.keys(ZONE_POINTS);
+export const ZONE_LABELS = { flag: 'Flag', window: 'Window', tower: 'Tower', door: 'Door', wall: 'Wall', base: 'Base', near: 'So close' };
 
-// Zones of the castle on the RIGHT side (teacher). The left castle is a mirror.
-const RIGHT_ZONES = [
+// Rocks: the medal of the word decides the rock. r = radius of the hit circle.
+export const ROCKS = {
+  gold: { name: 'Big', r: 14, mult: 1.5 },
+  silver: { name: 'Normal', r: BALL_R, mult: 1 },
+  bronze: { name: 'Small', r: 7, mult: 0.6 },
+};
+
+/** Damage of a hit: zone points × rock multiplier, at least 1 when the zone is worth points. */
+export function damageFor(points, mult) {
+  if (!(points > 0)) return 0;
+  return Math.max(1, Math.round(points * mult));
+}
+
+// The castle on the RIGHT side (teacher). The left castle is a mirror.
+// Blocks are what is drawn; zones are what can be hit. A ball touching several
+// zones at once gets the first one in this list (the most points), so a big rock
+// finds the small targets more easily. Window and door are on the side that
+// faces the enemy, so a flat throw can reach them.
+const RIGHT_BLOCKS = [
   { zone: 'tower', x: 858, y: 236, w: 48, h: 86 },
   { zone: 'wall',  x: 826, y: 322, w: 112, h: 68 },
   { zone: 'base',  x: 806, y: 390, w: 152, h: 50 },
 ];
+const RIGHT_ZONES = [
+  { zone: 'flag',   x: 858, y: 156, w: 24, h: 18 },  // the flag (the smallest target)
+  { zone: 'window', x: 858, y: 258, w: 16, h: 26 },
+  { zone: 'tower',  x: 858, y: 236, w: 48, h: 86 },
+  { zone: 'tower',  x: 852, y: 196, w: 60, h: 40 },  // roof
+  { zone: 'door',   x: 826, y: 358, w: 24, h: 32 },
+  { zone: 'wall',   x: 826, y: 322, w: 112, h: 68 },
+  { zone: 'base',   x: 806, y: 390, w: 152, h: 50 },
+  { zone: 'near',   x: 744, y: 430, w: 62, h: 10 },  // ground just in front: a near miss
+];
 
 const mirror = (r) => ({ ...r, x: WORLD.w - r.x - r.w });
+const forSide = (list, side) => (side === 'teacher' ? list.map((r) => ({ ...r })) : list.map(mirror));
 
-/** Castle rectangles for a side: 'team' (left) or 'teacher' (right). */
+/** Hit zones of a side's castle: 'team' (left) or 'teacher' (right). */
 export function castleZones(side) {
-  return side === 'teacher' ? RIGHT_ZONES.map((r) => ({ ...r })) : RIGHT_ZONES.map(mirror);
+  return forSide(RIGHT_ZONES, side);
+}
+
+/** The three stone blocks of a castle, for drawing: [tower, wall, base]. */
+export function castleBlocks(side) {
+  return forSide(RIGHT_BLOCKS, side);
 }
 
 /** Where the catapult of each side throws from. */
@@ -58,10 +93,11 @@ function circleHitsRect(cx, cy, r, rect) {
  * @param {number} angle degrees above the horizon, towards the enemy
  * @param {number} power 0..1
  * @param {number} [limit] stop after this many seconds (used by the aim preview)
+ * @param {number} [r] radius of the rock
  * @returns {{points: number[][], hit: null|{zone:string,x:number,y:number}, end:{x:number,y:number}, duration:number}}
  *   points is a flat list of [x, y] every DT seconds.
  */
-export function simulate(side, angle, power, limit = MAX_TIME) {
+export function simulate(side, angle, power, limit = MAX_TIME, r = BALL_R) {
   const aim = clampAim(angle, power);
   const dir = side === 'team' ? 1 : -1;
   const rad = (aim.angle * Math.PI) / 180;
@@ -80,10 +116,10 @@ export function simulate(side, angle, power, limit = MAX_TIME) {
     y += vy * DT;
     t += DT;
     points.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
-    // First zone in the list wins: the tower is checked before the wall and the base.
-    const z = targets.find((r) => circleHitsRect(x, y, BALL_R, r));
+    // First zone in the list wins (the most points).
+    const z = targets.find((rect) => circleHitsRect(x, y, r, rect));
     if (z) { hit = { zone: z.zone, x, y }; break; }
-    if (y + BALL_R >= WORLD.ground) { y = WORLD.ground - BALL_R; points[points.length - 1] = [x, y]; break; }
+    if (y + r >= WORLD.ground) { y = WORLD.ground - r; points[points.length - 1] = [x, y]; break; }
     if (x < -60 || x > WORLD.w + 60) break;
   }
   return { points, hit, end: { x, y }, duration: t };
@@ -95,7 +131,7 @@ export function simulate(side, angle, power, limit = MAX_TIME) {
  */
 export function autoAim(side, rnd = Math.random) {
   const from = launchPoint(side);
-  const zones = castleZones(enemyOf(side));
+  const zones = castleZones(enemyOf(side)).filter((z) => z.zone !== 'near');
   const target = zones[Math.floor(rnd() * zones.length)];
   const tx = target.x + target.w / 2;
   const ty = target.y + target.h / 2;

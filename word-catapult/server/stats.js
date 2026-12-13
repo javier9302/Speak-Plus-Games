@@ -9,9 +9,10 @@ export class Stats {
 
   reset() {
     this.kids = new Map(); // id → row
-    this.teacher = { throws: 0, hits: 0, damage: 0, towers: 0 };
+    this.teacher = { throws: 0, hits: 0, damage: 0, towers: 0, zones: {} };
     this.confusions = new Map(); // "b→d" (expected → typed) → count
     this.missed = new Map(); // expected letter → count
+    this.shots = []; // every throw: { round, name, side, rock, zone, base, damage }
   }
 
   kid(player) {
@@ -35,7 +36,8 @@ export class Stats {
         throws: 0,
         hits: 0,
         damage: 0,
-        towers: 0,
+        towers: 0,   // hits on the tower, its window or its flag
+        zones: {},   // zone → hits
       };
       this.kids.set(player.id, k);
     }
@@ -65,13 +67,16 @@ export class Stats {
     }
   }
 
-  /** One throw. player is null for the teacher. */
-  addShot(shot, player) {
+  /** One throw. player is null for the teacher. A near miss (1 point) is not a hit. */
+  addShot(shot, player, round = 0) {
     const row = player ? this.kid(player) : this.teacher;
     row.throws++;
-    if (shot.hit) row.hits++;
-    if (shot.hit === 'tower') row.towers++;
+    const hit = shot.hit && shot.hit !== 'near';
+    if (hit) row.hits++;
+    if (['tower', 'window', 'flag'].includes(shot.hit)) row.towers++;
+    if (shot.hit) row.zones[shot.hit] = (row.zones[shot.hit] || 0) + 1;
     row.damage += shot.damage;
+    this.shots.push({ round, name: player ? player.name : 'Teacher', side: shot.side, rock: shot.rock, zone: shot.hit || 'miss', base: shot.base, damage: shot.damage });
   }
 
   summary() {
@@ -99,7 +104,7 @@ export class Stats {
     return {
       rows,
       team,
-      teacher: { ...this.teacher },
+      teacher: { ...this.teacher, zones: { ...this.teacher.zones } },
       awards: awards(rows),
       // Letters to practise: which letter was expected, and what the kids typed instead.
       confusions: top(this.confusions, 6).map(([pair, count]) => ({ pair, count })),
@@ -126,6 +131,10 @@ export class Stats {
     }
     lines.push(['Teacher', '', '', '', '', '', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
     if (s.confusions.length) lines.push('', 'letter_mix_ups (expected→typed),count', ...s.confusions.map((c) => `${c.pair},${c.count}`));
+    if (this.shots.length) {
+      lines.push('', 'throws', 'round,name,rock,zone_hit,zone_points,damage');
+      for (const t of this.shots) lines.push([t.round, t.name, t.rock, t.zone, t.base, t.damage].map(cell).join(','));
+    }
     return '\uFEFF' + lines.join('\r\n') + '\r\n';
   }
 }

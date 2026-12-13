@@ -6,8 +6,9 @@ export class Log {
     this.rows = [];
   }
 
+  /** Adds the row and returns it (the battle adds the kid's throw to it later). */
   add(round, player) {
-    this.rows.push({
+    const row = {
       round,
       time: new Date().toISOString(),
       name: player.name,
@@ -20,7 +21,12 @@ export class Log {
       tier: player.status === 'won' ? TIER_NAMES[player.tier] : 'Timeout',
       fast: player.fast,
       solved: player.status === 'won',
-    });
+      rock: '',    // gold · silver · bronze, filled in when the kid throws
+      zone: '',    // zone hit, or 'miss'
+      damage: '',
+    };
+    this.rows.push(row);
+    return row;
   }
 
   clear() {
@@ -28,11 +34,11 @@ export class Log {
   }
 
   toCSV() {
-    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved'];
+    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'rock', 'zone_hit', 'damage'];
     const lines = [head.join(',')];
     for (const r of this.rows) {
       lines.push(
-        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no']
+        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', ROCK_NAMES[r.rock] || '', r.zone, r.damage]
           .map(csvCell)
           .join(','),
       );
@@ -43,6 +49,7 @@ export class Log {
 }
 
 export const TIER_NAMES = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+export const ROCK_NAMES = { gold: 'Big (gold)', silver: 'Normal (silver)', bronze: 'Small (bronze)' };
 
 /**
  * Wrong letters grouped by send, positions counted from 1:

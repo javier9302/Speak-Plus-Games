@@ -1,14 +1,17 @@
 // The catapult battle. The server decides whose turn it is, simulates every
 // throw and applies the damage. Browsers only send an angle and a power.
 
-import { simulate, autoAim, DAMAGE, clampAim } from '../public/shared/physics.js';
+import { simulate, autoAim, clampAim, damageFor, ROCKS } from '../public/shared/physics.js';
 
 export class Battle {
   /**
    * @param {string[]} teamQueue ids of the kids who won a throw, in the order they finished
    * @param {number} teacherShots throws the teacher won (one per kid who failed)
+   * @param {object} [rules] { zonePoints, rockMult: {gold, silver, bronze} } fixed for this battle
    */
-  constructor(teamQueue, teacherShots) {
+  constructor(teamQueue, teacherShots, rules = {}) {
+    this.zonePoints = rules.zonePoints || {};
+    this.rockMult = rules.rockMult || {};
     this.teamQueue = [...teamQueue];
     this.teacherShots = teacherShots;
     this.turn = null;     // { side: 'team'|'teacher', by: playerId|null }
@@ -51,21 +54,29 @@ export class Battle {
   /**
    * Throw for the current turn.
    * @param {{angle:number, power:number}|'auto'} aim
+   * @param {'gold'|'silver'|'bronze'} rock the rock of this throw (from the kid's medal)
    * @returns the shot to animate, or null when nothing can be thrown now
    */
-  fire(aim) {
+  fire(aim, rock = 'silver') {
     if (this.busy || !this.turn) return null;
     const { side, by } = this.turn;
+    const kind = ROCKS[rock] ? rock : 'silver';
+    const mult = this.rockMult[kind] ?? ROCKS[kind].mult;
     const a = aim === 'auto' ? autoAim(side) : clampAim(aim.angle, aim.power);
-    const sim = simulate(side, a.angle, a.power);
-    const damage = sim.hit ? DAMAGE[sim.hit.zone] : 0;
-    this.history.push({ side, by, zone: sim.hit ? sim.hit.zone : null, damage });
+    const sim = simulate(side, a.angle, a.power, undefined, ROCKS[kind].r);
+    const zone = sim.hit ? sim.hit.zone : null;
+    const base = zone ? (this.zonePoints[zone] ?? 0) : 0;
+    const damage = damageFor(base, mult);
+    this.history.push({ side, by, zone, rock: kind, damage });
     return {
       side,
       by,
       aim: a,
-      points: sim.points,
-      hit: sim.hit ? sim.hit.zone : null,
+      rock: kind,
+      points: sim.points, // the path, [x, y] every DT
+      hit: zone,
+      base,
+      mult,
       end: sim.end,
       damage,
       durationMs: Math.round(sim.duration * 1000),

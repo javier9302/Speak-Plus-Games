@@ -2,8 +2,9 @@
 
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
+import { ZONES, ZONE_LABELS } from '/shared/physics.js';
 import { unlock, play, setMuted } from '/shared/sounds.js';
-import { awardsHTML, statsRowsHTML, medalHTML, MEDALS } from '/shared/stats-view.js';
+import { awardsHTML, statsRowsHTML, medalHTML, MEDALS, ZONE_ICONS } from '/shared/stats-view.js';
 
 const $ = (id) => document.getElementById(id);
 const PHASE_NAMES = { setup: 'Write words', round: 'Spelling!', results: 'Results', battle: 'Battle', over: 'Game over' };
@@ -126,6 +127,15 @@ numSetting('set-wait-max', 'waitMax');
 numSetting('set-gold', 'goldMax');
 numSetting('set-silver', 'silverMax');
 $('btn-bot').onclick = () => send('addBot');
+
+// Rocks & zones: one number per zone, one multiplier per rock.
+$('zone-points').innerHTML = ZONES.map(
+  (z) => `<label title="${ZONE_LABELS[z]}">${ZONE_ICONS[z]} ${ZONE_LABELS[z]} <input id="zp-${z}" type="number" min="0" max="50" step="1" /></label>`,
+).join('');
+for (const z of ZONES) $(`zp-${z}`).onchange = (e) => send('settings', { zonePoints: { [z]: Number(e.target.value) } });
+$('btn-zones-default').onclick = () => send('settings', { zonePoints: 'default', rockMult: 'default', teacherRock: 'silver' });
+for (const r of ['gold', 'silver', 'bronze']) $(`rm-${r}`).onchange = (e) => send('settings', { rockMult: { [r]: Number(e.target.value) } });
+$('set-teacher-rock').onchange = (e) => send('settings', { teacherRock: e.target.value });
 
 // The settings card can be folded away; remembered on this computer.
 const SETTINGS_KEY = 'word-catapult-settings-open';
@@ -330,6 +340,9 @@ function render() {
   setNum('set-wait-max', s.settings.waitMax);
   setNum('set-gold', s.settings.goldMax);
   setNum('set-silver', s.settings.silverMax);
+  for (const z of ZONES) setNum(`zp-${z}`, s.settings.zonePoints[z]);
+  for (const r of ['gold', 'silver', 'bronze']) setNum(`rm-${r}`, s.settings.rockMult[r]);
+  $('set-teacher-rock').value = s.settings.teacherRock;
   $('join-url').textContent = (s.joinUrl || location.origin).replace(/^https?:\/\//, '');
 
   csvLinks();
@@ -394,6 +407,7 @@ function renderClock() {
 
 function renderBattle() {
   view.setCastles(state.castles);
+  view.setTurn(state.phase === 'battle' && !state.battle?.busy ? state.battle?.turn : null);
   const bt = state.battle;
   const turn = $('turn');
   turn.className = 'turn';
@@ -408,7 +422,8 @@ function renderBattle() {
   } else if (bt.done) {
     turn.textContent = 'No throws left';
   } else {
-    const who = bt.turn.side === 'teacher' ? 'Your turn (teacher)' : `${bt.turn.byName}'s turn`;
+    const rock = { gold: '🥇 big rock', silver: '🥈 normal rock', bronze: '🥉 small rock' }[bt.turn.rock] || '';
+    const who = (bt.turn.side === 'teacher' ? 'Your turn (teacher)' : `${bt.turn.byName}'s turn`) + ` · ${rock}`;
     turn.textContent = `${bt.busy ? '💥 Flying…' : who} · Team ${bt.teamLeft} left · Teacher ${bt.teacherLeft} left`;
     if (mine) turn.classList.add('mine');
   }
@@ -443,6 +458,7 @@ function renderLog() {
         <td>${r.keys}</td>
         <td>${r.seconds === '' ? '' : r.seconds + ' s'}</td>
         <td class="${r.solved ? 'yes' : 'no'}">${r.solved ? `${MEDALS[r.tier.toLowerCase()]} ${r.tier}${r.fast ? ' ⚡' : ''}` : 'Timeout'}</td>
+        <td>${r.zone ? `${MEDALS[r.rock] || ''} ${r.zone === 'miss' ? 'Miss' : esc(ZONE_LABELS[r.zone] || r.zone)} · ${r.damage}` : '–'}</td>
       </tr>`,
     )
     .join('');
