@@ -3,7 +3,7 @@
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
 import { unlock, play, setMuted } from '/shared/sounds.js';
-import { awardsHTML, statsRowsHTML } from '/shared/stats-view.js';
+import { awardsHTML, statsRowsHTML, medalHTML, MEDALS } from '/shared/stats-view.js';
 
 const $ = (id) => document.getElementById(id);
 const PHASE_NAMES = { setup: 'Write words', round: 'Spelling!', results: 'Results', battle: 'Battle', over: 'Game over' };
@@ -119,8 +119,33 @@ $('set-hp').onchange = (e) => send('settings', { castleHp: Number(e.target.value
 $('set-hp-mode').onchange = (e) =>
   send('settings', { castleHp: e.target.value === 'auto' ? 'auto' : Number($('set-hp').value) || state.castles.max });
 $('set-tablet-sound').onchange = (e) => send('settings', { tabletSound: e.target.checked });
-$('set-lives').onchange = (e) => send('settings', { lives: Number(e.target.value) });
-$('set-freeze').onchange = (e) => send('settings', { freeze: Number(e.target.value) });
+const numSetting = (id, key) => ($(id).onchange = (e) => send('settings', { [key]: Number(e.target.value) }));
+numSetting('set-wait-start', 'waitStart');
+numSetting('set-wait-step', 'waitStep');
+numSetting('set-wait-max', 'waitMax');
+numSetting('set-gold', 'goldMax');
+numSetting('set-silver', 'silverMax');
+$('btn-bot').onclick = () => send('addBot');
+
+// The settings card can be folded away; remembered on this computer.
+const SETTINGS_KEY = 'word-catapult-settings-open';
+function showSettings(open) {
+  $('settings').classList.toggle('hidden', !open);
+  $('btn-settings').setAttribute('aria-expanded', String(open));
+  try {
+    localStorage.setItem(SETTINGS_KEY, open ? 'open' : 'closed');
+  } catch {
+    /* ignore */
+  }
+}
+let settingsOpen = true;
+try {
+  settingsOpen = localStorage.getItem(SETTINGS_KEY) !== 'closed';
+} catch {
+  /* ignore */
+}
+showSettings(settingsOpen);
+$('btn-settings').onclick = () => showSettings($('settings').classList.contains('hidden'));
 
 // Dangerous buttons ask for a second click instead of a popup.
 function confirmButton(btn, action) {
@@ -187,13 +212,23 @@ function statusLabel(p, phase) {
   if (phase === 'setup') return p.word ? ['ready', 'Ready'] : ['', 'No word'];
   return (
     {
-      playing: ['playing', 'Spelling…'],
-      won: ['won', '✓ Done'],
-      lost: p.outOfLives ? ['lost', '💔 No hearts'] : ['lost', "✗ Time's up"],
+      playing: ['playing', p.sends ? `Spelling… · ${p.sends} sent` : 'Spelling…'],
+      won: ['won', `${MEDALS[p.tier] || '✓'} Done${p.fast ? ' ⚡' : ''}`],
+      lost: ['lost', "✗ Time's up"],
       sitout: ['', 'Watching'],
       idle: ['', 'Joined late'],
     }[p.status] || ['', p.status]
   );
+}
+
+/** One line per send with mistakes: "Send 1: pos 2 D→B · pos 4 A→E" (expected→typed). */
+function wrongLines(wrong) {
+  const bySend = new Map();
+  for (const w of wrong || []) {
+    if (!bySend.has(w.n)) bySend.set(w.n, []);
+    bySend.get(w.n).push(`pos ${w.i + 1} ${w.exp.toUpperCase()}→${w.got.toUpperCase()}`);
+  }
+  return [...bySend].map(([n, list]) => `<div>Send ${n}: ${esc(list.join(' · '))}</div>`).join('');
 }
 
 function renderRows() {
@@ -214,7 +249,7 @@ function renderRows() {
     r.tr.classList.toggle('off', !p.connected);
     r.tr.querySelector('.dot').classList.toggle('off', !p.connected);
     r.tr.querySelector('.dot').title = p.connected ? 'Online' : 'Offline';
-    r.tr.querySelector('.n').textContent = p.name;
+    r.tr.querySelector('.n').innerHTML = esc(p.name) + (p.bot ? '<span class="bot-tag">🤖</span>' : '');
     const [cls, label] = statusLabel(p, state.phase);
     const badge = r.tr.querySelector('.badge');
     badge.className = 'badge ' + cls;
@@ -224,11 +259,19 @@ function renderRows() {
     r.input.disabled = !editable;
     r.input.classList.toggle('saved', Boolean(p.word) && r.input.value.trim().toLowerCase() === p.word);
     const slots = r.tr.querySelector('.slots');
+    // Green = right (locked) · grey = typed, not sent yet.
     slots.innerHTML = p.slots
-      ? p.slots.map((ch) => `<div class="slot ${ch && ch !== ' ' ? 'ok' : ''} ${ch === ' ' ? 'gap' : ''}">${ch ? esc(ch) : ''}</div>`).join('')
+      ? p.slots
+          .map((ch, i) => {
+            const typed = ch === null && p.typed?.[i];
+            const cls = ch === ' ' ? 'gap' : ch ? 'ok' : typed ? 'typed' : '';
+            return `<div class="slot ${cls}">${esc(ch || typed || '')}</div>`;
+          })
+          .join('')
       : '';
-    const hearts = p.lives != null && state.phase !== 'setup' ? `${'❤️'.repeat(p.lives)}${'🤍'.repeat(Math.max(0, (state.settings.lives || 0) - p.lives))} ` : '';
-    r.tr.querySelector('.wrong').textContent = (p.wrong.length || hearts) ? hearts + (p.wrong.length ? '✗ ' + p.wrong.join(' ').toUpperCase() : '') : '';
+    const waitLeft = state.phase === 'round' && p.status === 'playing' ? p.lockedUntil - net.serverNow() : 0;
+    r.tr.querySelector('.wrong').innerHTML =
+      wrongLines(p.wrong) + (waitLeft > 0 ? '<div class="wait">⏳ waiting after a wrong Send</div>' : '');
   });
   for (const [id, r] of rowEls) {
     if (!seen.has(id)) {
@@ -279,8 +322,14 @@ function render() {
   if (document.activeElement !== $('set-hp')) $('set-hp').value = auto ? s.castles.max : s.settings.castleHp;
 
   $('set-tablet-sound').checked = s.settings.tabletSound;
-  $('set-lives').value = String(s.settings.lives);
-  $('set-freeze').value = String(s.settings.freeze);
+  const setNum = (id, v) => {
+    if (document.activeElement !== $(id)) $(id).value = v;
+  };
+  setNum('set-wait-start', s.settings.waitStart);
+  setNum('set-wait-step', s.settings.waitStep);
+  setNum('set-wait-max', s.settings.waitMax);
+  setNum('set-gold', s.settings.goldMax);
+  setNum('set-silver', s.settings.silverMax);
   $('join-url').textContent = (s.joinUrl || location.origin).replace(/^https?:\/\//, '');
 
   csvLinks();
@@ -296,7 +345,7 @@ function render() {
 function renderStats() {
   const st = state.stats;
   $('t-awards').innerHTML = awardsHTML(st);
-  $('t-stats').innerHTML = st.rows.length ? statsRowsHTML(st) : '<tr><td colspan="6" class="empty">No words yet in this game.</td></tr>';
+  $('t-stats').innerHTML = st.rows.length ? statsRowsHTML(st) : '<tr><td colspan="8" class="empty">No words yet in this game.</td></tr>';
   $('t-mixups').innerHTML = st.confusions.length
     ? st.confusions.map((c) => `<li>${esc(c.pair)} <small>×${c.count}</small></li>`).join('')
     : '<li class="empty" style="background:none">None yet 🎉</li>';
@@ -377,7 +426,7 @@ function renderResults() {
       <span style="background:var(--blue)">Team: ${r.teamShots} throw${r.teamShots === 1 ? '' : 's'}</span>
       <span style="background:var(--red)">Teacher: ${r.teacherShots} throw${r.teacherShots === 1 ? '' : 's'}</span>
     </div>
-    <div>${r.rows.map((x) => `${x.won ? '✓' : '✗'} ${esc(x.name)} <small>(${esc(x.word)})</small>`).join(' · ')}</div>`;
+    <div>${r.rows.map((x) => `${x.won ? medalHTML(x) : '✗ Time’s up'} ${esc(x.name)} <small>(${esc(x.word)}${x.won ? `, ${x.sends} send${x.sends === 1 ? '' : 's'}` : ''})</small>`).join(' · ')}</div>`;
 }
 
 function renderLog() {
@@ -389,10 +438,11 @@ function renderLog() {
         <td>${r.round}</td>
         <td>${esc(r.name)}</td>
         <td><b>${esc(r.word)}</b></td>
+        <td>${r.sends}</td>
         <td>${esc(r.wrong) || '–'}</td>
         <td>${r.keys}</td>
         <td>${r.seconds === '' ? '' : r.seconds + ' s'}</td>
-        <td class="${r.solved ? 'yes' : 'no'}">${r.solved ? 'Yes' : 'No'}</td>
+        <td class="${r.solved ? 'yes' : 'no'}">${r.solved ? `${MEDALS[r.tier.toLowerCase()]} ${r.tier}${r.fast ? ' ⚡' : ''}` : 'Timeout'}</td>
       </tr>`,
     )
     .join('');

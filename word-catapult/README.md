@@ -4,11 +4,15 @@ A spelling and catapult battle game for a classroom. It runs on the local networ
 the teacher's computer runs the server, and the kids use tablets with a web browser.
 
 1. **Words**: the teacher says a word to each kid and types it in the panel. The tablet shows only
-   empty boxes (one per letter). The kid spells it with the big A–Z keyboard. Right letters stay
-   green; wrong letters flash red and are erased. Each wrong letter costs a heart ❤️ and freezes the
-   keyboard for a moment, so pressing letters at random does not pay.
-2. **Results**: each kid who finishes in time earns 1 throw for the team. Each kid who runs out of time
-   or out of hearts gives 1 throw to the teacher.
+   empty boxes (one per letter). The kid types the whole word with the big A–Z keyboard (tap a box to
+   change it, ⌫ to delete) and presses **Send** when every box is full. Right letters turn green and
+   stay; wrong letters flash red and disappear, so the kid only looks again at the empty boxes.
+   Tries are unlimited while there is time, but after a wrong Send the keyboard waits a moment
+   (longer after each wrong Send in a row), so guessing at random does not pay.
+2. **Results**: each kid who finishes in time earns 1 throw for the team and a medal:
+   🥇 **Gold** = right at the 1st Send, 🥈 **Silver** = at the 2nd, 🥉 **Bronze** = at the 3rd or later.
+   ⚡ **Fast** = Gold in less than half the round time. (For now medals are shown and recorded;
+   later they will change the throw.) Each kid who runs out of time gives 1 throw to the teacher.
 3. **Battle**: the kids attack the teacher's castle and the teacher attacks theirs. Each throw is made on
    the tablet of the kid who earned it: pull back, then let go. The game ends when a castle falls.
 
@@ -96,20 +100,35 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | 🤖 Auto throw | The computer throws for whoever's turn it is (teacher, or a kid who is away). |
 | Skip throw | Loses the current throw. |
 | ✏️ Next round | After the battle: the word boxes are empty for new words. |
-| Time / Castle life | Round length (default 30 s). Castle life: **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100, 6 kids = 150), or choose **Fixed** and type a number. A new life is used at once before the first throw, otherwise from the next **New game**. |
-| Hearts / Freeze | Mistakes cost something. **Hearts** (default 5, or Off): each wrong letter takes one; with no hearts left the word is over and the teacher gets the throw. **Freeze** (default 1 s, or Off): after a wrong letter the keyboard waits, longer for each mistake in a row (1 s → 2 s → 3 s…, up to 6 s); a right letter starts again from 1 s. Keys pressed while frozen do nothing. Both are used from the next round. |
-| Tablet sounds / My sounds | Turn sound on or off on all the kids' tablets / on this computer. |
+| ⚙️ Settings | Shows or hides the settings card (see the table below). |
+| 🤖 Add test bot | Adds a fake kid that types with mistakes, sends and throws by itself, to try the game without tablets. A bot without a word gets a random one when the round starts. Remove it with ✕. |
 | ↺ New game | Full castles, round 1, new stats. Kids and the record stay. (Click twice.) |
 | ✕ on a row | Removes a kid (click twice). |
-| Record → Download CSV | One row per kid per round: word, wrong letters, keys pressed, time, solved. Opens in Excel/Numbers. |
-| Stats → Stats CSV | One row per kid for this game: words solved, % right keys, average and fastest time, throws, hits, damage, plus the letter mix-ups. |
+| Live column | Green boxes = right letters, grey = typed but not sent yet. Below: the wrong letters of each Send, e.g. `Send 1: pos 2 L→X` (the box needed L, the kid typed X). |
+| Record → Download CSV | One row per kid per round: word, number of Sends, wrong letters by Send and position (`(1) pos 2: L→X`, expected→typed), keys pressed, time, medal (Gold/Silver/Bronze/Timeout), Fast yes/no. Opens in Excel/Numbers. |
+| Stats → Stats CSV | One row per kid for this game: words solved, medals, Fast, average Sends, % right letters, average and fastest time, throws, hits, damage, plus the letter mix-ups. |
+
+### Settings
+
+| Section | Setting | Default | What it does |
+|---|---|---|---|
+| Round | Time | 30 s | Length of the word round. |
+| Round | Tablet sounds / My sounds | on | Sound on the kids' tablets / on this computer. |
+| Spelling | Wait | 1 s | Keyboard wait after the first wrong Send (0–3 s). |
+| Spelling | + each time | 1 s | Added for each wrong Send in a row (0–2 s): 1 s → 2 s → 3 s… |
+| Spelling | up to | 5 s | Longest wait (0–8 s). All three at 0 = no wait. |
+| Rewards | Gold up to Send | 1 | Gold when the word is right by this Send. |
+| Rewards | Silver up to Send | 2 | Silver up to this Send; after it, Bronze. |
+| Castle | Life | Auto | **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100), or choose **Fixed** and type a number. Used at once before the first throw, otherwise from the next **New game**. |
+
+Spelling and Rewards settings count from the next Send / the next word.
 
 ### Stats and awards
 
 - The **Stats** card fills in live during the game. **Letters to practise** lists the mix-ups, e.g. `B→D ×3`
   means the word needed a B and the kids typed D three times.
 - When a castle falls, the projector, the panel and every tablet show the result. Each tablet shows that kid's
-  own numbers (words, right keys, hits). The awards (Super Speller, Castle Crusher, Lightning Fingers,
+  own numbers (words, right letters, hits). The awards (Super Speller, Castle Crusher, Lightning Fingers,
   Sharp Eye, Tower Hunter, Never Give Up) are shared out so that more kids get one.
 - Stats start again with **New game**. The Record keeps everything until you press **Clear** or stop the server.
 

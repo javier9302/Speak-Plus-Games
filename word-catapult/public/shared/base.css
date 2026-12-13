@@ -162,6 +162,25 @@ input {
   color: #fff;
 }
 
+.slot.typed {
+  color: var(--ink);
+  border-color: #8a7f66;
+}
+
+/* A medal next to a name: Gold / Silver / Bronze */
+.medal {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 99px;
+  font-weight: 900;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.medal.gold { background: #fff1c2; color: #8a6400; }
+.medal.silver { background: #eceff3; color: #4d5866; }
+.medal.bronze { background: #f6dfcc; color: #8a4b1c; }
+.medal .fast { color: #b35c00; }
+
 .slot.pop {
   animation: pop 0.25s ease-out;
 }

@@ -4,7 +4,7 @@
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
 import { unlock, play } from '/shared/sounds.js';
-import { awardsHTML, statsRowsHTML } from '/shared/stats-view.js';
+import { medalHTML, awardsHTML, statsRowsHTML } from '/shared/stats-view.js';
 
 const $ = (id) => document.getElementById(id);
 let state = null;
@@ -74,17 +74,18 @@ function renderLobby() {
 function kidCard(k, showWord) {
   const label = {
     playing: 'Spelling…',
-    won: '✓ +1 throw for the team!',
-    lost: k.outOfLives ? '💔 No hearts' : "⏰ Time's up",
+    won: '+1 throw for the team!',
+    lost: "⏰ Time's up",
     sitout: 'Watching',
     idle: 'Joined late',
   }[k.status];
-  const boxes = k.boxes ? `<div class="boxes">${k.boxes.map((b) => `<i class="${b === 1 ? 'on' : b === 2 ? 'gap' : ''}"></i>`).join('')}</div>` : '';
+  // Boxes only: right (green), typed but not sent (light), empty. Never letters.
+  const boxes = k.boxes ? `<div class="boxes">${k.boxes.map((b) => `<i class="${['', 'on', 'gap', 'typed'][b]}"></i>`).join('')}</div>` : '';
   return `<div class="kid-card ${k.status}">
     <div class="kname">${esc(k.name)}</div>
     ${showWord && k.word ? `<div class="kword">${esc(k.word)}</div>` : boxes}
-    ${k.lives != null && k.status === 'playing' ? `<div class="khearts">${'❤️'.repeat(k.lives)}</div>` : ''}
-    <div class="kstate">${label || ''}</div>
+    ${k.status === 'won' ? `<div class="kmedal">${medalHTML(k)}</div>` : ''}
+    <div class="kstate">${label || ''}${k.status === 'playing' && k.sends ? ` · sent ${k.sends}×` : ''}</div>
   </div>`;
 }
 

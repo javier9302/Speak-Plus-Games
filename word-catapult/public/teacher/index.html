@@ -40,45 +40,54 @@
       <button id="btn-battle">⚔️ Open battle</button>
       <button id="btn-next" class="good">✏️ Next round</button>
       <span class="spacer"></span>
-      <label>Time <input id="set-duration" type="number" min="10" max="180" step="5" /> s</label>
-      <label title="Auto: 25 life per kid (4 kids = 100). One tower hit takes 10.">
-        Castle life
-        <select id="set-hp-mode">
-          <option value="auto">Auto</option>
-          <option value="fixed">Fixed</option>
-        </select>
-        <input id="set-hp" type="number" min="10" max="1000" step="10" />
-      </label>
-      <label title="Hearts per word: each wrong letter takes one. No hearts left = the teacher gets the throw. Used from the next round.">
-        Hearts
-        <select id="set-lives">
-          <option value="0">Off</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="7">7</option>
-          <option value="10">10</option>
-        </select>
-      </label>
-      <label title="After a wrong letter the keyboard waits this long (longer for each mistake in a row, up to 6 s). Stops random guessing.">
-        Freeze
-        <select id="set-freeze">
-          <option value="0">Off</option>
-          <option value="1">1 s</option>
-          <option value="2">2 s</option>
-          <option value="3">3 s</option>
-        </select>
-      </label>
-      <label title="Sounds on the kids' tablets"><input id="set-tablet-sound" type="checkbox" /> Tablet sounds</label>
-      <label title="Sounds on this computer"><input id="set-my-sound" type="checkbox" /> My sounds</label>
+      <button id="btn-settings" class="secondary" aria-expanded="true">⚙️ Settings</button>
       <button id="btn-reset" class="danger">↺ New game</button>
     </nav>
+
+    <!-- Settings, in sections. Spelling and reward rules count from the next send / word. -->
+    <section id="settings" class="card settings">
+      <fieldset>
+        <legend>Round</legend>
+        <label>Time <input id="set-duration" type="number" min="10" max="180" step="5" /> s</label>
+        <label title="Sounds on the kids' tablets"><input id="set-tablet-sound" type="checkbox" /> Tablet sounds</label>
+        <label title="Sounds on this computer"><input id="set-my-sound" type="checkbox" /> My sounds</label>
+      </fieldset>
+      <fieldset>
+        <legend>Spelling</legend>
+        <p class="help">After a Send with mistakes, the keyboard waits. It waits longer after each wrong Send in a row. All 0 = no wait.</p>
+        <label>Wait <input id="set-wait-start" type="number" min="0" max="3" step="0.5" /> s</label>
+        <label>+ <input id="set-wait-step" type="number" min="0" max="2" step="0.5" /> s each time</label>
+        <label>up to <input id="set-wait-max" type="number" min="0" max="8" step="0.5" /> s</label>
+      </fieldset>
+      <fieldset>
+        <legend>Rewards</legend>
+        <p class="help">Medal for a word, by the number of Sends. ⚡ Fast = Gold in less than half the time.</p>
+        <label>🥇 Gold up to Send <input id="set-gold" type="number" min="1" max="5" step="1" /></label>
+        <label>🥈 Silver up to Send <input id="set-silver" type="number" min="1" max="10" step="1" /></label>
+        <span class="help">🥉 Bronze: after that</span>
+      </fieldset>
+      <fieldset>
+        <legend>Castle</legend>
+        <label title="Auto: 25 life per kid (4 kids = 100). One tower hit takes 10.">
+          Life
+          <select id="set-hp-mode">
+            <option value="auto">Auto</option>
+            <option value="fixed">Fixed</option>
+          </select>
+          <input id="set-hp" type="number" min="10" max="1000" step="10" />
+        </label>
+      </fieldset>
+    </section>
 
     <p id="hint" class="hint"></p>
 
     <main class="grid">
       <section class="card players">
-        <h2>Kids <small id="kid-count"></small></h2>
+        <div class="log-head">
+          <h2>Kids <small id="kid-count"></small></h2>
+          <span class="spacer"></span>
+          <button id="btn-bot" class="secondary small" title="A fake kid for testing: it types with mistakes, sends and throws. Remove it with ✕.">🤖 Add test bot</button>
+        </div>
         <table>
           <thead>
             <tr>
@@ -120,7 +129,9 @@
             <tr>
               <th>Name</th>
               <th>Words</th>
-              <th>Right keys</th>
+              <th>Medals</th>
+              <th>Avg sends</th>
+              <th>Right letters</th>
               <th>Fastest</th>
               <th>Hits</th>
               <th>Damage</th>
@@ -148,10 +159,11 @@
             <th>Round</th>
             <th>Name</th>
             <th>Word</th>
-            <th>Wrong letters</th>
+            <th>Sends</th>
+            <th>Wrong letters <small>(send) pos: expected→typed</small></th>
             <th>Keys</th>
             <th>Time</th>
-            <th>Solved</th>
+            <th>Medal</th>
           </tr>
         </thead>
         <tbody id="log-rows"></tbody>

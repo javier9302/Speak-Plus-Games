@@ -488,3 +488,54 @@ a.btn {
   color: var(--red);
   font-weight: 800;
 }
+
+/* Settings card */
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.settings.hidden { display: none; }
+.settings fieldset {
+  border: 2px solid var(--line, #e6dcc3);
+  border-radius: 12px;
+  padding: 6px 12px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  flex: 1 1 260px;
+  margin: 0;
+}
+.settings legend {
+  font-weight: 900;
+  padding: 0 6px;
+}
+.settings label {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.settings input[type='number'] { width: 70px; }
+.settings .help {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.settings span.help { flex-basis: auto; }
+
+.wrong div { letter-spacing: 0; }
+.live .slot.typed { color: #8a7f66; }
+.live .wait { font-size: 12px; font-weight: 800; color: var(--blue-dark); }
+.bot-tag { font-size: 12px; margin-left: 4px; }
+button.small { padding: 6px 12px; min-height: 0; font-size: 14px; }
+.settings select {
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line, #e6dcc3);
+  background: #fff;
+}

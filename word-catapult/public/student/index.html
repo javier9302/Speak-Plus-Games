@@ -42,13 +42,13 @@
       <div class="timer"><div id="timer-bar"></div><span id="timer-num">30</span></div>
       <div class="prompt-row">
         <div class="prompt">Spell your word!</div>
-        <div id="hearts" class="hearts" aria-label="Hearts left"></div>
+        <div id="sends" class="sends"></div>
       </div>
       <div id="slots" class="slots"></div>
       <div class="kb-wrap">
         <div id="keyboard" class="keyboard"></div>
-        <!-- After a wrong letter the keyboard waits a moment: guessing at random does not pay. -->
-        <div id="freeze" class="freeze hidden"><span>❄️ Think… <b id="freeze-num"></b></span></div>
+        <!-- After a send with mistakes the keyboard waits a moment: guessing at random does not pay. -->
+        <div id="wait" class="freeze hidden"><span>⏳ Think… <b id="wait-num"></b></span></div>
       </div>
       <div id="paused" class="overlay hidden"><div>⏸ Paused</div></div>
     </section>
@@ -62,6 +62,7 @@
     <!-- 5. Your result + team results -->
     <section id="s-result" class="screen hidden">
       <div id="res-title" class="res-title"></div>
+      <div id="res-medal" class="res-medal hidden"></div>
       <div id="res-slots" class="slots small"></div>
       <div id="res-team" class="team hidden">
         <div class="score">

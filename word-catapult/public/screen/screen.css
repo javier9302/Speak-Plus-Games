@@ -227,6 +227,11 @@ body {
   animation: pop 0.25s;
 }
 
+.boxes i.typed {
+  background: #e8e1cf;
+  border-color: #8a7f66;
+}
+
 .boxes i.gap {
   border-color: transparent;
   width: 2vh;
@@ -416,8 +421,6 @@ body {
   }
 }
 
-.kid-card .khearts {
-  font-size: 18px;
-  letter-spacing: 2px;
-  line-height: 1;
+.kid-card .kmedal {
+  font-size: 22px;
 }

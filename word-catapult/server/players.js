@@ -70,17 +70,22 @@ export class Players {
 /** Per-round fields of a player. */
 export function emptyRound() {
   return {
-    word: '',        // target, lower case
-    got: [],         // got[i] === true when letter i is fixed (non-letters start fixed)
-    status: 'idle',  // idle · playing · won · lost · sitout
-    wrong: [],       // wrong keys this round, e.g. ['b@2'] = "b" at position 2
-    keys: 0,         // keys pressed this round
-    timeMs: null,    // time used when the round ended for this kid
+    word: '',          // target, lower case
+    locked: [],        // locked[i] === true when box i is right (spaces, - and ' start locked)
+    typed: [],         // letters typed in open boxes, not sent yet (null = empty)
+    cursor: -1,        // box where the next key goes
+    seq: 0,            // last edit number from the tablet (so it can ignore older states)
+    status: 'idle',    // idle · playing · won · lost · sitout
+    sends: 0,          // how many times the kid pressed Send
+    wrong: [],         // every wrong letter: { n: send number, i: box, exp: expected, got: typed }
+    checked: 0,        // letters checked by all sends (for "right letters %")
+    keys: 0,           // letter keys pressed this round
+    failStreak: 0,     // failed sends in a row
+    lockedUntil: 0,    // Date.now() until which the keyboard waits after a failed send
+    tier: null,        // gold · silver · bronze when solved
+    fast: false,       // Gold in less than half the round time
+    timeMs: null,      // time used when the round ended for this kid
     wonAt: null,
-    lives: null,     // hearts left this round (null = mistakes do not cost hearts)
-    outOfLives: false, // lost because the hearts ran out (not the timer)
-    badStreak: 0,    // wrong keys in a row on the same box
-    frozenUntil: 0,  // Date.now() until which the keyboard is frozen after a mistake
   };
 }
 

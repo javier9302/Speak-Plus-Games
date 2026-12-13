@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { startServer } from '../server/index.js';
 import { simulate } from '../public/shared/physics.js';
-import { setWord, pressLetter } from '../server/round.js';
+import { waitFor, tierFor } from '../server/round.js';
 
-const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20 } });
+const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20, botTickMs: 15 } });
 const URL = `ws://localhost:${app.port}/ws`;
 let passed = 0;
 const ok = (name) => {
@@ -36,10 +36,10 @@ class Client {
     this.ws.send(JSON.stringify(m));
   }
   /** Wait for a message that matches (also looks at the last state already received). */
-  wait(pred, label = 'message') {
+  wait(pred, label = 'message', ms = 4000) {
     if (this.state && pred(this.state)) return Promise.resolve(this.state);
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Timed out waiting for ' + label)), 4000);
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for ' + label)), ms);
       this.waiters.push((m) => {
         if (!pred(m)) return false;
         clearTimeout(timer);
@@ -86,11 +86,20 @@ async function kid(name) {
   return c;
 }
 
+/** Type letters into the boxes (no Send). Waits until the server has them. */
 async function type(c, letters) {
-  for (const ch of letters) {
-    c.send({ t: 'letter', ch });
-    await c.next((m) => m.t === 'letter', 'letter result');
-  }
+  c.seq = c.seq || 0;
+  for (const ch of letters) c.send({ t: 'type', ch, seq: ++c.seq });
+  const want = c.seq;
+  await c.wait((m) => m.t === 'state' && m.you?.seq >= want, 'typed');
+}
+
+/** Type letters, press Send, return the server's check. */
+async function spell(c, letters) {
+  await type(c, letters);
+  const res = c.next((m) => m.t === 'checked', 'checked');
+  c.send({ t: 'send', seq: ++c.seq });
+  return res;
 }
 
 /** Find an aim that hits the enemy castle (any zone) / that misses. */
@@ -164,22 +173,24 @@ try {
   assert.match(sc.joinUrl || 'http://x', /^http:\/\//);
   ok('projector gets progress boxes, no words');
 
-  // Aiko: one wrong letter, then the word.
-  aiko.send({ t: 'letter', ch: 'P' });
-  assert.equal((await aiko.next((m) => m.t === 'letter')).ok, true);
-  aiko.send({ t: 'letter', ch: 'x' });
-  const wrong = await aiko.next((m) => m.t === 'letter');
-  assert.deepEqual([wrong.ok, wrong.index], [false, 1]);
-  // Default rules: 5 hearts, 1 s freeze after a mistake. Keys while frozen are ignored.
-  assert.deepEqual([wrong.lives, wrong.freezeMs], [4, 1000]);
-  aiko.send({ t: 'letter', ch: 'l' });
-  await new Promise((r) => setTimeout(r, 80));
-  assert.equal(aiko.msgs.filter((m) => m.t === 'letter').length, 2, 'key during the freeze is ignored');
-  ok('a mistake costs a heart and freezes the keyboard');
+  // Aiko: types the whole word with one mistake, sends, then fixes it.
+  const first = await spell(aiko, 'pxay');
+  assert.equal(first.ok, false);
+  assert.deepEqual(first.wrong, [{ i: 1, ch: 'x' }]);
+  assert.equal(first.waitMs, 1000, 'default wait after the first wrong send: 1 s');
+  let av = await aiko.wait((m) => m.you?.sends === 1, 'after send');
+  assert.deepEqual(av.you.slots, ['p', null, 'a', 'y'], 'right letters stay, the wrong one is emptied');
+  assert.equal(av.you.cursor, 1, 'cursor on the first empty box');
+  ok('Send checks the whole word: right letters lock, wrong ones are emptied');
+  aiko.send({ t: 'type', ch: 'l', seq: ++aiko.seq });
+  av = await aiko.next((m) => m.t === 'state', 'ignored key');
+  assert.equal(av.you.typed[1], null, 'keys are ignored while the keyboard waits');
   await new Promise((r) => setTimeout(r, 1000));
-  await type(aiko, 'lay');
-  await aiko.wait((m) => m.you?.status === 'won', 'aiko won');
-  ok('letter by letter: right letters stay, wrong ones are erased, word complete = won');
+  const second = await spell(aiko, 'l');
+  assert.equal(second.ok, true);
+  assert.deepEqual([second.tier, second.fast], ['silver', false]);
+  await aiko.wait((m) => m.you?.status === 'won' && m.you.tier === 'silver', 'aiko won');
+  ok('wait after a wrong send, then right on the 2nd send = Silver');
 
   // Ben: types "f", loses the connection, comes back with his token.
   await type(ben, 'f');
@@ -190,39 +201,57 @@ try {
   ben2.send({ t: 'hello', role: 'student', token: ben.token });
   const st = await ben2.wait((m) => m.t === 'state' && m.you, 'ben back');
   assert.equal(st.you.name, 'Ben');
-  assert.deepEqual(st.you.slots, ['f', null, null]);
-  await type(ben2, 'ly');
-  await ben2.wait((m) => m.you?.status === 'won');
-  ok('reconnection keeps name and letters');
+  assert.deepEqual(st.you.typed, ['f', null, null], 'typed letters survive a reload');
+  assert.equal(st.you.cursor, 1);
+  ben2.seq = st.you.seq;
+  const benRes = await spell(ben2, 'ly');
+  assert.deepEqual([benRes.ok, benRes.tier, benRes.fast], [true, 'gold', true]);
+  ok('reconnection keeps name and typed letters; right first time and quick = Gold ⚡ Fast');
+
+  // Erase and tap on a box
+  await type(chika, 'iz');
+  chika.send({ t: 'erase', seq: ++chika.seq });
+  let cv = await chika.wait((m) => m.you?.seq === chika.seq, 'erased');
+  assert.deepEqual(cv.you.typed.slice(0, 2), ['i', null]);
+  chika.send({ t: 'select', i: 0, seq: ++chika.seq });
+  cv = await chika.wait((m) => m.you?.seq === chika.seq && m.you.cursor === 0, 'selected');
+  chika.send({ t: 'send', seq: ++chika.seq }); // not full: nothing happens
+  cv = await chika.next((m) => m.t === 'state', 'not full');
+  assert.equal(cv.you.sends, 0, 'Send needs every box');
+  ok('⌫ clears a box, a tap moves the cursor, Send needs every box');
 
   // Pause blocks typing
   T.send({ t: 'pause' });
   await chika.wait((m) => m.round?.paused === true, 'paused');
-  chika.send({ t: 'letter', ch: 'i' });
+  chika.send({ t: 'type', ch: 'q', seq: ++chika.seq });
   await new Promise((r) => setTimeout(r, 80));
-  assert.equal(chika.msgs.filter((m) => m.t === 'letter').length, 0);
+  assert.equal(app.game.players.get(chika.id).typed[0], 'i');
   T.send({ t: 'resume' });
   await chika.wait((m) => m.round && !m.round.paused, 'resumed');
-  await type(chika, 'ic');
   ok('pause stops typing, resume continues');
 
-  // Time is up for Chika
+  // Chika: one wrong letter, then time is up.
+  chika.send({ t: 'select', i: 1, seq: ++chika.seq });
+  const chk = await spell(chika, 'cxcream');
+  assert.deepEqual(chk.wrong, [{ i: 2, ch: 'x' }]);
   app.game.timer.stop();
   app.game.timer.onEnd();
   const res = await T.wait((m) => m.phase === 'results', 'results');
   assert.equal(res.results.teamShots, 2);
   assert.equal(res.results.teacherShots, 1);
+  assert.deepEqual(res.results.rows.map((r) => r.tier), ['silver', 'gold', null]);
   const ch = await chika.wait((m) => m.phase === 'results');
   assert.equal(ch.you.status, 'lost');
-  assert.deepEqual(ch.you.slots.slice(0, 2), ['i', 'c'], "kept the right letters");
-  ok('time up: 2 throws for the team, 1 for the teacher, letters kept');
+  assert.deepEqual(ch.you.slots, ['i', 'c', null, ' ', 'c', 'r', 'e', 'a', 'm'], 'kept the right letters');
+  ok('time up: 2 throws for the team, 1 for the teacher, letters kept, medals in the results');
 
   // Log
   const csv = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
-  assert.match(csv, /Aiko,play,X,1,5,/);
-  assert.match(csv, /Chika,ice cream,,0,2,.*,no/);
+  assert.match(csv, /Aiko,play,2,\(1\) pos 2: L→X,1,5,[\d.]+,Silver,no,yes/);
+  assert.match(csv, /Ben,fly,1,,0,3,[\d.]+,Gold,yes,yes/);
+  assert.match(csv, /Chika,ice cream,1,\(1\) pos 3: E→X,1,\d+,[\d.]+,Timeout,no,no/);
   assert.ok(!csv.includes('Kenji'), 'kid without word is not in the log');
-  ok('CSV record: wrong letters, keys, time, solved');
+  ok('CSV record: sends, wrong letters by send and position, keys, time, medal, fast');
 
   // Battle: Aiko (first to finish), teacher, Ben
   T.send({ t: 'openBattle' });
@@ -256,13 +285,13 @@ try {
   const st1 = s.stats;
   const a = st1.rows.find((r) => r.name === 'Aiko');
   assert.deepEqual([a.words, a.solved, a.wrong, a.throws, a.hits, a.damage, a.accuracy], [1, 1, 1, 1, 1, 10, 80]);
-  assert.deepEqual(st1.confusions[0], { pair: 'l→x', count: 1 });
+  assert.deepEqual(st1.confusions, [{ pair: 'e→x', count: 1 }, { pair: 'l→x', count: 1 }]);
   assert.deepEqual([st1.teacher.throws, st1.teacher.hits], [1, 0]);
   assert.ok(st1.awards.some((w) => w.title === 'Castle Crusher' && w.name === 'Aiko'));
   const sc2 = await screen.wait((m) => m.phase === 'battle' && m.battle?.done, 'screen battle');
   assert.equal(sc2.kids.find((k) => k.name === 'Aiko').word, 'play', 'words are shown after the round');
   const statsCsv = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
-  assert.match(statsCsv, /Aiko,1,1,80,/);
+  assert.match(statsCsv, /Aiko,1,1,0,1,0,0,2,80,/);
   assert.match(statsCsv, /l→x,1/);
   ok('stats: words, accuracy, throws, damage, letter mix-ups, awards, stats CSV');
 
@@ -280,7 +309,7 @@ try {
   await T.wait((m) => m.players?.find((p) => p.id === aiko.id)?.word === 'a');
   T.send({ t: 'start' });
   await aiko.wait((m) => m.phase === 'round');
-  await type(aiko, 'a');
+  await spell(aiko, 'a');
   await T.wait((m) => m.phase === 'results', 'auto end when everyone is done');
   T.send({ t: 'openBattle' });
   await aiko.wait((m) => m.phase === 'battle');
@@ -297,35 +326,36 @@ try {
   await aiko.wait((m) => m.sound === false, 'tablet sound off');
   ok('teacher can turn tablet sounds off');
 
-  // No hearts left: the word is over and the teacher gets the throw.
-  T.send({ t: 'settings', lives: 3, freeze: 0 });
-  T.send({ t: 'reset' });
-  T.send({ t: 'assign', id: aiko.id, word: 'cat' });
-  await T.wait((m) => m.phase === 'setup' && m.settings.lives === 3 && m.players?.find((p) => p.id === aiko.id)?.word === 'cat');
-  T.send({ t: 'start' });
-  await aiko.wait((m) => m.phase === 'round' && m.you?.lives === 3, 'round with 3 hearts');
-  await type(aiko, 'cxyz'); // c right, x y z wrong; no freeze, so all count
-  const out = await T.wait((m) => m.phase === 'results', 'out of hearts ends the round');
-  assert.equal(out.results.teacherShots, 1);
-  assert.equal(out.results.rows[0].outOfLives, true);
-  const av = await aiko.wait((m) => m.phase === 'results');
-  assert.deepEqual([av.you.status, av.you.outOfLives, av.you.lives], ['lost', true, 0]);
-  ok('no hearts left = word lost, teacher gets the throw');
+  // Rules: the wait grows after each wrong send in a row; medals by number of sends.
+  const rules = { waitStart: 1, waitStep: 1, waitMax: 5 };
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => waitFor(n, rules)), [1000, 2000, 3000, 4000, 5000, 5000]);
+  assert.equal(waitFor(3, { waitStart: 0, waitStep: 0, waitMax: 0 }), 0, 'all 0 = no wait');
+  assert.deepEqual([1, 2, 3, 7].map((n) => tierFor(n, { goldMax: 1, silverMax: 2 })), ['gold', 'silver', 'bronze', 'bronze']);
+  assert.equal(tierFor(3, { goldMax: 1, silverMax: 3 }), 'silver');
+  T.send({ t: 'settings', goldMax: 2, silverMax: 1, waitStart: 9, waitMax: 2.5 });
+  s = await T.wait((m) => m.settings?.goldMax === 2, 'settings');
+  assert.deepEqual([s.settings.silverMax, s.settings.waitStart, s.settings.waitMax], [2, 3, 2.5], 'settings are checked');
+  T.send({ t: 'settings', goldMax: 1, silverMax: 2, waitStart: 1, waitMax: 5 });
+  ok('wait grows to the maximum, medal thresholds and settings checks');
 
-  // The freeze grows with each mistake in a row, up to 6 s; a right letter resets it.
-  const fake = { status: 'playing' };
-  setWord(fake, 'dog', 0);
-  fake.status = 'playing';
-  const r1 = pressLetter(fake, 'x', 2, 0);
-  const r2 = pressLetter(fake, 'y', 2, 2000);
-  const r3 = pressLetter(fake, 'z', 2, 6000);
-  assert.deepEqual([r1.freezeMs, r2.freezeMs, r3.freezeMs], [2000, 4000, 6000]);
-  assert.equal(pressLetter(fake, 'd', 2, 7000), null, 'still frozen');
-  assert.equal(pressLetter(fake, 'd', 2, 12000).ok, true);
-  assert.equal(pressLetter(fake, 'q', 2, 12000).freezeMs, 2000);
-  assert.equal(fake.lives, null, 'hearts off');
-  ok('freeze grows with mistakes in a row, hearts can be off');
-  T.send({ t: 'settings', lives: 5, freeze: 1 });
+  // Test bots: they spell, send and throw on their own.
+  T.send({ t: 'reset' });
+  T.send({ t: 'settings', castleHp: 'auto', waitStart: 0, waitStep: 0, waitMax: 0 });
+  T.send({ t: 'addBot' });
+  s = await T.wait((m) => m.players?.some((p) => p.bot), 'bot joined');
+  const bot = s.players.find((p) => p.bot);
+  assert.equal(bot.name, 'Bot 1');
+  T.send({ t: 'start' }); // only the bot has a word (New game emptied the others)
+  s = await T.wait((m) => m.phase === 'round', 'bot round');
+  assert.ok(s.players.find((p) => p.id === bot.id).word, 'a bot gets a word');
+  s = await T.wait((m) => m.phase === 'results' && m.results.rows.some((r) => r.id === bot.id && r.won), 'bot spells its word', 8000);
+  T.send({ t: 'openBattle' });
+  s = await T.wait((m) => m.phase === 'battle' && (m.battle?.done || m.battle?.teamLeft === 0), 'bot throws');
+  assert.equal(app.game.stats.kids.get(bot.id).throws, 1);
+  T.send({ t: 'remove', id: bot.id });
+  await T.wait((m) => !m.players.some((p) => p.bot), 'bot removed');
+  ok('test bots spell (with mistakes), send and throw');
+  T.send({ t: 'settings', waitStart: 1, waitStep: 1, waitMax: 5 });
 
   // Remove a kid
   T.send({ t: 'remove', id: kenji.id });

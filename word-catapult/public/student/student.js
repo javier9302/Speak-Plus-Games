@@ -4,7 +4,8 @@
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
 import { unlock, play, setMuted } from '/shared/sounds.js';
-import { awardsHTML } from '/shared/stats-view.js';
+import { awardsHTML, MEDALS, MEDAL_NAMES } from '/shared/stats-view.js';
+import { typeIn, eraseOne, selectBox, isFull } from '/shared/spell.js';
 
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'word-catapult-token';
@@ -63,8 +64,8 @@ function onMessage(msg) {
     case 'error':
       $('join-error').textContent = msg.message;
       break;
-    case 'letter':
-      letterFeedback(msg);
+    case 'checked':
+      onChecked(msg);
       break;
     case 'shot':
       view.playShot(msg);
@@ -93,91 +94,137 @@ $('join-form').addEventListener('submit', (e) => {
 // Any tap turns sound on (iPad needs a tap before playing sound).
 document.addEventListener('pointerdown', unlock, { passive: true });
 
-// ── Keyboard ──
+// ── Keyboard: type every box, then Send ──
+//
+// The tablet keeps its own copy of the boxes (box) so a key shows at once.
+// Each edit has a number (seq); the server echoes the last number it used,
+// so a state that does not know our newest key yet does not undo it.
+
+let box = null;       // { locked, typed, cursor } shown on screen
+let seq = 0;          // number of our last edit
+let flash = new Map(); // box index → wrong letter, flashing red after a send
+let waitTimer = null;
 
 const kb = $('keyboard');
-for (const k of KEYS) {
+for (const k of KEYS) addKey(k, 'key l', () => pressKey(k));
+addKey('⌫', 'key erase', pressErase, 'Delete');
+addKey('Send', 'key send', pressSend);
+
+function addKey(label, cls, fn, aria) {
   const b = document.createElement('button');
-  b.className = 'key';
-  b.textContent = k;
+  b.className = cls;
+  b.textContent = label;
+  if (aria) b.setAttribute('aria-label', aria);
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // faster than click, no double-tap zoom
-    pressKey(k);
+    fn();
   });
   kb.appendChild(b);
+  return b;
 }
+
 // A physical keyboard also works (useful for testing on a computer).
 document.addEventListener('keydown', (e) => {
-  if (state?.phase === 'round' && /^[a-z]$/i.test(e.key) && !e.metaKey && !e.ctrlKey) pressKey(e.key);
+  if (state?.phase !== 'round' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[a-z]$/i.test(e.key)) pressKey(e.key);
+  else if (e.key === 'Backspace') pressErase();
+  else if (e.key === 'Enter') pressSend();
+  else return;
+  e.preventDefault();
 });
 
+// Tap on a box: the cursor goes there.
+$('slots').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.slot');
+  if (!el || !canEdit(false)) return;
+  e.preventDefault();
+  const i = [...$('slots').children].indexOf(el);
+  if (selectBox(box, i)) edit({ t: 'select', i });
+});
+
+function canEdit(needKeys = true) {
+  if (!state || state.phase !== 'round' || state.round?.paused || state.you?.status !== 'playing' || !box) return false;
+  return !needKeys || !waiting(); // the server ignores these keys too
+}
+
+const waiting = () => net.serverNow() < (state?.you?.lockedUntil || 0);
+
+function edit(msg) {
+  seq++;
+  net.send({ ...msg, seq });
+  renderSlots($('slots'), state.you.slots, true);
+  renderSend();
+}
+
 function pressKey(k) {
-  if (!state || state.phase !== 'round' || state.round?.paused || state.you?.status !== 'playing') return;
-  if (net.serverNow() < frozenUntil) return; // the server ignores these keys too
-  net.send({ t: 'letter', ch: k.toLowerCase() });
+  if (canEdit() && typeIn(box, k.toLowerCase())) edit({ t: 'type', ch: k.toLowerCase() });
 }
 
-// ── Mistakes: hearts and the frozen keyboard ──
-
-let frozenUntil = 0; // server time
-let freezeTimer = null;
-let shownLives = null;
-
-function renderHearts(lives, max, animate) {
-  const box = $('hearts');
-  if (lives == null || !max) {
-    box.innerHTML = '';
-    shownLives = null;
-    return;
-  }
-  if (box.children.length !== max) box.innerHTML = '<i>❤️</i>'.repeat(max);
-  [...box.children].forEach((h, i) => {
-    const gone = i >= lives;
-    if (gone && !h.classList.contains('gone') && animate) {
-      h.classList.add('lose');
-      setTimeout(() => h.classList.remove('lose'), 600);
-    }
-    h.classList.toggle('gone', gone);
-  });
-  box.classList.toggle('low', lives === 1);
-  shownLives = lives;
+function pressErase() {
+  if (canEdit() && eraseOne(box)) edit({ t: 'erase' });
 }
 
-function freezeKeyboard(until) {
-  frozenUntil = until;
-  clearInterval(freezeTimer);
+function pressSend() {
+  if (!canEdit() || !isFull(box)) return;
+  seq++;
+  net.send({ t: 'send', seq });
+}
+
+/** The server checked the word. */
+function onChecked({ ok, wrong, waitMs }) {
+  if (ok) return; // the new state shows the medal and the party
+  play('bad');
+  for (const w of wrong) flash.set(w.i, w.ch);
+  setTimeout(() => {
+    flash = new Map();
+    if (state?.phase === 'round') renderSlots($('slots'), state.you.slots, true);
+  }, 700);
+  if (waitMs) showWait();
+}
+
+/** "⏳ Wait… 3" over the keyboard after a send with mistakes. */
+function showWait() {
+  clearInterval(waitTimer);
   const update = () => {
-    const left = frozenUntil - net.serverNow();
+    const left = (state?.you?.lockedUntil || 0) - net.serverNow();
     const on = left > 0 && state?.phase === 'round' && state.you?.status === 'playing';
-    $('freeze').classList.toggle('hidden', !on);
-    if (!on) return clearInterval(freezeTimer);
-    $('freeze-num').textContent = Math.ceil(left / 1000);
+    $('wait').classList.toggle('hidden', !on);
+    if (!on) {
+      clearInterval(waitTimer);
+      renderSend();
+      return;
+    }
+    $('wait-num').textContent = Math.ceil(left / 1000);
   };
   update();
-  freezeTimer = setInterval(update, 100);
+  waitTimer = setInterval(update, 100);
 }
 
-function letterFeedback({ ok, index, ch, lives, freezeMs }) {
-  if (!ok) {
-    if (lives != null) renderHearts(lives, state?.you?.maxLives, true);
-    if (freezeMs > 0) freezeKeyboard(net.serverNow() + freezeMs);
+function renderSend() {
+  const btn = kb.querySelector('.send');
+  const ready = Boolean(box) && isFull(box) && !waiting();
+  btn.disabled = !ready;
+  btn.classList.toggle('ready', ready);
+}
+
+/** Take the server's boxes unless we have typed something it has not seen yet. */
+function syncBox(you) {
+  if (!you.slots) {
+    box = null;
+    return;
   }
-  const el = $('slots').children[index];
-  if (!el) return;
-  if (ok) {
-    play('good');
-    el.textContent = ch;
-    el.className = 'slot ok pop';
+  const fresh = !box || box.locked.length !== you.slots.length;
+  if (fresh || you.seq >= seq) {
+    box = { locked: you.slots.map((c) => c !== null), typed: you.typed.slice(), cursor: you.cursor };
+    if (fresh) seq = Math.max(seq, you.seq);
   } else {
-    play('bad');
-    el.textContent = ch;
-    el.className = 'slot bad';
-    setTimeout(() => {
-      if (el.classList.contains('bad')) {
-        el.className = 'slot next';
-        el.textContent = '';
+    // Our newer edits stay; letters the server locked meanwhile are locked here too.
+    you.slots.forEach((c, i) => {
+      if (c !== null) {
+        box.locked[i] = true;
+        box.typed[i] = null;
       }
-    }, 450);
+    });
   }
 }
 
@@ -196,8 +243,8 @@ function render() {
   if (s.phase !== lastPhase) {
     if (s.phase === 'round') {
       play('start');
-      shownLives = null;
-      frozenUntil = 0;
+      box = null;
+      flash = new Map();
     }
     if (s.phase !== 'battle' && s.phase !== 'over') inBattle = false;
     lastPhase = s.phase;
@@ -240,14 +287,19 @@ function renderSlots(container, slots, live) {
   container.style.setProperty('--size', size + 'px');
   container.style.setProperty('--gap', Math.max(4, Math.min(10, size / 8)) + 'px');
   if (container.children.length !== n) container.innerHTML = slots.map(() => '<div class="slot"></div>').join('');
-  const next = slots.findIndex((c) => c === null);
   slots.forEach((ch, i) => {
     const el = container.children[i];
-    if (el.classList.contains('bad')) return; // let the red animation finish
     const isGap = ch !== null && !/[a-z]/.test(ch);
-    const cls = 'slot' + (isGap ? ' gap' : ch ? ' ok' : '') + (live && i === next ? ' next' : '') + (el.classList.contains('pop') ? ' pop' : '');
+    const typed = live && box && ch === null ? box.typed[i] : null;
+    const bad = live && flash.has(i);
+    let cls = 'slot';
+    if (isGap) cls += ' gap';
+    else if (ch) cls += ' ok';
+    else if (bad) cls += ' bad';
+    else if (typed) cls += ' typed';
+    if (live && box && i === box.cursor && ch === null && !bad) cls += ' next';
     if (el.className !== cls) el.className = cls;
-    const text = ch === null ? '' : ch === ' ' ? '' : ch;
+    const text = bad ? flash.get(i) : ch === null ? typed || '' : ch === ' ' ? '' : ch;
     if (el.textContent !== text) el.textContent = text;
   });
 }
@@ -255,10 +307,13 @@ function renderSlots(container, slots, live) {
 let tick = null;
 function renderRound() {
   show('s-round');
+  syncBox(state.you);
   renderSlots($('slots'), state.you.slots, true);
-  renderHearts(state.you.lives, state.you.maxLives, shownLives != null);
-  // After a reload the server tells how long the keyboard is still frozen.
-  if (state.you.frozenUntil > net.serverNow() && state.you.frozenUntil !== frozenUntil) freezeKeyboard(state.you.frozenUntil);
+  renderSend();
+  const n = state.you.sends;
+  $('sends').textContent = n ? `Sent ${n} time${n === 1 ? '' : 's'}` : 'Fill every box, then Send!';
+  // After a reload too: the server says until when the keyboard waits.
+  if (waiting()) showWait();
   $('paused').classList.toggle('hidden', !state.round?.paused);
   clearInterval(tick);
   const update = () => {
@@ -280,11 +335,15 @@ function renderResult() {
   show('s-result');
   const you = state.you;
   const won = you.status === 'won';
-  $('res-title').textContent = won
-    ? '🎉 Great job! +1 throw for your team!'
-    : you.outOfLives
-      ? '💔 No more hearts! The teacher gets a throw.'
-      : "⏰ Time's up! The teacher gets a throw.";
+  $('res-title').textContent = won ? '🎉 Great job! +1 throw for your team!' : "⏰ Time's up! The teacher gets a throw.";
+  const medal = $('res-medal');
+  medal.classList.toggle('hidden', !won || !you.tier);
+  if (won && you.tier) {
+    medal.className = `res-medal ${you.tier}`;
+    medal.innerHTML = `<span class="big-icon">${MEDALS[you.tier]}</span><b>${MEDAL_NAMES[you.tier]}!</b>
+      <small>${you.sends === 1 ? 'Right the first time!' : `Right after ${you.sends} sends`}</small>
+      ${you.fast ? '<span class="fast">⚡ Fast!</span>' : ''}`;
+  }
   $('res-title').className = 'res-title ' + (won ? 'won' : 'lost');
   renderSlots($('res-slots'), you.slots, false);
   renderTeam();
@@ -295,6 +354,7 @@ function renderTeamOnly() {
   $('res-title').textContent = 'Round results';
   $('res-title').className = 'res-title';
   $('res-slots').innerHTML = '';
+  $('res-medal').classList.add('hidden');
   renderTeam();
 }
 
@@ -305,7 +365,7 @@ function renderTeam() {
     $('res-team-n').textContent = r.teamShots;
     $('res-teacher-n').textContent = r.teacherShots;
     $('res-list').innerHTML = r.rows
-      .map((row) => `<li class="${row.won ? 'won' : 'lost'}">${row.won ? '✓' : row.outOfLives ? '💔' : '✗'} ${esc(row.name)}</li>`)
+      .map((row) => `<li class="${row.won ? 'won' : 'lost'}">${row.won ? MEDALS[row.tier] || '✓' : '✗'} ${esc(row.name)}${row.fast ? ' ⚡' : ''}</li>`)
       .join('');
   }
   const open = state.phase === 'battle' || state.phase === 'over';
@@ -383,7 +443,7 @@ function renderOverCard(won) {
   const me = st.rows.find((r) => r.id === state.you.id);
   $('my-stats').innerHTML = me
     ? `<div><b>${me.solved}/${me.words}</b>words</div>
-       <div><b>${me.accuracy == null ? '–' : me.accuracy + '%'}</b>right keys</div>
+       <div><b>${me.accuracy == null ? '–' : me.accuracy + '%'}</b>right letters</div>
        <div><b>${me.hits}/${me.throws}</b>hits</div>`
     : '';
   $('over-awards').innerHTML = awardsHTML(st);

@@ -174,41 +174,14 @@ button.big {
   gap: 24px;
 }
 
-.hearts {
-  display: flex;
-  gap: 4px;
-  font-size: clamp(22px, 3.4vw, 36px);
-  line-height: 1;
+.sends {
+  font-size: clamp(16px, 2.2vw, 22px);
+  font-weight: 800;
+  color: #6b6455;
 }
 
-.hearts i {
-  font-style: normal;
-  transition: transform 0.2s, opacity 0.2s, filter 0.2s;
-}
-
-.hearts i.gone {
-  opacity: 0.35;
-  filter: grayscale(1);
-  transform: scale(0.8);
-}
-
-.hearts i.lose {
-  animation: heart-lose 0.6s;
-}
-
-@keyframes heart-lose {
-  0% { transform: scale(1); }
-  30% { transform: scale(1.6) rotate(-12deg); }
-  100% { transform: scale(0.8); }
-}
-
-.hearts.low i:not(.gone) {
-  animation: heart-beat 0.8s infinite;
-}
-
-@keyframes heart-beat {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.18); }
+#slots .slot {
+  cursor: pointer;
 }
 
 .kb-wrap {
@@ -241,7 +214,7 @@ button.big {
 
 .keyboard {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(10, 1fr);
   gap: 1.2vh 0.9vw;
   width: min(96vw, 1180px);
 }
@@ -258,15 +231,45 @@ button.big {
   box-shadow: 0 5px 0 #d8cdb1;
 }
 
-.key:nth-child(3n + 1) {
+.key.erase,
+.key.send {
+  grid-column: span 2;
+}
+
+.key.erase {
+  background: #f1ebdd;
+}
+
+.key.send {
+  background: #d9d3c4;
+  color: #8a8270;
+  border-color: #c9c0aa;
+  box-shadow: 0 5px 0 #b9af96;
+  font-size: clamp(24px, 4vh, 40px);
+}
+
+.key.send.ready {
+  background: var(--green);
+  border-color: #1e8a4c;
+  color: #fff;
+  box-shadow: 0 5px 0 #1e8a4c;
+  animation: send-pulse 1s infinite;
+}
+
+@keyframes send-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.key.l:nth-child(3n + 1) {
   color: var(--blue-dark);
 }
 
-.key:nth-child(3n + 2) {
+.key.l:nth-child(3n + 2) {
   color: #b83232;
 }
 
-.key:nth-child(3n) {
+.key.l:nth-child(3n) {
   color: #6c2fa8;
 }
 
@@ -292,6 +295,23 @@ button.big {
   font-weight: 900;
   text-align: center;
 }
+
+.res-medal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 26px;
+  border-radius: 22px;
+  font-size: clamp(26px, 3.6vw, 40px);
+  animation: pop 0.4s ease-out;
+}
+.res-medal.hidden { display: none; }
+.res-medal .big-icon { font-size: 1.8em; }
+.res-medal small { font-size: 0.55em; font-weight: 700; opacity: 0.8; }
+.res-medal .fast { font-weight: 900; color: #b35c00; }
+.res-medal.gold { background: #fff1c2; color: #8a6400; }
+.res-medal.silver { background: #eceff3; color: #4d5866; }
+.res-medal.bronze { background: #f6dfcc; color: #8a4b1c; }
 
 .res-title.won {
   color: var(--green);

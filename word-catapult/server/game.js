@@ -4,7 +4,8 @@
 
 import crypto from 'node:crypto';
 import { Players, cleanWord, emptyRound } from './players.js';
-import { RoundTimer, setWord, pressLetter, maskedWord } from './round.js';
+import { RoundTimer, setWord, submitWord, tierFor, maskedWord, typeIn, eraseOne, selectBox } from './round.js';
+import { Bots } from './bots.js';
 import { Battle } from './battle.js';
 import { Log } from './log.js';
 import { Stats } from './stats.js';
@@ -17,6 +18,24 @@ export const LIFE_PER_KID = 25;
 export const MIN_AUTO_LIFE = 50;
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n))));
+const clampHalf = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n) * 2) / 2 || 0));
+
+/**
+ * Teacher settings and their defaults.
+ * Spelling: after a send with mistakes the keyboard waits waitStart s, +waitStep s
+ * for each failed send in a row, up to waitMax s (all 0 = no wait).
+ * Rewards: Gold when solved by send goldMax, Silver by send silverMax, then Bronze.
+ */
+export const DEFAULT_SETTINGS = {
+  duration: 30,
+  castleHp: 'auto',
+  tabletSound: true,
+  waitStart: 1,
+  waitStep: 1,
+  waitMax: 5,
+  goldMax: 1,
+  silverMax: 2,
+};
 
 export class Game {
   /**
@@ -32,7 +51,8 @@ export class Game {
     this.clients = new Set();
     this.players = new Players();
     this.log = new Log();
-    this.settings = { duration: 30, castleHp: 'auto', tabletSound: true, lives: 5, freeze: 1 };
+    this.settings = { ...DEFAULT_SETTINGS };
+    this.bots = new Bots(this, opts.botTickMs);
     this.resetGame();
   }
 
@@ -82,6 +102,7 @@ export class Game {
 
   startRound() {
     if (this.phase !== 'setup') return 'You can start a round only while writing words.';
+    this.bots.giveWords();
     const withWord = this.players.list().filter((p) => p.word);
     if (!withWord.length) return 'Write a word for at least one kid first.';
     this.roundNo++;
@@ -89,7 +110,7 @@ export class Game {
     if (this.roundNo === 1 && this.castlesUntouched()) this.setLife(this.lifeFor(withWord.length));
     for (const p of this.players.list()) {
       if (p.word) {
-        setWord(p, p.word, this.settings.lives);
+        setWord(p, p.word);
         p.status = 'playing';
       } else {
         Object.assign(p, emptyRound());
@@ -131,7 +152,7 @@ export class Game {
       rows: this.players
         .list()
         .filter((p) => p.status === 'won' || p.status === 'lost')
-        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won', outOfLives: p.outOfLives })),
+        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won', tier: p.tier, fast: p.fast, sends: p.sends })),
     };
     this.phase = 'results';
   }
@@ -260,24 +281,44 @@ export class Game {
       return this.bind(client, player);
     }
     const p = this.players.get(client.playerId);
-    if (!p) return;
+    if (p) this.playerAction(p, msg);
+  }
 
-    if (msg.t === 'letter' && this.phase === 'round' && !this.timer.paused) {
-      const res = pressLetter(p, msg.ch, this.settings.freeze);
-      if (!res) return;
-      if (res.done) {
-        p.status = 'won';
-        p.timeMs = this.timer.elapsed();
-        p.wonAt = Date.now();
-      } else if (res.out) {
-        // No hearts left: this word is over and the teacher gets the throw.
-        p.status = 'lost';
-        p.outOfLives = true;
-        p.timeMs = this.timer.elapsed();
+  /** What a kid does: from their tablet, or from a test bot. */
+  playerAction(p, msg) {
+    if (this.phase === 'round' && !this.timer.paused && p.status === 'playing') {
+      // The tablet numbers its edits; its own screen ignores states older than its last edit.
+      if (Number.isInteger(msg.seq)) p.seq = Math.max(p.seq, msg.seq);
+      const waiting = Date.now() < p.lockedUntil;
+      let changed = false;
+      if (msg.t === 'type' && !waiting) {
+        const ch = String(msg.ch || '').toLowerCase();
+        if (/^[a-z]$/.test(ch)) {
+          changed = typeIn(p, ch);
+          if (changed) p.keys++;
+        }
+      } else if (msg.t === 'erase' && !waiting) {
+        changed = eraseOne(p);
+      } else if (msg.t === 'select') {
+        changed = selectBox(p, Number(msg.i));
+      } else if (msg.t === 'send') {
+        const res = submitWord(p, this.settings);
+        if (!res) return this.sendToPlayer(p.id, this.studentView(p.id));
+        if (res.ok) {
+          p.status = 'won';
+          p.timeMs = this.timer.elapsed();
+          p.wonAt = Date.now();
+          p.tier = tierFor(p.sends, this.settings);
+          p.fast = p.tier === 'gold' && p.timeMs < this.timer.durationMs / 2;
+        }
+        this.sendToPlayer(p.id, { t: 'checked', ok: res.ok, wrong: res.wrong, waitMs: res.waitMs, tier: p.tier, fast: p.fast });
+        this.checkRoundOver();
+        return this.broadcast();
       }
-      this.sendToPlayer(p.id, { t: 'letter', ok: res.ok, index: res.index, ch: res.ch, lives: p.lives, freezeMs: res.freezeMs });
-      this.checkRoundOver();
-      return this.broadcast();
+      // An edit that did nothing still gets the state back, so the tablet corrects itself.
+      if (changed) this.broadcast();
+      else this.sendToPlayer(p.id, this.studentView(p.id));
+      return;
     }
 
     if (msg.t === 'launch' && this.phase === 'battle') {
@@ -354,6 +395,11 @@ export class Game {
       case 'clearLog':
         this.log.clear();
         return null;
+      case 'addBot': {
+        const error = this.bots.add();
+        if (!error) this.refreshAutoLife();
+        return error;
+      }
       default:
         return null;
     }
@@ -362,9 +408,13 @@ export class Game {
   changeSettings(msg) {
     if (msg.duration != null) this.settings.duration = clamp(msg.duration, LIMITS.minDuration, LIMITS.maxDuration);
     if (msg.tabletSound != null) this.settings.tabletSound = Boolean(msg.tabletSound);
-    // Hearts and freeze are used from the next round (a round that is on keeps its rules).
-    if (msg.lives != null) this.settings.lives = Number(msg.lives) > 0 ? clamp(msg.lives, 1, LIMITS.maxLives) : 0;
-    if (msg.freeze != null) this.settings.freeze = Number(msg.freeze) > 0 ? clamp(msg.freeze, 0, LIMITS.maxFreeze) : 0;
+    // Spelling and reward rules count from the next send / the next word.
+    if (msg.waitStart != null) this.settings.waitStart = clampHalf(msg.waitStart, 0, 3);
+    if (msg.waitStep != null) this.settings.waitStep = clampHalf(msg.waitStep, 0, 2);
+    if (msg.waitMax != null) this.settings.waitMax = clampHalf(msg.waitMax, 0, 8);
+    if (msg.goldMax != null) this.settings.goldMax = clamp(msg.goldMax, 1, 5);
+    if (msg.silverMax != null) this.settings.silverMax = clamp(msg.silverMax, 1, 10);
+    if (this.settings.silverMax < this.settings.goldMax) this.settings.silverMax = this.settings.goldMax;
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
@@ -421,10 +471,14 @@ export class Game {
           status: p.status,
           hasWord: Boolean(p.word),
           slots: showBoxes ? maskedWord(p) : null,
-          lives: p.lives,
-          maxLives: this.settings.lives,
-          outOfLives: p.outOfLives,
-          frozenUntil: p.frozenUntil,
+          // The kid's own letters (not checked yet) and cursor: so a reload keeps them.
+          typed: showBoxes ? p.typed : null,
+          cursor: p.cursor,
+          seq: p.seq,
+          sends: p.sends,
+          lockedUntil: p.lockedUntil,
+          tier: p.tier,
+          fast: p.fast,
         }
       : null;
     return v;
@@ -440,10 +494,14 @@ export class Game {
       word: p.word,
       status: p.status,
       slots: p.word && p.status !== 'idle' ? maskedWord(p) : null,
-      wrong: p.wrong.map((w) => w.split('@')[0]),
+      bot: Boolean(p.bot),
+      typed: p.word && p.status !== 'idle' ? p.typed : null,
+      wrong: p.wrong,
       keys: p.keys,
-      lives: p.lives,
-      outOfLives: p.outOfLives,
+      sends: p.sends,
+      lockedUntil: p.lockedUntil,
+      tier: p.tier,
+      fast: p.fast,
     }));
     v.log = this.log.rows.slice(-200);
     v.stats = this.stats.summary();
@@ -463,10 +521,13 @@ export class Game {
         connected: p.connected,
         status: p.status,
         hasWord: Boolean(p.word),
-        boxes: slots ? slots.map((ch) => (ch === null ? 0 : /[a-z]/.test(ch) ? 1 : 2)) : null, // 0 empty · 1 done · 2 space
+        // 0 empty · 1 right (locked) · 2 space · 3 typed, not sent yet. Never the letters.
+        boxes: slots ? slots.map((ch, i) => (ch === null ? (p.typed[i] ? 3 : 0) : /[a-z]/.test(ch) ? 1 : 2)) : null,
         word: this.phase !== 'round' && this.phase !== 'setup' && slots ? p.word : null,
-        lives: p.lives,
-        outOfLives: p.outOfLives,
+        bot: Boolean(p.bot),
+        sends: p.sends,
+        tier: p.tier,
+        fast: p.fast,
       };
     });
     return v;

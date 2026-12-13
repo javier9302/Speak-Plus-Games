@@ -12,10 +12,13 @@ export class Log {
       time: new Date().toISOString(),
       name: player.name,
       word: player.word,
-      wrong: player.wrong.map((w) => w.split('@')[0].toUpperCase()).join(' '),
+      sends: player.sends,
+      wrong: wrongText(player.wrong),
       wrongCount: player.wrong.length,
       keys: player.keys,
       seconds: player.timeMs == null ? '' : Math.round(player.timeMs / 100) / 10,
+      tier: player.status === 'won' ? TIER_NAMES[player.tier] : 'Timeout',
+      fast: player.fast,
       solved: player.status === 'won',
     });
   }
@@ -25,11 +28,11 @@ export class Log {
   }
 
   toCSV() {
-    const head = ['round', 'time', 'name', 'word', 'wrong_letters', 'wrong_count', 'keys_pressed', 'seconds', 'solved'];
+    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved'];
     const lines = [head.join(',')];
     for (const r of this.rows) {
       lines.push(
-        [r.round, r.time, r.name, r.word, r.wrong, r.wrongCount, r.keys, r.seconds, r.solved ? 'yes' : 'no']
+        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no']
           .map(csvCell)
           .join(','),
       );
@@ -37,6 +40,21 @@ export class Log {
     // BOM so Excel opens Japanese names correctly.
     return '﻿' + lines.join('\r\n') + '\r\n';
   }
+}
+
+export const TIER_NAMES = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+
+/**
+ * Wrong letters grouped by send, positions counted from 1:
+ * "(1) pos 2: D→B, pos 4: A→E · (2) pos 4: A→O"  (expected → typed)
+ */
+export function wrongText(wrong) {
+  const bySend = new Map();
+  for (const w of wrong) {
+    if (!bySend.has(w.n)) bySend.set(w.n, []);
+    bySend.get(w.n).push(`pos ${w.i + 1}: ${w.exp.toUpperCase()}→${w.got.toUpperCase()}`);
+  }
+  return [...bySend].map(([n, list]) => `(${n}) ${list.join(', ')}`).join(' · ');
 }
 
 function csvCell(v) {

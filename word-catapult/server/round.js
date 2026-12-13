@@ -1,7 +1,8 @@
 // The word round: one timer for everybody, and the letter-by-letter check.
 
 import { isTypeable, emptyRound } from './players.js';
-import { FREEZE_MAX_MS } from './protocol.js';
+import { nextEmpty, isFull } from '../public/shared/spell.js';
+export { typeIn, eraseOne, selectBox } from '../public/shared/spell.js';
 
 /** Timer that can be paused. All times in ms. */
 export class RoundTimer {
@@ -47,58 +48,66 @@ export class RoundTimer {
 }
 
 /** Prepare a kid for a new round with this word. */
-export function setWord(player, word, lives = 0) {
+export function setWord(player, word) {
   Object.assign(player, emptyRound());
-  player.lives = lives > 0 ? lives : null;
   player.word = word;
-  player.got = [...word].map((ch) => !isTypeable(ch));
-}
-
-/** Index of the next letter the kid has to type, or -1 when the word is complete. */
-export function nextIndex(player) {
-  return player.got.indexOf(false);
+  player.locked = [...word].map((ch) => !isTypeable(ch));
+  player.typed = [...word].map(() => null);
+  player.cursor = nextEmpty(player);
 }
 
 /**
- * One key from the kid's keyboard.
- * Right letter in the next empty box → it stays (green).
- * Wrong letter → it is recorded and erased (red), the kid loses a heart (when hearts
- * are on) and the keyboard freezes for a moment, longer for each mistake in a row,
- * so pressing letters at random does not pay.
- * Keys pressed while frozen are ignored.
- * @param {number} [freezeSec] base freeze after a mistake (0 = no freeze)
- * @returns {{ok:boolean, index:number, ch:string, done:boolean, out:boolean, freezeMs:number}|null}
+ * The kid pressed Send. Every open box is checked at once:
+ * right letters are locked (green), wrong ones are recorded and emptied.
+ * After a send with mistakes the keyboard waits; the wait grows with each
+ * failed send in a row: start, start + step, start + 2·step … up to max (seconds).
+ * @param {{waitStart:number, waitStep:number, waitMax:number}} rules
+ * @returns {{ok:boolean, wrong:{i:number, ch:string}[], waitMs:number}|null}
  */
-export function pressLetter(player, rawCh, freezeSec = 0, now = Date.now()) {
-  if (player.status !== 'playing') return null;
-  if (now < player.frozenUntil) return null;
-  const ch = String(rawCh || '').toLowerCase();
-  if (ch.length !== 1 || !isTypeable(ch)) return null;
-  const index = nextIndex(player);
-  if (index < 0) return null;
-  player.keys++;
-  const ok = player.word[index] === ch;
-  let freezeMs = 0;
-  let out = false;
-  if (ok) {
-    player.got[index] = true;
-    player.badStreak = 0;
-  } else {
-    player.wrong.push(`${ch}@${index}`);
-    player.badStreak++;
-    if (player.lives != null) {
-      player.lives = Math.max(0, player.lives - 1);
-      out = player.lives === 0;
+export function submitWord(player, rules, now = Date.now()) {
+  if (player.status !== 'playing' || now < player.lockedUntil || !isFull(player)) return null;
+  player.sends++;
+  const wrong = [];
+  player.locked.forEach((isLocked, i) => {
+    if (isLocked) return;
+    const ch = player.typed[i];
+    player.checked++;
+    if (ch === player.word[i]) {
+      player.locked[i] = true;
+    } else {
+      wrong.push({ i, ch });
+      player.wrong.push({ n: player.sends, i, exp: player.word[i], got: ch });
     }
-    if (!out && freezeSec > 0) {
-      freezeMs = Math.min(FREEZE_MAX_MS, freezeSec * 1000 * player.badStreak);
-      player.frozenUntil = now + freezeMs;
-    }
+    player.typed[i] = null;
+  });
+  player.cursor = nextEmpty(player);
+  if (!wrong.length) {
+    player.failStreak = 0;
+    return { ok: true, wrong, waitMs: 0 };
   }
-  return { ok, index, ch, done: ok && nextIndex(player) < 0, out, freezeMs };
+  player.failStreak++;
+  const waitMs = waitFor(player.failStreak, rules);
+  player.lockedUntil = waitMs ? now + waitMs : 0;
+  return { ok: false, wrong, waitMs };
 }
 
-/** What the tablet may see of the word: length and fixed letters only. */
+/** Wait in ms after the n-th failed send in a row. */
+export function waitFor(n, { waitStart = 0, waitStep = 0, waitMax = 0 }) {
+  const sec = Math.min(waitMax, waitStart + waitStep * (n - 1));
+  return Math.max(0, Math.round(sec * 1000));
+}
+
+/**
+ * Medal for a word solved with this many sends.
+ * goldMax: Gold up to this send; silverMax: Silver up to this send; then Bronze.
+ */
+export function tierFor(sends, { goldMax = 1, silverMax = 2 }) {
+  if (sends <= goldMax) return 'gold';
+  if (sends <= silverMax) return 'silver';
+  return 'bronze';
+}
+
+/** What the tablet may see of the word: length and locked letters only. */
 export function maskedWord(player) {
-  return [...player.word].map((ch, i) => (player.got[i] ? ch : null));
+  return [...player.word].map((ch, i) => (player.locked[i] ? ch : null));
 }

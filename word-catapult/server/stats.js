@@ -23,7 +23,13 @@ export class Stats {
         words: 0,
         solved: 0,
         keys: 0,
+        checked: 0,
         wrong: 0,
+        sends: 0,      // sends of the solved words (for the average)
+        gold: 0,
+        silver: 0,
+        bronze: 0,
+        fast: 0,
         solvedMs: 0,
         fastestMs: null,
         throws: 0,
@@ -42,19 +48,20 @@ export class Stats {
     const k = this.kid(player);
     k.words++;
     k.keys += player.keys;
+    k.checked += player.checked;
     k.wrong += player.wrong.length;
     if (player.status === 'won') {
       k.solved++;
+      k.sends += player.sends;
+      if (player.tier) k[player.tier]++;
+      if (player.fast) k.fast++;
       k.solvedMs += player.timeMs;
       if (k.fastestMs == null || player.timeMs < k.fastestMs) k.fastestMs = player.timeMs;
     }
     for (const w of player.wrong) {
-      const [typed, at] = w.split('@');
-      const expected = player.word[Number(at)];
-      if (!expected) continue;
-      const pair = `${expected}→${typed}`;
+      const pair = `${w.exp}→${w.got}`;
       this.confusions.set(pair, (this.confusions.get(pair) || 0) + 1);
-      this.missed.set(expected, (this.missed.get(expected) || 0) + 1);
+      this.missed.set(w.exp, (this.missed.get(w.exp) || 0) + 1);
     }
   }
 
@@ -70,7 +77,9 @@ export class Stats {
   summary() {
     const rows = [...this.kids.values()].map((k) => ({
       ...k,
-      accuracy: k.keys ? Math.round(((k.keys - k.wrong) / k.keys) * 100) : null,
+      // Right letters: of all the letters checked by Send, how many were right.
+      accuracy: k.checked ? Math.round(((k.checked - k.wrong) / k.checked) * 100) : null,
+      avgSends: k.solved ? Math.round((k.sends / k.solved) * 10) / 10 : null,
       avgSec: k.solved ? Math.round(k.solvedMs / k.solved / 100) / 10 : null,
       fastestSec: k.fastestMs == null ? null : Math.round(k.fastestMs / 100) / 10,
     }));
@@ -101,7 +110,7 @@ export class Stats {
   /** One row per kid, for the teacher's records. */
   toCSV() {
     const s = this.summary();
-    const head = ['name', 'words', 'solved', 'accuracy_%', 'avg_seconds', 'fastest_seconds', 'wrong_keys', 'throws', 'hits', 'damage'];
+    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage'];
     const lines = [head.join(',')];
     const cell = (v) => {
       let t = String(v ?? '');
@@ -109,9 +118,13 @@ export class Stats {
       return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
     };
     for (const r of s.rows) {
-      lines.push([r.name, r.words, r.solved, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage].map(cell).join(','));
+      lines.push(
+        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage]
+          .map(cell)
+          .join(','),
+      );
     }
-    lines.push(['Teacher', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
+    lines.push(['Teacher', '', '', '', '', '', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
     if (s.confusions.length) lines.push('', 'letter_mix_ups (expected→typed),count', ...s.confusions.map((c) => `${c.pair},${c.count}`));
     return '\uFEFF' + lines.join('\r\n') + '\r\n';
   }
@@ -126,12 +139,12 @@ const top = (map, n) => [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].lo
  */
 function awards(rows) {
   const KINDS = [
-    { icon: '📝', title: 'Super Speller', ok: (r) => r.solved > 0, score: (r) => r.solved * 1000 - r.wrong, detail: (r) => `${r.solved} word${r.solved === 1 ? '' : 's'}` },
+    { icon: '📝', title: 'Super Speller', ok: (r) => r.solved > 0, score: (r) => r.gold * 1000 + r.solved * 10 - r.wrong, detail: (r) => (r.gold ? `${r.gold} gold` : `${r.solved} word${r.solved === 1 ? '' : 's'}`) },
     { icon: '💥', title: 'Castle Crusher', ok: (r) => r.damage > 0, score: (r) => r.damage, detail: (r) => `${r.damage} damage` },
     { icon: '⚡', title: 'Lightning Fingers', ok: (r) => r.fastestMs != null, score: (r) => -r.fastestMs, detail: (r) => `${r.fastestSec} s` },
-    { icon: '🎯', title: 'Sharp Eye', ok: (r) => r.keys >= 3 && r.accuracy > 0, score: (r) => r.accuracy, detail: (r) => `${r.accuracy}% right keys` },
+    { icon: '🎯', title: 'Sharp Eye', ok: (r) => r.checked >= 3 && r.accuracy > 0, score: (r) => r.accuracy, detail: (r) => `${r.accuracy}% right letters` },
     { icon: '🏰', title: 'Tower Hunter', ok: (r) => r.towers > 0, score: (r) => r.towers, detail: (r) => `${r.towers} tower hit${r.towers === 1 ? '' : 's'}` },
-    { icon: '💪', title: 'Never Give Up', ok: (r) => r.words > 0, score: (r) => r.keys, detail: (r) => `${r.keys} keys` },
+    { icon: '💪', title: 'Never Give Up', ok: (r) => r.solved > 0 && r.sends > r.solved, score: (r) => r.sends, detail: (r) => `${r.sends} sends` },
   ];
   const out = [];
   const given = new Set();
