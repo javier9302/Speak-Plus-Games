@@ -10,7 +10,7 @@ import { Battle } from './battle.js';
 import { Log } from './log.js';
 import { Stats } from './stats.js';
 import { LIMITS } from './protocol.js';
-import { enemyOf, ZONE_POINTS, ROCKS, oscPower, oscPeriod, TARGET_SPOTS } from '../public/shared/physics.js';
+import { enemyOf, ZONE_POINTS, ROCKS, oscPower, oscPeriod, TARGET_SPOTS, guardWindow, GUARD_WIDTH } from '../public/shared/physics.js';
 
 // Castle life when the teacher leaves it on "Auto": more kids = more throws per
 // round, so the castles get more life. 4 kids → 100, 2 kids → 50 (minimum), 6 kids → 150.
@@ -23,6 +23,13 @@ export const WALL_BLOCKS = 2;      // the streak wall stops this many teacher ro
 export const ACTIONS = ['attack', 'shield', 'repair'];
 const ACTION_NAMES = { attack: 'Attack', shield: 'Shield', repair: 'Repair' };
 const PRIZES = ['super', 'wall'];
+
+// Interception: while a teacher rock flies, Gold and Silver kids may press Block once.
+// A press counts when the rock is in the block zone (± BLOCK_TOLERANCE ms for the screen
+// and the network). The tablet animates the rock and stamps the press with the same
+// synced clock, so a clock error cancels out.
+export const BLOCK_TOLERANCE = 100;
+const INTERCEPTS = ['off', 'easy', 'normal', 'hard'];
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n))));
 const clampHalf = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n) * 2) / 2 || 0));
@@ -87,6 +94,11 @@ export const DEFAULT_SETTINGS = {
   repairPoints: 8,
   // Team streak: everybody spells their word → Super shot or Wall (vote); all Gold → both.
   streak: true,
+  // Interception (optional): off · easy · normal · hard = width of the block zone.
+  // One kid blocks interceptOne % of the damage, two or more kids interceptTwo %.
+  intercept: 'off',
+  interceptOne: 50,
+  interceptTwo: 100,
 };
 
 
@@ -120,6 +132,7 @@ export class Game {
   resetGame() {
     this.timer?.stop();
     clearTimeout(this.shotHandle);
+    clearTimeout(this.guardHandle);
     clearTimeout(this.turnHandle);
     this.phase = 'setup';
     this.roundNo = 0;
@@ -129,6 +142,8 @@ export class Game {
     this.winner = null;
     this.lastShot = null;
     this.lastAction = null;
+    this.guard = null;           // the teacher rock that can be blocked now
+    this.shotId = 0;
     this.votes = new Map();      // kid id → 'super' | 'wall' (team streak vote)
     this.superCount = 0;         // Super shots so far: the thrower goes round the team
     // Shields and the streak wall stay until the end of the next battle.
@@ -452,12 +467,23 @@ export class Game {
     const isSuper = Boolean(b.turn.super);
     const shot = b.fire(aim, this.rockFor(b.turn), now);
     if (!shot) return;
+    shot.id = ++this.shotId;
+    shot.t0 = now; // server time of the throw: every screen animates from it
     shot.timeout = timeout;
     shot.super = isSuper;
-    if (shot.side === 'teacher') this.block(shot);
+    // A teacher rock may cross the block zone: the kids can press Block, and the damage
+    // (interception, then the wall or a shield) is decided when the zone closes.
+    const win = shot.side === 'teacher' && this.settings.intercept !== 'off' && this.blockers().length
+      ? guardWindow(shot.points, GUARD_WIDTH[this.settings.intercept]) : null;
+    if (win) {
+      shot.guard = win;
+      this.guard = { shot, from: now + win.from, to: now + win.to, tries: new Map(), hits: [], done: false };
+      const g = this.guard;
+      this.guardHandle = setTimeout(() => this.resolveGuard(g), win.to + BLOCK_TOLERANCE + 200);
+    } else if (shot.side === 'teacher') this.block(shot);
     this.battle.busy = true;
     const by = shot.by ? this.players.get(shot.by) : null;
-    this.stats.addShot(shot, by, this.roundNo);
+    if (!win) this.stats.addShot(shot, by, this.roundNo);
     if (by?.logRow) {
       const zone = (shot.hit || 'miss') + (shot.target ? ' + target' : '') + (shot.timeout ? ' (too slow)' : '');
       if (isSuper) by.logRow.superShot = `${zone} ${shot.damage}`;
@@ -469,6 +495,7 @@ export class Game {
     this.broadcast();
     // Damage is applied when the ball lands on every screen.
     this.shotHandle = setTimeout(() => {
+      if (this.guard?.shot === shot) this.resolveGuard(this.guard);
       const target = enemyOf(shot.side);
       this.castles[target] = Math.max(0, this.castles[target] - shot.damage);
       this.battle.busy = false;
@@ -503,6 +530,64 @@ export class Game {
       if (sh.row) sh.row.blocked = (Number(sh.row.blocked) || 0) + shot.blocked;
     } else return;
     shot.damage -= shot.blocked;
+  }
+
+  /** Kids who may block a teacher rock this round: Gold or Silver, and here. */
+  blockers() {
+    return this.players.list().filter((p) => p.status === 'won' && (p.tier === 'gold' || p.tier === 'silver') && p.connected);
+  }
+
+  /** A kid pressed Block (or tapped the rock). One try per teacher rock. */
+  tryBlock(p, at) {
+    const g = this.guard;
+    if (!g || g.done || g.tries.has(p.id) || !this.blockers().includes(p)) return;
+    const now = Date.now();
+    // The press time comes from the tablet's synced clock: a little in the past is fine.
+    let t = Number(at);
+    if (!Number.isFinite(t) || t > now + 150 || t < now - 700) t = now;
+    const ok = t >= g.from - BLOCK_TOLERANCE && t <= g.to + BLOCK_TOLERANCE;
+    g.tries.set(p.id, ok);
+    this.stats.addAirTry(p, ok);
+    if (p.logRow) {
+      p.logRow.airTries = (p.logRow.airTries || 0) + 1;
+      if (ok) p.logRow.airBlocks = (p.logRow.airBlocks || 0) + 1;
+    }
+    this.sendToPlayer(p.id, { t: 'blockResult', ok });
+    if (ok) {
+      g.hits.push(p.id);
+      const cut = g.hits.length >= 2 ? this.settings.interceptTwo : this.settings.interceptOne;
+      this.sendAll({ t: 'intercept', id: g.shot.id, by: p.id, byName: p.name, n: g.hits.length, destroyed: cut >= 100 });
+    }
+    this.broadcast();
+  }
+
+  /** The block zone is closed: interception cuts the damage, then the wall or a shield. */
+  resolveGuard(g) {
+    if (g.done) return;
+    g.done = true;
+    clearTimeout(this.guardHandle);
+    const shot = g.shot;
+    const n = g.hits.length;
+    if (n) {
+      const cut = n >= 2 ? this.settings.interceptTwo : this.settings.interceptOne;
+      shot.saved = Math.round((shot.damage * cut) / 100);
+      shot.damage -= shot.saved;
+      shot.intercepted = n;
+      shot.destroyed = cut >= 100;
+      // The damage stopped is shared by the kids who blocked it.
+      for (const id of g.hits) {
+        const p = this.players.get(id);
+        const share = Math.round(shot.saved / n);
+        if (p) this.stats.addBlocked(p, share);
+        if (p?.logRow) p.logRow.blocked = (Number(p.logRow.blocked) || 0) + share;
+      }
+    }
+    this.block(shot);
+    this.stats.addShot(shot, null, this.roundNo);
+    if (this.lastShot?.id === shot.id) Object.assign(this.lastShot, { damage: shot.damage, blocked: shot.blocked, blockedBy: shot.blockedBy, saved: shot.saved, intercepted: shot.intercepted });
+    this.sendAll({ t: 'resolve', id: shot.id, damage: shot.damage, blocked: shot.blocked || 0, blockedBy: shot.blockedBy || null, saved: shot.saved || 0, intercepted: n, destroyed: Boolean(shot.destroyed) });
+    if (this.guard === g) this.guard = null;
+    this.broadcast();
   }
 
   /** Rock for a turn: a kid throws the rock of their medal, the teacher the chosen one. */
@@ -630,6 +715,8 @@ export class Game {
     } else if (msg.t === 'action') {
       this.chooseAction(p, msg.kind);
       this.broadcast();
+    } else if (msg.t === 'block') {
+      this.tryBlock(p, msg.at);
     } else if (msg.t === 'vote') {
       this.vote(p, msg.prize);
       this.broadcast();
@@ -766,6 +853,10 @@ export class Game {
     if (msg.repair != null) this.settings.repair = Boolean(msg.repair);
     if (msg.repairPoints != null) this.settings.repairPoints = clamp(msg.repairPoints, 1, 30);
     if (msg.streak != null) this.settings.streak = Boolean(msg.streak);
+    // Interception: from the next teacher throw.
+    if (INTERCEPTS.includes(msg.intercept)) this.settings.intercept = msg.intercept;
+    if (msg.interceptOne != null) this.settings.interceptOne = Math.min(100, Math.max(0, Math.round(Number(msg.interceptOne) / 5) * 5 || 0));
+    if (msg.interceptTwo != null) this.settings.interceptTwo = Math.min(100, Math.max(0, Math.round(Number(msg.interceptTwo) / 5) * 5 || 0));
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
@@ -826,6 +917,8 @@ export class Game {
       winner: this.winner,
       lastAction: this.lastAction,
       defense: { shields: this.defense.shields.length, wall: this.defense.wall?.count || 0 },
+      // Block zone of the teacher rock in the air (server times), and how many kids blocked it.
+      guard: this.guard && !this.guard.done ? { id: this.guard.shot.id, from: this.guard.from, to: this.guard.to, hits: this.guard.hits.length } : null,
       votes: this.results?.streak === 'all' ? this.voteCounts() : null,
       sound: this.settings.tabletSound,
       // End-of-game numbers and awards (no words in it, so every screen may have it).
@@ -861,6 +954,9 @@ export class Game {
           tier: p.tier,
           fast: p.fast,
           vote: this.votes.get(p.id) || null,
+          // Interception: may this kid press Block now, and what happened to the press.
+          canBlock: Boolean(this.guard && !this.guard.done && this.blockers().includes(p)),
+          blockTry: this.guard && this.guard.tries.has(p.id) ? this.guard.tries.get(p.id) : null,
         }
       : null;
     return v;

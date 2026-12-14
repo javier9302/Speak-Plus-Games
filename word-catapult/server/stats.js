@@ -42,6 +42,8 @@ export class Stats {
         shields: 0,  // shields made
         blocked: 0,  // teacher damage stopped by this kid's shields
         repaired: 0, // castle life repaired
+        airBlocks: 0, // teacher rocks blocked in the air (interception)
+        airTries: 0,
       };
       this.kids.set(player.id, k);
     }
@@ -92,6 +94,8 @@ export class Stats {
       timeout: Boolean(shot.timeout),
       blocked: shot.blocked || 0,
       blockedBy: shot.blockedBy || null,
+      saved: shot.saved || 0,
+      intercepted: shot.intercepted || 0,
       base: shot.base,
       damage: shot.damage,
     });
@@ -99,6 +103,12 @@ export class Stats {
 
   addShield(player) {
     this.kid(player).shields++;
+  }
+
+  addAirTry(player, ok) {
+    const k = this.kid(player);
+    k.airTries++;
+    if (ok) k.airBlocks++;
   }
 
   addRepair(player, amount) {
@@ -149,7 +159,7 @@ export class Stats {
   /** One row per kid, for the teacher's records. */
   toCSV() {
     const s = this.summary();
-    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage', 'shields', 'damage_blocked', 'life_repaired'];
+    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage', 'shields', 'damage_blocked', 'life_repaired', 'air_blocks', 'air_tries'];
     const lines = [head.join(',')];
     const cell = (v) => {
       let t = String(v ?? '');
@@ -158,7 +168,7 @@ export class Stats {
     };
     for (const r of s.rows) {
       lines.push(
-        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage, r.shields, r.blocked, r.repaired]
+        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage, r.shields, r.blocked, r.repaired, r.airBlocks, r.airTries]
           .map(cell)
           .join(','),
       );
@@ -167,9 +177,9 @@ export class Stats {
     if (this.wallBlocked) lines.push(['Team wall', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', this.wallBlocked, ''].map(cell).join(','));
     if (s.confusions.length) lines.push('', 'letter_mix_ups (expected→typed),count', ...s.confusions.map((c) => `${c.pair},${c.count}`));
     if (this.shots.length) {
-      lines.push('', 'throws', 'round,name,rock,zone_hit,golden_target,points,damage,wind,too_slow,blocked');
+      lines.push('', 'throws', 'round,name,rock,zone_hit,golden_target,points,damage,wind,too_slow,blocked,blocked_in_air');
       for (const t of this.shots) {
-        lines.push([t.round, t.name, t.rock, t.zone, t.target ? 'yes' : 'no', t.base, t.damage, t.wind, t.timeout ? 'yes' : 'no', t.blocked ? `${t.blocked} (${t.blockedBy})` : ''].map(cell).join(','));
+        lines.push([t.round, t.name, t.rock, t.zone, t.target ? 'yes' : 'no', t.base, t.damage, t.wind, t.timeout ? 'yes' : 'no', t.blocked ? `${t.blocked} (${t.blockedBy})` : '', t.intercepted ? `${t.saved} (${t.intercepted} kid${t.intercepted === 1 ? '' : 's'})` : ''].map(cell).join(','));
       }
     }
     return '\uFEFF' + lines.join('\r\n') + '\r\n';

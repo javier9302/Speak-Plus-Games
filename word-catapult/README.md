@@ -132,6 +132,8 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Defense | 🛡️ Shield | on, blocks all the damage, up to 2 | Gold kids can make a shield instead of throwing. It stops the next teacher rock that **hits the castle** (all the damage, or 75 / 50 / 25 %). Up to 1–3 shields at the same time. An unused shield lasts until the end of the next battle. |
 | Defense | 🔧 Repair | on, +8 | Gold or Silver kids can repair instead of throwing: + this life (1–30) to the team castle, never above the maximum. |
 | Defense | 🔥 Team streak prize | on | Everybody spells their word → the team votes on the tablets: 💥 **Super shot** or 🧱 **Wall**. A tie: you choose in the panel (you can also decide before they vote). Everybody Gold → both. |
+| Defense | ✋ Block in the air | Off | While your rock flies, Gold and Silver kids see a **block zone** in the sky and a big **✋ Block!** button (they can also tap the rock). One press per rock, while the rock is in the zone. **Easy / Normal / Hard** = wide / medium / narrow zone. |
+| Defense | 1 kid / 2+ kids | −50 % / −100 % | Damage stopped when one kid blocks the rock, or two or more (−100 % = the rock breaks in the air). |
 | Rocks & zones | Zone points | Flag 15, Window 12, Tower 10, Door 8, Wall 6, Base 4, So close 1 | Points for each part of the castle (0–50). **Reset to default** puts back all the rock and zone values. |
 | Rocks & zones | Big / Normal / Small × | 1.5 / 1 / 0.6 | Damage multiplier of each rock (0–3). |
 | Rocks & zones | Teacher throws | Normal rock | The rock of the teacher's throws. |
@@ -199,6 +201,12 @@ and golden target from the next battle; the guide line at once; Defense from the
   results screen. 💥 **Super shot** = one extra throw with a **giant rock ×2**, first in the battle; the kids take
   turns to throw it. 🧱 **Wall** = a bar of light in front of the castle that stops the next **2** teacher rocks
   completely (before any shield); it lasts until the end of the next battle. Everybody Gold = both prizes.
+- ✋ **Block in the air** (optional, Settings → Defense): while a teacher rock flies, the kids who got Gold or
+  Silver this round see a band in the sky (the block zone, green with "NOW!" while the rock is inside) and a
+  big Block button. Each kid has **one** press per rock. One good press = −50 % (the rock cracks), two = −100 %
+  (it breaks). What is left can still be stopped by the wall or a shield. The tablet sends the moment of the
+  press with the same synced clock it uses to draw the rock, and the server checks it (±0.1 s for the screen
+  and the Wi-Fi), so it is fair on every tablet.
 
 ---
 

@@ -66,6 +66,14 @@ export class Bots {
     if (g.phase === 'results') {
       for (const p of bots) if (!g.votes.has(p.id) && this.rnd() < 0.5) g.playerAction(p, { t: 'vote', prize: this.rnd() < 0.5 ? 'super' : 'wall' });
     }
+    // Interception: a bot presses Block at a random moment while the teacher rock flies.
+    const gd = g.guard;
+    if (gd && !gd.done) {
+      for (const p of bots) {
+        if (gd.tries.has(p.id) || this.rnd() < 0.6) continue;
+        g.tryBlock(p, Date.now());
+      }
+    }
     // A bot chooses an action, then throws, after a short "thinking" pause.
     const turn = g.phase === 'battle' ? g.battle?.turn : null;
     const bot = turn?.side === 'team' && !g.battle.busy ? bots.find((p) => p.id === turn.by) : null;

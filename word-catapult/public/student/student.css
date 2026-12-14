@@ -699,3 +699,34 @@ button.big {
   border-color: var(--green);
   background: #e3f8ea;
 }
+
+/* Interception: big Block button over the battle */
+.block-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  min-width: clamp(220px, 30vw, 340px);
+  min-height: 84px;
+  border-radius: 999px;
+  font-size: clamp(30px, 4.4vw, 48px);
+  font-weight: 900;
+  color: #fff;
+  background: #27ae60;
+  border: 5px solid #fff;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25);
+}
+
+.block-btn.hidden {
+  display: none;
+}
+
+.block-btn:disabled {
+  opacity: 1;
+  background: #6b6f80;
+  box-shadow: none;
+}
+
+.block-btn.ok:disabled {
+  background: #2f80ed;
+}

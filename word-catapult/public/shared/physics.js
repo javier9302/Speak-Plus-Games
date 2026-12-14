@@ -152,6 +152,24 @@ export function oscPower(elapsedMs, periodMs) {
   return MIN_POWER + (1 - MIN_POWER) * tri;
 }
 
+/**
+ * Block zone for a teacher rock (interception): the band of sky around x = GUARD_X.
+ * The kids must press Block while the rock is inside it. Window = widthMs around the
+ * moment the rock crosses GUARD_X, and it always closes well before the rock lands.
+ * @returns {{from:number, to:number}} ms after the throw, or null (the rock never gets there)
+ */
+export const GUARD_X = 500;
+export const GUARD_WIDTH = { easy: 700, normal: 450, hard: 260 };
+export function guardWindow(points, widthMs) {
+  const i = points.findIndex(([x]) => x <= GUARD_X); // teacher rocks fly right → left
+  if (i < 0) return null;
+  const durationMs = (points.length - 1) * DT * 1000;
+  const mid = i * DT * 1000;
+  const from = Math.max(150, Math.round(mid - widthMs / 2));
+  const to = Math.min(Math.round(durationMs - 450), Math.round(mid + widthMs / 2));
+  return to - from >= 120 ? { from, to } : null;
+}
+
 /** Full up-and-down of the power bar: slower for a better medal. */
 export const OSC_PERIOD = { slow: 2400, normal: 1700, fast: 1200 };
 export const OSC_TIER = { gold: 1.5, silver: 1, bronze: 0.65, giant: 1.5 };

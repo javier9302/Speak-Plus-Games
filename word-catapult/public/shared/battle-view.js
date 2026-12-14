@@ -2,7 +2,7 @@
 // It draws what the server says; the only input is the aim (drag and let go).
 // Effects (rocks, smoke, collapse, confetti) are only for show: they never change the game.
 
-import { WORLD, castleZones, castleBlocks, launchPoint, simulate, clampAim, MIN_POWER, ROCKS, ZONE_LABELS, oscPower, targetPos } from './physics.js';
+import { WORLD, castleZones, castleBlocks, launchPoint, simulate, clampAim, MIN_POWER, ROCKS, ZONE_LABELS, oscPower, targetPos, DT } from './physics.js';
 
 const COLORS = {
   team: { flag: '#2f80ed', roof: '#1c5fbf', label: 'TEAM' },
@@ -33,6 +33,10 @@ export class BattleView {
     this.turn = null;        // { side, rock, guide, at, oscMs, deadline } whose catapult is loaded
     this.field = { wind: 0, target: null }; // this battle's wind and golden target
     this.defense = { shields: 0, wall: 0 };  // the team's shields and streak wall
+    this.current = null;     // the shot in the air (with its block zone)
+    this.cracks = 0;         // kids who blocked the rock in the air
+    this.broken = false;     // the rock broke in the air
+    this.blockTap = null;    // tablet: tapping the flying rock = Block
     this.clock = () => Date.now(); // server time (set by the page)
     this.effects = [];       // rings and floating texts
     this.particles = [];     // rocks, smoke, dirt, confetti
@@ -129,6 +133,32 @@ export class BattleView {
     this.defense = d || { shields: 0, wall: 0 };
   }
 
+  /** Tablet: a tap on the flying rock calls fn (Block). null to stop. */
+  setBlockTap(fn) {
+    this.blockTap = fn;
+  }
+
+  /** A kid blocked the rock in the air (server "intercept"): it cracks, or breaks. */
+  intercept(msg) {
+    if (!this.current || msg.id !== this.current.id || !this.ball) return;
+    const [x, y] = this.ball;
+    const now = performance.now();
+    this.cracks = msg.n;
+    const n = msg.destroyed ? 40 : 16;
+    for (let i = 0; i < n; i++) this.rock(x, y, (Math.random() - 0.5) * 420, -Math.random() * 320, i % 3 ? '#6b6b6b' : '#c9f0ff');
+    for (let i = 0; i < 4; i++) this.smoke(x, y, 1, false, '200,230,255');
+    this.effects.push({ kind: 'ring', x, y, t: now, gold: true });
+    this.effects.push({ kind: 'text', x, y: y - 40, text: msg.destroyed ? `💥 Broken! ✋ ${msg.byName}` : `✋ ${msg.byName}!`, t: now, big: true });
+    if (msg.destroyed) this.broken = true;
+    this.shake = 8;
+    this.sounds?.('shield');
+  }
+
+  /** The final damage of the rock in the air (server "resolve"), before it lands. */
+  resolve(msg) {
+    if (this.current && msg.id === this.current.id) Object.assign(this.current, msg);
+  }
+
   /** A kid chose Shield or Repair (the server's "action" message). */
   playAction(a) {
     const c = teamCastle();
@@ -180,6 +210,12 @@ export class BattleView {
     const c = this.canvas;
     c.style.touchAction = 'none';
     c.addEventListener('pointerdown', (e) => {
+      // Tablet: tap the teacher's rock in the air to block it.
+      if (this.blockTap && this.ball) {
+        const p = this.toWorld(e);
+        if (Math.hypot(p.x - this.ball[0], p.y - this.ball[1]) < 80) this.blockTap();
+        return;
+      }
       if (!this.aim || this.ball) return;
       c.setPointerCapture(e.pointerId);
       const p = this.toWorld(e);
@@ -228,8 +264,14 @@ export class BattleView {
   playShot(shot, sounds = this.sounds) {
     return new Promise((resolve) => {
       const pts = shot.points;
-      const t0 = performance.now();
+      // Animate from the server's throw time: every screen shows the rock at the same place
+      // (that matters for the block zone). A late message starts a little into the flight.
+      const late = shot.t0 ? Math.max(0, Math.min(600, this.clock() - shot.t0)) : 0;
+      const t0 = performance.now() - late;
       const total = Math.max(1, shot.durationMs);
+      this.current = shot;
+      this.cracks = 0;
+      this.broken = false;
       sounds?.('throw');
       this.ballRock = shot.rock || 'silver';
       if (shot.timeout) {
@@ -245,7 +287,8 @@ export class BattleView {
         lastI = i;
         if (k < 1) return requestAnimationFrame(step);
         this.ball = null;
-        this.impact(shot, pts[pts.length - 1], sounds);
+        if (!shot.destroyed) this.impact(shot, pts[pts.length - 1], sounds);
+        this.current = null;
         resolve();
       };
       requestAnimationFrame(step);
@@ -255,6 +298,7 @@ export class BattleView {
   impact(shot, [x, y], sounds) {
     const now = performance.now();
     const big = BIG_ZONES.has(shot.hit);
+    if (shot.saved) this.effects.push({ kind: 'text', x: Math.max(150, x), y: Math.max(120, y - 75), text: `✋ −${shot.saved}`, t: now });
     if (shot.blocked) {
       // The team's wall or shield stopped the teacher's rock (all of it or a part).
       const wall = shot.blockedBy === 'wall';
@@ -378,8 +422,9 @@ export class BattleView {
     for (const side of SIDES) this.drawCatapult(side);
     this.drawTimer();
     this.drawAim();
+    this.drawGuard();
     this.drawParticles('smoke');
-    if (this.ball) this.drawBall(this.ball[0], this.ball[1], rockR(this.ballRock), this.ballRock);
+    if (this.ball && !this.broken) this.drawBall(this.ball[0], this.ball[1], rockR(this.ballRock) * (this.cracks ? 0.75 : 1), this.ballRock, this.cracks);
     this.drawParticles('rock');
     this.drawEffects();
     this.drawBars();
@@ -833,7 +878,38 @@ export class BattleView {
     ctx.restore();
   }
 
-  drawBall(x, y, r = ROCKS.silver.r, rock = 'silver') {
+  /** Block zone: the band of sky where the kids can block the teacher's rock. */
+  drawGuard() {
+    const sh = this.current;
+    if (!sh?.guard || !this.ball || this.broken) return;
+    const pts = sh.points;
+    const at = (ms) => pts[Math.min(pts.length - 1, Math.max(0, Math.round(ms / 1000 / DT)))][0];
+    const xa = at(sh.guard.from);
+    const xb = at(sh.guard.to);
+    const x0 = Math.min(xa, xb);
+    const w = Math.max(24, Math.abs(xa - xb));
+    const inside = this.ball[0] >= x0 && this.ball[0] <= x0 + w;
+    const { ctx } = this;
+    ctx.save();
+    ctx.fillStyle = inside ? 'rgba(39,174,96,0.32)' : 'rgba(255,255,255,0.18)';
+    ctx.fillRect(x0, 70, w, WORLD.ground - 70);
+    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = inside ? '#27ae60' : 'rgba(255,255,255,0.9)';
+    ctx.strokeRect(x0, 70, w, WORLD.ground - 70);
+    ctx.setLineDash([]);
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(0,0,0,.5)';
+    ctx.fillStyle = '#fff';
+    const label = inside ? '✋ NOW!' : '✋ Block zone';
+    ctx.strokeText(label, x0 + w / 2, 96);
+    ctx.fillText(label, x0 + w / 2, 96);
+    ctx.restore();
+  }
+
+  drawBall(x, y, r = ROCKS.silver.r, rock = 'silver', cracks = 0) {
     const { ctx } = this;
     ctx.fillStyle = '#3d3d3d';
     ctx.beginPath();
@@ -847,6 +923,16 @@ export class BattleView {
     ctx.beginPath();
     ctx.arc(x - r / 3, y - r / 3, r / 3, 0, Math.PI * 2);
     ctx.fill();
+    if (cracks) {
+      // A blocked rock flies on cracked and smaller.
+      ctx.strokeStyle = '#c9f0ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y - r / 3);
+      ctx.lineTo(x, y + r / 4);
+      ctx.lineTo(x + r * 0.8, y - r / 2);
+      ctx.stroke();
+    }
   }
 
   drawParticles(kind) {

@@ -28,6 +28,10 @@ const net = connect({
       view.playShot(msg);
     } else if (msg.t === 'action') {
       view.playAction(msg);
+    } else if (msg.t === 'intercept') {
+      view.intercept(msg);
+    } else if (msg.t === 'resolve') {
+      view.resolve(msg);
     }
   },
   onStatus: (online) => {

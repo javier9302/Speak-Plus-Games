@@ -74,6 +74,17 @@ function onMessage(msg) {
     case 'action':
       view.playAction(msg);
       break;
+    case 'intercept':
+      view.intercept(msg);
+      break;
+    case 'resolve':
+      view.resolve(msg);
+      break;
+    case 'blockResult':
+      blockSent = msg.ok ? 'ok' : 'miss';
+      play(msg.ok ? 'shield' : 'bad');
+      if (state) renderBlock();
+      break;
     case 'state':
       state = msg;
       render();
@@ -271,7 +282,7 @@ function render() {
   if (s.phase === 'results') return you.slots ? renderResult() : renderTeamOnly();
   if (s.phase === 'battle' || s.phase === 'over') {
     // On this kid's turn the battle opens by itself (there is a choice to make).
-    if (s.phase === 'battle' && s.battle?.turn?.by === you.id) inBattle = true;
+    if (s.phase === 'battle' && (s.battle?.turn?.by === you.id || you.canBlock)) inBattle = true;
     if (inBattle || s.phase === 'over' || !you.slots) return renderBattle();
     return renderResult();
   }
@@ -412,6 +423,37 @@ for (const b of document.querySelectorAll('.vote-btn')) {
   });
 }
 
+/** Interception: Gold and Silver kids press Block (or tap the rock) once per teacher rock. */
+let blockSent = null;   // null · 'sent' · 'ok' · 'miss'
+let blockFor = null;    // the teacher rock (guard id) the press is for
+function renderBlock() {
+  const g = state.phase === 'battle' ? state.guard : null;
+  const you = state.you;
+  if (g?.id !== blockFor) {
+    blockFor = g?.id ?? null;
+    blockSent = you.blockTry == null ? null : you.blockTry ? 'ok' : 'miss';
+  }
+  const show = Boolean(g && (you.canBlock || blockSent));
+  const btn = $('block');
+  btn.classList.toggle('hidden', !show);
+  btn.disabled = Boolean(blockSent);
+  btn.classList.toggle('ok', blockSent === 'ok');
+  btn.textContent = blockSent === 'ok' ? '✅ Blocked!' : blockSent === 'miss' ? '❌ Missed' : blockSent ? '…' : '✋ Block!';
+  view.setBlockTap(show && !blockSent ? pressBlock : null);
+}
+
+function pressBlock() {
+  if (blockSent || !state?.you?.canBlock) return;
+  blockSent = 'sent';
+  // The press time from the synced clock: the server checks it against the block zone.
+  net.send({ t: 'block', at: Math.round(net.serverNow()) });
+  renderBlock();
+}
+$('block').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  pressBlock();
+});
+
 /** Attack / Shield / Repair on this kid's turn. Locked = needs a better medal; full = nothing to do. */
 const NEEDS = { shield: '🔒 Needs 🥇', repair: '🔒 Needs 🥇 or 🥈' };
 let chooseTick = null;
@@ -462,6 +504,7 @@ function renderBattle() {
   const mine = b?.turn?.side === 'team' && b.turn.by === state.you.id && !b.busy && state.phase === 'battle';
   const choosing = mine && b.turn.stage === 'choose';
   renderChoose(choosing ? b.turn : null);
+  renderBlock();
   view.setAim(mine && b.turn.stage === 'aim' ? 'team' : null, (aim) => net.send({ t: 'launch', ...aim }));
   if (mine && !lastTurnMine) {
     play('turn');
@@ -500,6 +543,9 @@ function renderBattle() {
     banner.textContent = `🛡️ ${b.turn.byName} made a shield!`;
   } else if (b.busy && b.turn.stage === 'repair') {
     banner.textContent = `🔧 ${b.turn.byName} repaired the castle!`;
+  } else if (b.busy && state.guard && state.you.canBlock) {
+    banner.textContent = '✋ Block it in the zone!';
+    banner.classList.add('mine');
   } else if (b.busy) {
     banner.textContent = `${b.turn.side === 'team' ? b.turn.byName : 'Teacher'} threw! 💥`;
   } else if (choosing) {

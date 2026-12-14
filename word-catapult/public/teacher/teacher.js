@@ -89,6 +89,10 @@ function onMessage(msg) {
     render();
   } else if (msg.t === 'action') {
     view.playAction(msg);
+  } else if (msg.t === 'intercept') {
+    view.intercept(msg);
+  } else if (msg.t === 'resolve') {
+    view.resolve(msg);
   } else if (msg.t === 'shot') {
     view.playShot(msg);
   } else if (msg.t === 'error') {
@@ -163,6 +167,9 @@ numSetting('set-shield-max', 'shieldMax');
 $('set-repair').onchange = (e) => send('settings', { repair: e.target.checked });
 numSetting('set-repair-points', 'repairPoints');
 $('set-streak').onchange = (e) => send('settings', { streak: e.target.checked });
+$('set-intercept').onchange = (e) => send('settings', { intercept: e.target.value });
+numSetting('set-intercept-one', 'interceptOne');
+numSetting('set-intercept-two', 'interceptTwo');
 
 // The settings card can be folded away; remembered on this computer.
 const SETTINGS_KEY = 'word-catapult-settings-open';
@@ -390,6 +397,10 @@ function render() {
   setNum('set-repair-points', st.repairPoints);
   $('set-repair-points').disabled = !st.repair;
   $('set-streak').checked = st.streak;
+  $('set-intercept').value = st.intercept;
+  $('set-intercept-one').value = String(st.interceptOne);
+  $('set-intercept-two').value = String(st.interceptTwo);
+  for (const id of ['set-intercept-one', 'set-intercept-two']) $(id).disabled = st.intercept === 'off';
   // The preset button lights up while the settings match it.
   for (const b of document.querySelectorAll('.preset')) {
     const pr = PRESETS[b.dataset.preset];
@@ -525,10 +536,11 @@ $('results').addEventListener('click', (e) => {
 
 /** "🛡️ Shield −10", "🔧 Repair +8", "⚔️ Attack (auto)". */
 function actionText(r) {
-  if (!r.action) return '–';
+  const air = r.airTries ? ` <small>✋ ${r.airBlocks}/${r.airTries} in the air</small>` : '';
+  if (!r.action) return air || '–';
   const icon = { Attack: '⚔️', Shield: '🛡️', Repair: '🔧' }[r.action.split(' ')[0]] || '';
   const extra = r.blocked ? ` −${r.blocked}` : r.repaired ? ` +${r.repaired}` : '';
-  return `${icon} ${esc(r.action)}${extra}`;
+  return `${icon} ${esc(r.action)}${extra}${air}`;
 }
 
 function renderLog() {

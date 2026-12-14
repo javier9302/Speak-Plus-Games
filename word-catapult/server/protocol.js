@@ -17,6 +17,8 @@
 //   action  { kind }                       on this kid's turn: 'attack' | 'shield' | 'repair'
 //                                          (8 s, then Attack; see battle.turn.actions)
 //   vote    { prize }                      team streak: 'super' | 'wall' (results screen)
+//   block   { at }                         interception: Block pressed (or the rock tapped) at
+//                                          'at' (synced server clock); once per teacher rock
 //
 // ── Teacher panel → server ──────────────────────────────────────────
 //   hello        { role: 'teacher' }
@@ -41,7 +43,8 @@
 //                  oscSpeed? ('slow'|'normal'|'fast'), throwTimer? (0 = off, or 5–15 s),
 //                  target? ('off'|'static'|'moving'), targetPoints? (0–50),
 //                  shield?, shieldBlock? (10–100 %), shieldMax? (1–3),
-//                  repair?, repairPoints? (1–30), streak? (team streak prize on/off) }
+//                  repair?, repairPoints? (1–30), streak? (team streak prize on/off),
+//                  intercept? ('off'|'easy'|'normal'|'hard'), interceptOne? / interceptTwo? (0–100 %) }
 //                  trajectory changes at once; wind, power bar, timer and target from the next battle
 //   remove       { id }                    take a kid out of the list
 //   clearLog
@@ -58,6 +61,11 @@
 //   shot      { side, by, aim, rock, points, hit, target, base, wind, mult, damage,
 //               timeout, super, blocked?, blockedBy? ('shield'|'wall'), durationMs }   battle animation
 //   action    { kind, by, byName, amount, id }   a kid chose Shield or Repair (animation)
+//   (shot also has id, t0 = server time of the throw, and guard = {from, to} ms: the block zone)
+//   blockResult { ok }                     student: was the Block press in the zone
+//   intercept { id, by, byName, n, destroyed }   a kid blocked the rock in the air (animation)
+//   resolve   { id, damage, blocked, blockedBy, saved, intercepted, destroyed }
+//                                          final damage of a teacher rock that had a block zone
 //
 // Phases: 'setup' (lobby / writing words) → 'round' → 'results' → 'battle' → 'setup' …
 //         'over' when a castle falls.

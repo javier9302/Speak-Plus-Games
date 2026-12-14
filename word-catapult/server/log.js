@@ -28,6 +28,8 @@ export class Log {
       superShot: '', // the streak Super shot: zone and damage
       blocked: '',   // teacher damage stopped by this kid's shield (maybe in the next battle)
       repaired: '',  // castle life repaired
+      airBlocks: 0,  // teacher rocks blocked in the air
+      airTries: 0,   // Block presses
     };
     this.rows.push(row);
     return row;
@@ -38,11 +40,11 @@ export class Log {
   }
 
   toCSV() {
-    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'action', 'rock', 'zone_hit', 'damage', 'super_shot', 'damage_blocked', 'life_repaired'];
+    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'action', 'rock', 'zone_hit', 'damage', 'super_shot', 'damage_blocked', 'life_repaired', 'blocks_in_air'];
     const lines = [head.join(',')];
     for (const r of this.rows) {
       lines.push(
-        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', r.action, ROCK_NAMES[r.rock] || '', r.zone, r.damage, r.superShot, r.blocked, r.repaired]
+        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', r.action, ROCK_NAMES[r.rock] || '', r.zone, r.damage, r.superShot, r.blocked, r.repaired, r.airTries ? `${r.airBlocks} of ${r.airTries}` : '']
           .map(csvCell)
           .join(','),
       );

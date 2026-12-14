@@ -11,6 +11,9 @@ export function connect({ onOpen, onMessage, onStatus = () => {} }) {
   let delay = 500;
   let retry = null;
   let clockOffset = 0; // serverTime - localTime
+  // Each message gives "server time − local time − network delay". The largest recent
+  // value has the smallest delay, so it is the best guess (a few ms on a school Wi-Fi).
+  let samples = [];
 
   function open() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -18,6 +21,7 @@ export function connect({ onOpen, onMessage, onStatus = () => {} }) {
     ws = me;
     ws.onopen = () => {
       delay = 500;
+      samples = []; // the server may have restarted
       onStatus(true);
       onOpen();
     };
@@ -28,7 +32,12 @@ export function connect({ onOpen, onMessage, onStatus = () => {} }) {
       } catch {
         return;
       }
-      if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
+      if (typeof msg.now === 'number') {
+        const local = Date.now();
+        samples.push({ v: msg.now - local, at: local });
+        samples = samples.filter((s) => local - s.at < 20000).slice(-40);
+        clockOffset = Math.max(...samples.map((s) => s.v));
+      }
       onMessage(msg);
     };
     ws.onclose = () => {

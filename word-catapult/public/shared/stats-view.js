@@ -40,6 +40,7 @@ export function defenseHTML(r) {
   const out = [];
   if (r.shields) out.push(`🛡️${r.shields}${r.blocked ? ` −${r.blocked}` : ''}`);
   if (r.repaired) out.push(`🔧+${r.repaired}`);
+  if (r.airTries) out.push(`✋${r.airBlocks}/${r.airTries}`);
   return out.join(' ') || '–';
 }
 
