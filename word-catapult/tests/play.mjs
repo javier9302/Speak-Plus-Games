@@ -120,8 +120,10 @@ try {
   assert.equal(T.state.settings.trajectory, 'gold', 'default throw difficulty = Normal preset');
   assert.equal(T.state.settings.osc, true);
   // The first part of the test throws exactly where it wants: Easy (no wind, no power bar).
-  T.send({ t: 'settings', preset: 'easy' });
-  await T.wait((m) => m.settings?.osc === false && m.settings.wind === 'off', 'easy preset');
+  // Defense (Shield / Repair, team streak) is tested on its own below.
+  assert.equal(T.state.settings.shield, true, 'defense is on by default');
+  T.send({ t: 'settings', preset: 'easy', shield: false, repair: false, streak: false });
+  await T.wait((m) => m.settings?.osc === false && m.settings.wind === 'off' && !m.settings.shield, 'easy preset');
   const aiko = await kid('Aiko');
   const ben = await kid('Ben');
   const chika = await kid('Chika');
@@ -210,6 +212,7 @@ try {
   assert.deepEqual(st.you.typed, ['f', null, null], 'typed letters survive a reload');
   assert.equal(st.you.cursor, 1);
   ben2.seq = st.you.seq;
+  ben2.id = ben.id;
   const benRes = await spell(ben2, 'ly');
   assert.deepEqual([benRes.ok, benRes.tier, benRes.fast], [true, 'gold', true]);
   ok('reconnection keeps name and typed letters; right first time and quick = Gold ⚡ Fast');
@@ -306,10 +309,10 @@ try {
   const statsCsv = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
   assert.match(statsCsv, /Aiko,1,1,0,1,0,0,2,80,/);
   assert.match(statsCsv, /l→x,1/);
-  assert.match(statsCsv, /throws\r\nround,name,rock,zone_hit,golden_target,points,damage,wind,too_slow\r\n1,Aiko,silver,tower,no,10,10,0,no\r\n1,Teacher,silver,miss,no,0,0,0,no\r\n1,Ben,gold,flag,no,15,23,0,no/);
+  assert.match(statsCsv, /throws\r\nround,name,rock,zone_hit,golden_target,points,damage,wind,too_slow,blocked\r\n1,Aiko,silver,tower,no,10,10,0,no,\r\n1,Teacher,silver,miss,no,0,0,0,no,\r\n1,Ben,gold,flag,no,15,23,0,no,/);
   const csv2 = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
-  assert.match(csv2, /Aiko,play,.*,Silver,no,yes,Normal \(silver\),tower,10/);
-  assert.match(csv2, /Ben,fly,.*,Gold,yes,yes,Big \(gold\),flag,23/);
+  assert.match(csv2, /Aiko,play,.*,Silver,no,yes,Attack,Normal \(silver\),tower,10/);
+  assert.match(csv2, /Ben,fly,.*,Gold,yes,yes,Attack,Big \(gold\),flag,23/);
   assert.match(csv2, /Chika,ice cream,.*,Timeout,no,no,,,/);
   ok('stats: words, accuracy, throws, damage, letter mix-ups, awards, stats CSV');
 
@@ -460,8 +463,8 @@ try {
   ok('golden target: zone points + bonus, × rock');
   await T.wait((m) => m.battle?.done, 'battle B done');
   const statsCsv3 = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
-  assert.match(statsCsv3, /\r\n1,Ben,gold,\w+,no,\d+,\d+,'?-?[23],yes\r\n/, 'throws list: wind, too slow');
-  assert.match(statsCsv3, /\r\n2,Aiko,gold,\w+,yes,\d+,\d+,0,no\r\n/, 'throws list: golden target');
+  assert.match(statsCsv3, /\r\n1,Ben,gold,\w+,no,\d+,\d+,'?-?[23],yes,\r\n/, 'throws list: wind, too slow');
+  assert.match(statsCsv3, /\r\n2,Aiko,gold,\w+,yes,\d+,\d+,0,no,\r\n/, 'throws list: golden target');
   // Presets
   T.send({ t: 'settings', preset: 'challenge' });
   s = await T.wait((m) => m.settings.trajectory === 'off', 'challenge');
@@ -469,6 +472,146 @@ try {
   T.send({ t: 'settings', preset: 'easy', castleHp: 'auto' });
   await T.wait((m) => m.settings.trajectory === 'always', 'easy');
   ok('presets set several settings at once');
+
+  // ── Defense: Shield, Repair, team streak ──
+  /** One word round: each [client, letters...] sends its tries; skip ends it if someone is left. */
+  async function playRound(words, skip = false) {
+    for (const [c] of words) T.send({ t: 'assign', id: c.id, word: c.word });
+    await T.wait((m) => m.phase === 'setup' && words.every(([c]) => m.players.find((p) => p.id === c.id)?.word === c.word), 'words set');
+    T.send({ t: 'start' });
+    for (const [c, ...tries] of words) {
+      await c.wait((m) => m.phase === 'round' && m.you?.status === 'playing', 'round on');
+      for (const t of tries) await spell(c, t);
+    }
+    if (skip) T.send({ t: 'skip' });
+    return T.wait((m) => m.phase === 'results', 'results');
+  }
+  const chooseTurn = (c) => c.wait((m) => m.battle?.turn?.by === c.id && m.battle.turn.stage === 'choose' && !m.battle.busy, 'choose ' + c.id);
+  T.send({ t: 'reset' });
+  T.send({ t: 'settings', castleHp: 200, shield: true, repair: true, streak: true, shieldBlock: 33, shieldMax: 9, repairPoints: 0, waitStart: 0, waitStep: 0, waitMax: 0 });
+  s = await T.wait((m) => m.settings.shield && m.settings.repairPoints === 1, 'defense on');
+  assert.deepEqual([s.settings.shieldBlock, s.settings.shieldMax, s.settings.repairPoints], [35, 3, 1], 'defense settings are checked');
+  T.send({ t: 'settings', shieldBlock: 50, shieldMax: 2, repairPoints: 8 });
+  await T.wait((m) => m.settings.shieldBlock === 50 && m.settings.shieldMax === 2 && m.settings.repairPoints === 8);
+  aiko.word = 'a';
+  ben2.word = 'b';
+  chika.word = 'c';
+  // Round 1: Aiko Gold, Ben Silver, Chika runs out of time → no streak, the teacher gets 1 throw.
+  s = await playRound([[aiko, 'a'], [ben2, 'x', 'b'], [chika]], true);
+  assert.equal(s.results.streak, null, 'not everybody spelled the word: no streak');
+  T.send({ t: 'openBattle' });
+  s = await chooseTurn(aiko);
+  assert.deepEqual(s.battle.turn.actions, { attack: 'ok', shield: 'ok', repair: 'full' }, 'Gold: all actions; castle full: no repair');
+  assert.ok(s.battle.turn.chooseDeadline - s.battle.turn.at === 8 * 300, '8 s to choose');
+  aiko.send({ t: 'launch', angle: 45, power: 0.5 }); // must choose first: ignored
+  aiko.send({ t: 'action', kind: 'shield' });
+  const act = await T.next((m) => m.t === 'action', 'shield action');
+  assert.deepEqual([act.kind, act.byName], ['shield', 'Aiko']);
+  s = await T.wait((m) => m.battle?.turn?.side === 'teacher' && !m.battle.busy, 'teacher turn');
+  assert.equal(s.defense.shields, 1);
+  assert.equal(app.game.stats.kids.get(aiko.id).throws, 0, 'a shield uses the turn: no throw');
+  T.send({ t: 'launch', ...findAim('teacher', 'tower') });
+  const hit = await T.next((m) => m.t === 'shot', 'teacher shot');
+  const towerPts = app.game.settings.zonePoints.tower;
+  assert.deepEqual([hit.blocked, hit.blockedBy, hit.damage], [Math.round(towerPts / 2), 'shield', towerPts - Math.round(towerPts / 2)], 'shield 50 %');
+  s = await chooseTurn(ben2);
+  assert.equal(s.defense.shields, 0, 'the shield is used up');
+  assert.equal(s.castles.team, 200 - hit.damage);
+  assert.deepEqual(s.battle.turn.actions, { attack: 'ok', shield: 'locked', repair: 'ok' }, 'Silver: no shield');
+  ben2.send({ t: 'action', kind: 'shield' }); // locked: ignored
+  ben2.send({ t: 'action', kind: 'repair' });
+  s = await T.wait((m) => m.battle?.done, 'battle 1 done');
+  assert.equal(s.castles.team, 200, 'repair +8, but never above the maximum');
+  const rows1 = app.game.log.rows.filter((r) => r.round === 1);
+  const rowOf = (rows, name) => rows.findLast((r) => r.name === name);
+  assert.deepEqual([rowOf(rows1, 'Aiko').action, rowOf(rows1, 'Aiko').blocked], ['Shield', hit.blocked]);
+  assert.deepEqual([rowOf(rows1, 'Ben').action, rowOf(rows1, 'Ben').repaired], ['Repair', hit.damage]);
+  ok('choose an action: Shield (Gold) blocks part of the next teacher hit, Repair (Silver) up to full life, locked actions refused');
+
+  // Round 2: everybody spells it, not all Gold → the team votes.
+  T.send({ t: 'nextRound' });
+  s = await playRound([[aiko, 'a'], [ben2, 'b'], [chika, 'x', 'c']]);
+  assert.equal(s.results.streak, 'all');
+  aiko.send({ t: 'vote', prize: 'super' });
+  ben2.send({ t: 'vote', prize: 'wall' });
+  s = await T.wait((m) => m.votes?.super === 1 && m.votes.wall === 1, 'votes');
+  assert.equal(s.votes.voters, 3);
+  assert.equal(s.results.prize, null);
+  const tie = T.next((m) => m.t === 'error', 'tie error');
+  T.send({ t: 'openBattle' });
+  assert.match((await tie).message, /tie/);
+  chika.send({ t: 'vote', prize: 'super' });
+  s = await T.wait((m) => m.results?.prize === 'super', 'vote decided');
+  assert.equal(aiko.state.you.vote, 'super');
+  T.send({ t: 'openBattle' });
+  s = await aiko.wait((m) => m.battle?.turn?.super, 'super shot turn');
+  assert.deepEqual([s.battle.turn.by, s.battle.turn.rock, s.battle.turn.stage], [aiko.id, 'giant', 'aim'], 'Super shot: no choice, giant rock');
+  assert.equal(s.battle.teamLeft, 4);
+  aiko.send({ t: 'launch', ...findAim('team', 'wall', ROCKS.giant.r) });
+  const sup = await T.next((m) => m.t === 'shot', 'super shot');
+  assert.deepEqual([sup.rock, sup.super, sup.damage], ['giant', true, damageFor(app.game.settings.zonePoints.wall, 2)]);
+  // Aiko's own turn: she does not choose → Attack after 8 s.
+  s = await aiko.wait((m) => m.battle?.turn?.by === aiko.id && !m.battle.turn.super && m.battle.turn.stage === 'aim' && !m.battle.busy, 'auto attack', 5000);
+  aiko.send({ t: 'launch', ...findAim('team', false) });
+  await chooseTurn(ben2);
+  T.send({ t: 'skip' });
+  await chooseTurn(chika);
+  T.send({ t: 'skip' });
+  s = await T.wait((m) => m.battle?.done, 'battle 2 done');
+  const rows2 = app.game.log.rows.filter((r) => r.round === 2);
+  assert.equal(rowOf(rows2, 'Aiko').action, 'Attack (auto)');
+  assert.match(rowOf(rows2, 'Aiko').superShot, /^wall \d+$/);
+  ok('team streak: vote (tie waits for the teacher), Super shot first with the giant rock ×2; no choice in 8 s = Attack');
+
+  // Round 3: everybody Gold → both prizes: the next Super shot goes to the next kid, and a wall.
+  T.send({ t: 'nextRound' });
+  s = await playRound([[aiko, 'a'], [ben2, 'b'], [chika, 'c']]);
+  assert.deepEqual([s.results.streak, s.results.prize], ['gold', 'both']);
+  T.send({ t: 'openBattle' });
+  s = await ben2.wait((m) => m.battle?.turn?.super, 'super shot 2');
+  assert.equal(s.battle.turn.by, ben2.id, 'Super shot takes turns');
+  assert.equal(s.defense.wall, 2);
+  for (let i = 0; i < 4; i++) {
+    await T.wait((m) => m.battle && !m.battle.busy, 'not busy');
+    T.send({ t: 'skip' });
+  }
+  s = await T.wait((m) => m.battle?.done, 'battle 3 done');
+  // Round 4: Chika runs out of time; the wall from round 3 stops the teacher's hit.
+  T.send({ t: 'nextRound' });
+  s = await T.wait((m) => m.phase === 'setup', 'setup 4');
+  assert.equal(s.defense.wall, 2, 'the wall stays for the next battle');
+  s = await playRound([[aiko, 'a'], [ben2, 'b'], [chika]], true);
+  T.send({ t: 'openBattle' });
+  await chooseTurn(aiko);
+  aiko.send({ t: 'action', kind: 'shield' });
+  await T.wait((m) => m.battle?.turn?.side === 'teacher' && !m.battle.busy, 'teacher turn 4');
+  T.send({ t: 'launch', ...findAim('teacher', 'tower') });
+  const walled = await T.next((m) => m.t === 'shot', 'teacher shot 4');
+  assert.deepEqual([walled.blockedBy, walled.damage, walled.blocked], ['wall', 0, towerPts], 'the wall stops it all, before a shield');
+  s = await chooseTurn(ben2);
+  assert.deepEqual(s.defense, { shields: 1, wall: 1 });
+  T.send({ t: 'skip' });
+  await T.wait((m) => m.battle?.done, 'battle 4 done');
+  T.send({ t: 'nextRound' });
+  s = await T.wait((m) => m.phase === 'setup', 'setup 5');
+  assert.deepEqual(s.defense, { shields: 1, wall: 0 }, 'old wall gone after its 2nd battle; the new shield stays');
+  ok('all Gold = Super shot and a wall; the wall stops 2 teacher hits and lasts until the end of the next battle');
+
+  const csv4 = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
+  assert.ok(csv4.split('\r\n')[0].endsWith('solved,action,rock,zone_hit,damage,super_shot,damage_blocked,life_repaired'));
+  assert.match(csv4, /,Aiko,a,.*,Shield,,,,,5,\r\n/);
+  assert.match(csv4, /,Ben,b,.*,Repair,,,,,,5\r\n/);
+  const stats4 = app.game.stats.summary();
+  const aStats = stats4.rows.find((r) => r.name === 'Aiko');
+  assert.deepEqual([aStats.shields, aStats.blocked], [2, 5]);
+  assert.equal(stats4.rows.find((r) => r.name === 'Ben').repaired, 5);
+  assert.equal(stats4.team.blocked, 5 + towerPts, 'team: shields + wall');
+  const statsCsv4 = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
+  assert.match(statsCsv4, /shields,damage_blocked,life_repaired\r\n/);
+  assert.match(statsCsv4, /\r\nTeam wall,(,){15}\d+,\r\n/);
+  assert.match(statsCsv4, /,5 \(shield\)\r\n/);
+  ok('record and stats: action, damage blocked, life repaired, shields');
+  T.send({ t: 'reset' });
 
   // Test bots: they spell, send and throw on their own.
   T.send({ t: 'reset' });
@@ -481,9 +624,10 @@ try {
   s = await T.wait((m) => m.phase === 'round', 'bot round');
   assert.ok(s.players.find((p) => p.id === bot.id).word, 'a bot gets a word');
   s = await T.wait((m) => m.phase === 'results' && m.results.rows.some((r) => r.id === bot.id && r.won), 'bot spells its word', 8000);
+  if (s.results.streak === 'all') T.send({ t: 'prize', prize: 'wall' }); // the teacher can always decide
   T.send({ t: 'openBattle' });
-  s = await T.wait((m) => m.phase === 'battle' && (m.battle?.done || m.battle?.teamLeft === 0), 'bot throws');
-  assert.equal(app.game.stats.kids.get(bot.id).throws, 1);
+  s = await T.wait((m) => m.phase === 'battle' && m.battle?.done, 'bot plays its turns', 8000);
+  assert.ok(app.game.log.rows.at(-1).action, 'the bot chose an action');
   T.send({ t: 'remove', id: bot.id });
   await T.wait((m) => !m.players.some((p) => p.bot), 'bot removed');
   ok('test bots spell (with mistakes), send and throw');

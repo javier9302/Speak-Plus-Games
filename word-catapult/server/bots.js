@@ -62,14 +62,21 @@ export class Bots {
         }
       }
     }
-    // A bot throws after a short "thinking" pause.
+    // Team streak: bots vote at random.
+    if (g.phase === 'results') {
+      for (const p of bots) if (!g.votes.has(p.id) && this.rnd() < 0.5) g.playerAction(p, { t: 'vote', prize: this.rnd() < 0.5 ? 'super' : 'wall' });
+    }
+    // A bot chooses an action, then throws, after a short "thinking" pause.
     const turn = g.phase === 'battle' ? g.battle?.turn : null;
     const bot = turn?.side === 'team' && !g.battle.busy ? bots.find((p) => p.id === turn.by) : null;
     if (bot) {
       bot.thinking = (bot.thinking || 0) + 1;
       if (bot.thinking >= 3) {
         bot.thinking = 0;
-        g.fire('auto');
+        if (turn.stage === 'choose') {
+          const can = Object.entries(g.actionsFor(bot)).filter(([, v]) => v === 'ok').map(([k]) => k);
+          g.playerAction(bot, { t: 'action', kind: can[Math.floor(this.rnd() * can.length)] });
+        } else g.fire('auto');
       }
     }
   }

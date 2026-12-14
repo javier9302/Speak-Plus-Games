@@ -17,6 +17,8 @@ the teacher's computer runs the server, and the kids use tablets with a web brow
    the tablet of the kid who earned it: pull back, then let go. The game ends when a castle falls.
    The teacher chooses how hard throwing is (**Easy / Normal / Challenge**): guide line, wind,
    a moving power bar, time to throw and a golden target (see Throw difficulty).
+   On their turn each kid first chooses: ⚔️ **Attack** (throw), 🛡️ **Shield** (Gold only) or 🔧 **Repair**
+   (Gold or Silver). If **everybody** spells their word, the team wins a prize (see Defense).
 
 No database, no accounts, nothing to install on the tablets.
 
@@ -107,8 +109,8 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | ↺ New game | Full castles, round 1, new stats. Kids and the record stay. (Click twice.) |
 | ✕ on a row | Removes a kid (click twice). |
 | Live column | Green boxes = right letters, grey = typed but not sent yet. Below: the wrong letters of each Send, e.g. `Send 1: pos 2 L→X` (the box needed L, the kid typed X). |
-| Record → Download CSV | One row per kid per round: word, number of Sends, wrong letters by Send and position (`(1) pos 2: L→X`, expected→typed), keys pressed, time, medal (Gold/Silver/Bronze/Timeout), Fast yes/no, and the kid's throw: rock, zone hit, damage. Opens in Excel/Numbers. |
-| Stats → Stats CSV | One row per kid for this game: words solved, medals, Fast, average Sends, % right letters, average and fastest time, throws, hits, damage, plus the letter mix-ups and a list of every throw (round, who, rock, zone, points, damage). |
+| Record → Download CSV | One row per kid per round: word, number of Sends, wrong letters by Send and position (`(1) pos 2: L→X`, expected→typed), keys pressed, time, medal (Gold/Silver/Bronze/Timeout), Fast yes/no, the action chosen (Attack / Shield / Repair, "(auto)" when the 8 s ran out), the kid's throw: rock, zone hit, damage, the Super shot, the damage stopped by the kid's shield and the life repaired. Opens in Excel/Numbers. |
+| Stats → Stats CSV | One row per kid for this game: words solved, medals, Fast, average Sends, % right letters, average and fastest time, throws, hits, damage, shields made, damage blocked, life repaired (and a "Team wall" row), plus the letter mix-ups and a list of every throw (round, who, rock, zone, points, damage, blocked). |
 
 ### Settings
 
@@ -127,13 +129,16 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Throw difficulty | Moving power bar | on, Slow | The power goes up and down by itself: the kid chooses the direction by pulling back and the power by the moment of letting go. Gold = slower bar, Bronze = faster. The server works out the power from the let-go time. Speed: Slow / Normal / Fast. |
 | Throw difficulty | Time to throw | 10 s | A countdown (⏱) above the catapult. At 0 the rock goes by itself, weak (**Too slow!**). Off or 5–15 s. Only for the kids' throws. |
 | Throw difficulty | Golden target | Off | 🎯 on the teacher's castle: **Static** (a new place each battle) or **Moving** (slides along the castle). A hit adds the bonus (default **+15**) to the zone points, then × the rock. |
+| Defense | 🛡️ Shield | on, blocks all the damage, up to 2 | Gold kids can make a shield instead of throwing. It stops the next teacher rock that **hits the castle** (all the damage, or 75 / 50 / 25 %). Up to 1–3 shields at the same time. An unused shield lasts until the end of the next battle. |
+| Defense | 🔧 Repair | on, +8 | Gold or Silver kids can repair instead of throwing: + this life (1–30) to the team castle, never above the maximum. |
+| Defense | 🔥 Team streak prize | on | Everybody spells their word → the team votes on the tablets: 💥 **Super shot** or 🧱 **Wall**. A tie: you choose in the panel (you can also decide before they vote). Everybody Gold → both. |
 | Rocks & zones | Zone points | Flag 15, Window 12, Tower 10, Door 8, Wall 6, Base 4, So close 1 | Points for each part of the castle (0–50). **Reset to default** puts back all the rock and zone values. |
 | Rocks & zones | Big / Normal / Small × | 1.5 / 1 / 0.6 | Damage multiplier of each rock (0–3). |
 | Rocks & zones | Teacher throws | Normal rock | The rock of the teacher's throws. |
 | Castle | Life | Auto | **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100), or choose **Fixed** and type a number. Used at once before the first throw, otherwise from the next **New game**. |
 
 Spelling and Rewards settings count from the next Send / the next word; Rocks & zones, wind, power bar, time to throw
-and golden target from the next battle; the guide line at once.
+and golden target from the next battle; the guide line at once; Defense from the next turn.
 
 ### Stats and awards
 
@@ -177,6 +182,24 @@ and golden target from the next battle; the guide line at once.
 - 🎯 Golden target: points of the zone under it + 15, × the rock (e.g. on the tower with a big rock: (10 + 15) × 1.5 = 38).
   A hit shows **Bullseye!** and gold confetti.
 
+### Defense
+
+- On their turn a kid's tablet shows three big buttons. Actions the kid's medal does not allow are grey with a 🔒
+  and the medal needed. After **8 s** without a choice: Attack.
+
+  | Action | 🥇 Gold | 🥈 Silver | 🥉 Bronze | What it does |
+  |---|---|---|---|---|
+  | ⚔️ Attack | ✓ | ✓ | ✓ | Throws the kid's rock. |
+  | 🛡️ Shield | ✓ | – | – | Stops the next teacher rock that hits the castle (setting: all or a part). Uses the kid's throw. |
+  | 🔧 Repair | ✓ | ✓ | – | +8 life for the team castle (not above the maximum; grey when the castle is full). Uses the kid's throw. |
+
+- Shields are domes of light over the kids' castle (on every screen), at most 2. A shield is used only when a
+  teacher rock hits the castle ("So close" does not use it), and lasts until the end of the next battle.
+- **Team streak**: when every kid who played (and is still connected) spells the word, the team votes on the
+  results screen. 💥 **Super shot** = one extra throw with a **giant rock ×2**, first in the battle; the kids take
+  turns to throw it. 🧱 **Wall** = a bar of light in front of the castle that stops the next **2** teacher rocks
+  completely (before any shield); it lasts until the end of the next battle. Everybody Gold = both prizes.
+
 ---
 
 ## For developers
@@ -188,6 +211,7 @@ word-catapult/
 │   ├── game.js       game state, phases, rules, what each browser may see
 │   ├── round.js      pausable timer and letter-by-letter check
 │   ├── battle.js     turns and throws (uses public/shared/physics.js)
+│   ├── bots.js       test bots (type, send, choose an action, vote, throw)
 │   ├── players.js    kids, reconnection tokens, word cleaning
 │   ├── log.js        record and CSV
 │   ├── stats.js      stats of the current game, awards, letter mix-ups, stats CSV

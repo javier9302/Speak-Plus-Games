@@ -24,6 +24,10 @@ export class Log {
       rock: '',    // gold · silver · bronze, filled in when the kid throws
       zone: '',    // zone hit, or 'miss'
       damage: '',
+      action: '',    // Attack / Shield / Repair (+ "(auto)" when the time ran out)
+      superShot: '', // the streak Super shot: zone and damage
+      blocked: '',   // teacher damage stopped by this kid's shield (maybe in the next battle)
+      repaired: '',  // castle life repaired
     };
     this.rows.push(row);
     return row;
@@ -34,11 +38,11 @@ export class Log {
   }
 
   toCSV() {
-    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'rock', 'zone_hit', 'damage'];
+    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'action', 'rock', 'zone_hit', 'damage', 'super_shot', 'damage_blocked', 'life_repaired'];
     const lines = [head.join(',')];
     for (const r of this.rows) {
       lines.push(
-        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', ROCK_NAMES[r.rock] || '', r.zone, r.damage]
+        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', r.action, ROCK_NAMES[r.rock] || '', r.zone, r.damage, r.superShot, r.blocked, r.repaired]
           .map(csvCell)
           .join(','),
       );
@@ -49,7 +53,7 @@ export class Log {
 }
 
 export const TIER_NAMES = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
-export const ROCK_NAMES = { gold: 'Big (gold)', silver: 'Normal (silver)', bronze: 'Small (bronze)' };
+export const ROCK_NAMES = { gold: 'Big (gold)', silver: 'Normal (silver)', bronze: 'Small (bronze)', giant: 'Giant (super shot)' };
 
 /**
  * Wrong letters grouped by send, positions counted from 1:

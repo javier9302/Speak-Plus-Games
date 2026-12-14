@@ -13,7 +13,10 @@
 //   launch  { angle, power, at? }          throw, when it is this kid's turn; with the
 //                                          power bar on, power is ignored: the server
 //                                          works it out from at (let-go time, server clock,
-//                                          up to 0.7 s ago)
+//                                          up to 0.7 s ago); only after choosing Attack
+//   action  { kind }                       on this kid's turn: 'attack' | 'shield' | 'repair'
+//                                          (8 s, then Attack; see battle.turn.actions)
+//   vote    { prize }                      team streak: 'super' | 'wall' (results screen)
 //
 // ── Teacher panel → server ──────────────────────────────────────────
 //   hello        { role: 'teacher' }
@@ -21,7 +24,8 @@
 //   start                                  start the word round
 //   pause / resume                         freeze / continue the timer
 //   skip                                   round: end it now · battle: skip this throw
-//   openBattle                             results → battle
+//   openBattle                             results → battle (a streak vote tie must be decided first)
+//   prize        { prize }                 decide the streak prize: 'super' | 'wall'
 //   nextRound                              battle finished → write new words
 //   launch       { angle, power, at? }     teacher throw (same power bar rule)
 //   auto                                   computer throws for whoever's turn it is
@@ -35,7 +39,9 @@
 //                  trajectory? ('always'|'gold'|'first'|'short'|'off'), trajectoryRounds? (1–20),
 //                  wind? ('off'|'light'|'strong'|'random'), osc? (power bar on/off),
 //                  oscSpeed? ('slow'|'normal'|'fast'), throwTimer? (0 = off, or 5–15 s),
-//                  target? ('off'|'static'|'moving'), targetPoints? (0–50) }
+//                  target? ('off'|'static'|'moving'), targetPoints? (0–50),
+//                  shield?, shieldBlock? (10–100 %), shieldMax? (1–3),
+//                  repair?, repairPoints? (1–30), streak? (team streak prize on/off) }
 //                  trajectory changes at once; wind, power bar, timer and target from the next battle
 //   remove       { id }                    take a kid out of the list
 //   clearLog
@@ -50,7 +56,8 @@
 //                                          (wrong boxes flash red and are emptied;
 //                                           the keyboard waits waitMs)
 //   shot      { side, by, aim, rock, points, hit, target, base, wind, mult, damage,
-//               timeout, durationMs }   battle animation
+//               timeout, super, blocked?, blockedBy? ('shield'|'wall'), durationMs }   battle animation
+//   action    { kind, by, byName, amount, id }   a kid chose Shield or Repair (animation)
 //
 // Phases: 'setup' (lobby / writing words) → 'round' → 'results' → 'battle' → 'setup' …
 //         'over' when a castle falls.

@@ -72,13 +72,32 @@
         </div>
         <ul id="res-list" class="names"></ul>
       </div>
+      <!-- Team streak: everybody spelled the word → vote for a prize -->
+      <div id="vote" class="vote hidden">
+        <div id="vote-title" class="vote-title"></div>
+        <div id="vote-btns" class="vote-btns">
+          <button class="vote-btn" data-prize="super">💥 Super shot<small>giant rock ×2</small><b class="n"></b></button>
+          <button class="vote-btn" data-prize="wall">🧱 Wall<small>stops 2 teacher rocks</small><b class="n"></b></button>
+        </div>
+      </div>
       <button id="go-battle" class="big" disabled>Wait for your teacher…</button>
     </section>
 
     <!-- 6. Battle -->
     <section id="s-battle" class="screen battle-screen hidden">
       <div id="banner" class="banner"></div>
-      <canvas id="canvas" class="battle"></canvas>
+      <div class="canvas-wrap">
+        <canvas id="canvas" class="battle"></canvas>
+        <!-- Your turn: choose what to do -->
+        <div id="choose" class="choose hidden">
+          <div class="choose-title">What do you do? <b id="choose-num"></b></div>
+          <div class="choose-btns">
+            <button class="act attack" data-kind="attack"><span class="ico">⚔️</span>Attack<small>Throw your rock</small></button>
+            <button class="act shield" data-kind="shield"><span class="ico">🛡️</span>Shield<small>Stop the next teacher rock</small></button>
+            <button class="act repair" data-kind="repair"><span class="ico">🔧</span>Repair<small></small></button>
+          </div>
+        </div>
+      </div>
       <!-- End of the game: this kid's numbers and the class awards -->
       <div id="over-card" class="over-card hidden">
         <div class="over-box">

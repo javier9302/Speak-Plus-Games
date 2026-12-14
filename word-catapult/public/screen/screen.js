@@ -6,7 +6,8 @@ import { BattleView } from '/shared/battle-view.js';
 import { unlock, play } from '/shared/sounds.js';
 import { medalHTML, awardsHTML, statsRowsHTML } from '/shared/stats-view.js';
 
-const ROCK_TEXT = { gold: '🥇 Big rock', silver: '🥈 Normal rock', bronze: '🥉 Small rock' };
+const ROCK_TEXT = { gold: '🥇 Big rock', silver: '🥈 Normal rock', bronze: '🥉 Small rock', giant: '💥 SUPER SHOT · Giant rock' };
+const PRIZE_TEXT = { super: '💥 Super shot', wall: '🧱 Wall', both: '💥 Super shot + 🧱 Wall' };
 const $ = (id) => document.getElementById(id);
 let state = null;
 let lastPhase = null;
@@ -25,6 +26,8 @@ const net = connect({
       render();
     } else if (msg.t === 'shot') {
       view.playShot(msg);
+    } else if (msg.t === 'action') {
+      view.playAction(msg);
     }
   },
   onStatus: (online) => {
@@ -55,6 +58,7 @@ function render() {
   view.setCastles(s.castles);
   view.setTurn(s.phase === 'battle' && !s.battle?.busy ? s.battle?.turn : null);
   view.setField(s.phase === 'battle' || s.phase === 'over' ? s.battle : null);
+  view.setDefense(s.defense);
 
   if (s.phase === 'setup') return renderLobby();
   if (s.phase === 'round') return renderRound();
@@ -120,6 +124,14 @@ function renderResults() {
   const r = state.results;
   $('res-team').textContent = r.teamShots;
   $('res-teacher').textContent = r.teacherShots;
+  const st = $('res-streak');
+  st.classList.toggle('hidden', !r.streak);
+  if (r.streak === 'gold') st.textContent = `🌟 Everybody Gold! Prize: ${PRIZE_TEXT.both}!`;
+  else if (r.streak && r.prize) st.textContent = `🔥 Everybody did it! Prize: ${PRIZE_TEXT[r.prize]}!`;
+  else if (r.streak) {
+    const v = state.votes || { super: 0, wall: 0, voters: 0 };
+    st.textContent = `🔥 Everybody did it! Vote on your tablet: 💥 Super shot ${v.super} · 🧱 Wall ${v.wall}`;
+  }
   $('res-kids').innerHTML = state.kids
     .filter((k) => k.status === 'won' || k.status === 'lost')
     .map((k) => kidCard(k, true))
@@ -151,8 +163,13 @@ function renderBattle() {
   }
   lastWinner = null;
   if (!b || b.done) banner.textContent = 'Battle done! New words are coming…';
+  else if (b.busy && b.turn.stage === 'shield') banner.textContent = `🛡️ ${b.turn.byName} made a shield!`;
+  else if (b.busy && b.turn.stage === 'repair') banner.textContent = `🔧 ${b.turn.byName} repaired the castle!`;
   else if (b.busy) banner.textContent = `💥 ${b.turn.byName}!`;
-  else if (b.turn.side === 'team') {
+  else if (b.turn.side === 'team' && b.turn.stage === 'choose') {
+    banner.textContent = `🤔 ${b.turn.byName} is choosing: ⚔️ Attack · 🛡️ Shield · 🔧 Repair`;
+    banner.classList.add('team');
+  } else if (b.turn.side === 'team') {
     banner.textContent = `🎯 ${b.turn.byName}'s turn · ${ROCK_TEXT[b.turn.rock] || ''} · Team ${b.teamLeft} · Teacher ${b.teacherLeft}`;
     banner.classList.add('team');
   } else {

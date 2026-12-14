@@ -87,6 +87,8 @@ function onMessage(msg) {
     $('pin-box').classList.add('hidden');
     state = msg;
     render();
+  } else if (msg.t === 'action') {
+    view.playAction(msg);
   } else if (msg.t === 'shot') {
     view.playShot(msg);
   } else if (msg.t === 'error') {
@@ -153,6 +155,14 @@ $('set-osc-speed').onchange = (e) => send('settings', { oscSpeed: e.target.value
 numSetting('set-throw-timer', 'throwTimer');
 $('set-target').onchange = (e) => send('settings', { target: e.target.value });
 numSetting('set-target-points', 'targetPoints');
+
+// Defense
+$('set-shield').onchange = (e) => send('settings', { shield: e.target.checked });
+numSetting('set-shield-block', 'shieldBlock');
+numSetting('set-shield-max', 'shieldMax');
+$('set-repair').onchange = (e) => send('settings', { repair: e.target.checked });
+numSetting('set-repair-points', 'repairPoints');
+$('set-streak').onchange = (e) => send('settings', { streak: e.target.checked });
 
 // The settings card can be folded away; remembered on this computer.
 const SETTINGS_KEY = 'word-catapult-settings-open';
@@ -371,6 +381,15 @@ function render() {
   $('set-throw-timer').value = String(st.throwTimer);
   $('set-target').value = st.target;
   setNum('set-target-points', st.targetPoints);
+  $('set-shield').checked = st.shield;
+  $('set-shield-block').value = String(st.shieldBlock);
+  $('set-shield-block').disabled = !st.shield;
+  setNum('set-shield-max', st.shieldMax);
+  $('set-shield-max').disabled = !st.shield;
+  $('set-repair').checked = st.repair;
+  setNum('set-repair-points', st.repairPoints);
+  $('set-repair-points').disabled = !st.repair;
+  $('set-streak').checked = st.streak;
   // The preset button lights up while the settings match it.
   for (const b of document.querySelectorAll('.preset')) {
     const pr = PRESETS[b.dataset.preset];
@@ -391,7 +410,7 @@ function render() {
 function renderStats() {
   const st = state.stats;
   $('t-awards').innerHTML = awardsHTML(st);
-  $('t-stats').innerHTML = st.rows.length ? statsRowsHTML(st) : '<tr><td colspan="8" class="empty">No words yet in this game.</td></tr>';
+  $('t-stats').innerHTML = st.rows.length ? statsRowsHTML(st) : '<tr><td colspan="9" class="empty">No words yet in this game.</td></tr>';
   $('t-mixups').innerHTML = st.confusions.length
     ? st.confusions.map((c) => `<li>${esc(c.pair)} <small>×${c.count}</small></li>`).join('')
     : '<li class="empty" style="background:none">None yet 🎉</li>';
@@ -406,9 +425,11 @@ function hint(s) {
     case 'round':
       return s.round?.paused ? 'Paused. Kids cannot type.' : 'Kids are spelling. Letters appear live.';
     case 'results':
+      if (s.results?.streak === 'all' && !s.results.prize) return 'Everybody spelled it! The kids vote for the prize on their tablets (on a tie, you decide). Then press Open battle.';
       return 'Round finished. Press Open battle when you are ready.';
     case 'battle':
       if (b(s)?.done) return 'No throws left. Press Next round to write new words.';
+      if (s.battle?.turn?.stage === 'choose') return 'A kid is choosing Attack, Shield or Repair on their tablet (8 s, then Attack).';
       return s.battle?.turn?.side === 'teacher'
         ? 'Your turn: drag back on the battle picture and let go, or press Auto throw.'
         : 'A kid is throwing from their tablet. If they are away, use Auto throw or Skip throw.';
@@ -442,6 +463,7 @@ function renderBattle() {
   view.setCastles(state.castles);
   view.setTurn(state.phase === 'battle' && !state.battle?.busy ? state.battle?.turn : null);
   view.setField(state.phase === 'battle' || state.phase === 'over' ? state.battle : null);
+  view.setDefense(state.defense);
   const bt = state.battle;
   const turn = $('turn');
   turn.className = 'turn';
@@ -456,9 +478,13 @@ function renderBattle() {
   } else if (bt.done) {
     turn.textContent = 'No throws left';
   } else {
-    const rock = { gold: '🥇 big rock', silver: '🥈 normal rock', bronze: '🥉 small rock' }[bt.turn.rock] || '';
-    const who = (bt.turn.side === 'teacher' ? 'Your turn (teacher)' : `${bt.turn.byName}'s turn`) + ` · ${rock}`;
-    turn.textContent = `${bt.busy ? '💥 Flying…' : who} · Team ${bt.teamLeft} left · Teacher ${bt.teacherLeft} left`;
+    const rock = { gold: '🥇 big rock', silver: '🥈 normal rock', bronze: '🥉 small rock', giant: '💥 SUPER SHOT, giant rock' }[bt.turn.rock] || '';
+    let who = (bt.turn.side === 'teacher' ? 'Your turn (teacher)' : `${bt.turn.byName}'s turn`) + ` · ${rock}`;
+    if (bt.turn.stage === 'choose') who = `${bt.turn.byName} is choosing (Attack / Shield / Repair)…`;
+    const doing = { shield: `🛡️ ${bt.turn.byName} made a shield`, repair: `🔧 ${bt.turn.byName} repaired the castle` }[bt.turn.stage] || '💥 Flying…';
+    const d = state.defense;
+    const def = (d?.shields ? ` · 🛡️ ${d.shields}` : '') + (d?.wall ? ` · 🧱 ${d.wall}` : '');
+    turn.textContent = `${bt.busy ? doing : who} · Team ${bt.teamLeft} left · Teacher ${bt.teacherLeft} left${def}`;
     if (mine) turn.classList.add('mine');
   }
 }
@@ -475,7 +501,34 @@ function renderResults() {
       <span style="background:var(--blue)">Team: ${r.teamShots} throw${r.teamShots === 1 ? '' : 's'}</span>
       <span style="background:var(--red)">Teacher: ${r.teacherShots} throw${r.teacherShots === 1 ? '' : 's'}</span>
     </div>
-    <div>${r.rows.map((x) => `${x.won ? medalHTML(x) : '✗ Time’s up'} ${esc(x.name)} <small>(${esc(x.word)}${x.won ? `, ${x.sends} send${x.sends === 1 ? '' : 's'}` : ''})</small>`).join(' · ')}</div>`;
+    <div>${r.rows.map((x) => `${x.won ? medalHTML(x) : '✗ Time’s up'} ${esc(x.name)} <small>(${esc(x.word)}${x.won ? `, ${x.sends} send${x.sends === 1 ? '' : 's'}` : ''})</small>`).join(' · ')}</div>
+    ${streakHTML(r)}`;
+}
+
+const PRIZE_TEXT = { super: '💥 Super shot', wall: '🧱 Wall', both: '💥 Super shot + 🧱 Wall' };
+
+/** Team streak: the prize, or the votes so far with buttons to decide (needed on a tie). */
+function streakHTML(r) {
+  if (!r.streak) return '';
+  if (r.prize) return `<div class="streak">🔥 Everybody spelled it${r.streak === 'gold' ? ' with Gold' : ''}! Prize: <b>${PRIZE_TEXT[r.prize]}</b></div>`;
+  const v = state.votes || { super: 0, wall: 0, voters: 0 };
+  const open = state.phase === 'results';
+  return `<div class="streak">🔥 Everybody spelled it! The kids vote: 💥 Super shot <b>${v.super}</b> · 🧱 Wall <b>${v.wall}</b>
+    <small>(${v.super + v.wall} of ${v.voters})</small>
+    ${open ? `<span class="decide">You decide: <button class="secondary small" data-prize="super">💥 Super shot</button> <button class="secondary small" data-prize="wall">🧱 Wall</button></span>` : ''}</div>`;
+}
+
+$('results').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-prize]');
+  if (b) send('prize', { prize: b.dataset.prize });
+});
+
+/** "🛡️ Shield −10", "🔧 Repair +8", "⚔️ Attack (auto)". */
+function actionText(r) {
+  if (!r.action) return '–';
+  const icon = { Attack: '⚔️', Shield: '🛡️', Repair: '🔧' }[r.action.split(' ')[0]] || '';
+  const extra = r.blocked ? ` −${r.blocked}` : r.repaired ? ` +${r.repaired}` : '';
+  return `${icon} ${esc(r.action)}${extra}`;
 }
 
 function renderLog() {
@@ -492,7 +545,8 @@ function renderLog() {
         <td>${r.keys}</td>
         <td>${r.seconds === '' ? '' : r.seconds + ' s'}</td>
         <td class="${r.solved ? 'yes' : 'no'}">${r.solved ? `${MEDALS[r.tier.toLowerCase()]} ${r.tier}${r.fast ? ' ⚡' : ''}` : 'Timeout'}</td>
-        <td>${r.zone ? `${MEDALS[r.rock] || ''} ${r.zone === 'miss' ? 'Miss' : esc(ZONE_LABELS[r.zone] || r.zone)} · ${r.damage}` : '–'}</td>
+        <td>${actionText(r)}</td>
+        <td>${r.zone ? `${MEDALS[r.rock] || ''} ${r.zone === 'miss' ? 'Miss' : esc(ZONE_LABELS[r.zone] || r.zone)} · ${r.damage}` : '–'}${r.superShot ? ` <small>💥 super: ${esc(r.superShot)}</small>` : ''}</td>
       </tr>`,
     )
     .join('');

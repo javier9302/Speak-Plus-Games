@@ -5,7 +5,8 @@ import { simulate, autoAim, clampAim, damageFor, ROCKS, targetPos } from '../pub
 
 export class Battle {
   /**
-   * @param {string[]} teamQueue ids of the kids who won a throw, in the order they finished
+   * @param {(string|{by:string, rock?:string, super?:boolean})[]} teamQueue the kids who won a
+   *   throw, in the order they finished (an id, or an entry with a special rock: the Super shot)
    * @param {number} teacherShots throws the teacher won (one per kid who failed)
    * @param {object} [rules] fixed for this battle:
    *   zonePoints, rockMult: {gold, silver, bronze},
@@ -17,7 +18,7 @@ export class Battle {
     this.wind = rules.wind || 0;
     this.target = rules.target || null;
     this.targetPoints = rules.targetPoints ?? 15;
-    this.teamQueue = [...teamQueue];
+    this.teamQueue = teamQueue.map((e) => (typeof e === 'string' ? { by: e } : { ...e }));
     this.teacherShots = teacherShots;
     this.turn = null;     // { side: 'team'|'teacher', by: playerId|null }
     this.last = null;     // side of the last throw
@@ -40,16 +41,15 @@ export class Battle {
       this.done = true;
       return;
     }
-    this.turn = { side, by: side === 'team' ? this.teamQueue[0] : null };
+    this.turn = side === 'team' ? { side, ...this.teamQueue[0] } : { side, by: null };
   }
 
   /** Use up the current turn (after a throw or a skip). */
   consume() {
     if (!this.turn) return;
     if (this.turn.side === 'team') {
-      // Remove this kid's throw (the kid may already be gone if the teacher removed them).
-      const i = this.teamQueue.indexOf(this.turn.by);
-      if (i >= 0) this.teamQueue.splice(i, 1);
+      // Remove this throw (the kid may already be gone if the teacher removed them).
+      if (this.teamQueue[0]?.by === this.turn.by) this.teamQueue.shift();
     }
     else this.teacherShots--;
     this.last = this.turn.side;
@@ -91,6 +91,11 @@ export class Battle {
       damage,
       durationMs: Math.round(sim.duration * 1000),
     };
+  }
+
+  /** Take out every throw of a kid (the teacher removed them). */
+  removeKid(id) {
+    this.teamQueue = this.teamQueue.filter((e) => e.by !== id);
   }
 
   info() {

@@ -71,6 +71,9 @@ function onMessage(msg) {
     case 'shot':
       view.playShot(msg);
       break;
+    case 'action':
+      view.playAction(msg);
+      break;
     case 'state':
       state = msg;
       render();
@@ -267,6 +270,8 @@ function render() {
   }
   if (s.phase === 'results') return you.slots ? renderResult() : renderTeamOnly();
   if (s.phase === 'battle' || s.phase === 'over') {
+    // On this kid's turn the battle opens by itself (there is a choice to make).
+    if (s.phase === 'battle' && s.battle?.turn?.by === you.id) inBattle = true;
     if (inBattle || s.phase === 'over' || !you.slots) return renderBattle();
     return renderResult();
   }
@@ -369,11 +374,76 @@ function renderTeam() {
       .map((row) => `<li class="${row.won ? 'won' : 'lost'}">${row.won ? MEDALS[row.tier] || '✓' : '✗'} ${esc(row.name)}${row.fast ? ' ⚡' : ''}</li>`)
       .join('');
   }
+  renderVote();
   const open = state.phase === 'battle' || state.phase === 'over';
   const btn = $('go-battle');
   btn.disabled = !open;
   const mine = state.battle?.turn?.by === state.you.id;
   btn.textContent = open ? (mine ? 'Your turn! Go to battle! 🎯' : 'Go to battle! ⚔️') : 'Wait for your teacher…';
+}
+
+const PRIZE_TEXT = { super: '💥 Super shot', wall: '🧱 Wall', both: '💥 Super shot + 🧱 Wall' };
+
+/** Team streak: everybody spelled the word. The kids vote for the prize (all Gold = both). */
+function renderVote() {
+  const r = state.results;
+  const box = $('vote');
+  const on = state.phase === 'results' && r?.streak;
+  box.classList.toggle('hidden', !on);
+  if (!on) return;
+  const v = state.votes;
+  if (r.streak === 'gold') $('vote-title').textContent = `🌟 Everybody Gold! Prize: ${PRIZE_TEXT.both}!`;
+  else if (r.prize) $('vote-title').textContent = `🔥 Everybody did it! Prize: ${PRIZE_TEXT[r.prize]}!`;
+  else $('vote-title').textContent = state.you.vote ? '🔥 Everybody did it! Wait for the others…' : '🔥 Everybody did it! Choose a prize:';
+  $('vote-btns').classList.toggle('hidden', r.streak === 'gold');
+  for (const b of document.querySelectorAll('.vote-btn')) {
+    const k = b.dataset.prize;
+    b.disabled = Boolean(r.prize) || state.you.status !== 'won';
+    b.classList.toggle('picked', state.you.vote === k);
+    b.classList.toggle('win', r.prize === k);
+    b.querySelector('.n').textContent = v ? `${v[k]} vote${v[k] === 1 ? '' : 's'}` : '';
+  }
+}
+
+for (const b of document.querySelectorAll('.vote-btn')) {
+  b.addEventListener('click', () => {
+    play('vote');
+    net.send({ t: 'vote', prize: b.dataset.prize });
+  });
+}
+
+/** Attack / Shield / Repair on this kid's turn. Locked = needs a better medal; full = nothing to do. */
+const NEEDS = { shield: '🔒 Needs 🥇', repair: '🔒 Needs 🥇 or 🥈' };
+let chooseTick = null;
+function renderChoose(turn) {
+  const box = $('choose');
+  const on = Boolean(turn?.actions);
+  box.classList.toggle('hidden', !on);
+  clearInterval(chooseTick);
+  if (!on) return;
+  for (const b of box.querySelectorAll('.act')) {
+    const k = b.dataset.kind;
+    const st = turn.actions[k];
+    b.classList.toggle('hidden', !st); // turned off by the teacher
+    b.disabled = st !== 'ok';
+    const small = b.querySelector('small');
+    if (k === 'repair') small.textContent = st === 'locked' ? NEEDS.repair : st === 'full' ? 'Castle is full' : 'Fix your castle';
+    if (k === 'shield') small.textContent = st === 'locked' ? NEEDS.shield : st === 'full' ? 'Shields are full' : 'Stop the next teacher rock';
+  }
+  const update = () => {
+    const left = Math.max(0, Math.ceil((turn.chooseDeadline - net.serverNow()) / 1000));
+    $('choose-num').textContent = left;
+  };
+  update();
+  chooseTick = setInterval(update, 250);
+}
+
+for (const b of document.querySelectorAll('.act')) {
+  b.addEventListener('click', () => {
+    if (b.disabled) return;
+    $('choose').classList.add('hidden');
+    net.send({ t: 'action', kind: b.dataset.kind });
+  });
 }
 
 $('go-battle').addEventListener('click', () => {
@@ -386,10 +456,13 @@ function renderBattle() {
   view.setCastles(state.castles);
   view.setTurn(state.phase === 'battle' && !state.battle?.busy ? state.battle?.turn : null);
   view.setField(state.phase === 'battle' || state.phase === 'over' ? state.battle : null);
+  view.setDefense(state.defense);
   const b = state.battle;
   const banner = $('banner');
   const mine = b?.turn?.side === 'team' && b.turn.by === state.you.id && !b.busy && state.phase === 'battle';
-  view.setAim(mine ? 'team' : null, (aim) => net.send({ t: 'launch', ...aim }));
+  const choosing = mine && b.turn.stage === 'choose';
+  renderChoose(choosing ? b.turn : null);
+  view.setAim(mine && b.turn.stage === 'aim' ? 'team' : null, (aim) => net.send({ t: 'launch', ...aim }));
   if (mine && !lastTurnMine) {
     play('turn');
     navigator.vibrate?.([120, 80, 120]); // Android tablets buzz; iPad ignores it
@@ -423,14 +496,23 @@ function renderBattle() {
   $('over-card').classList.add('hidden');
   if (!b || b.done) {
     banner.textContent = 'Battle done! Wait for new words 👂';
+  } else if (b.busy && b.turn.stage === 'shield') {
+    banner.textContent = `🛡️ ${b.turn.byName} made a shield!`;
+  } else if (b.busy && b.turn.stage === 'repair') {
+    banner.textContent = `🔧 ${b.turn.byName} repaired the castle!`;
   } else if (b.busy) {
     banner.textContent = `${b.turn.side === 'team' ? b.turn.byName : 'Teacher'} threw! 💥`;
+  } else if (choosing) {
+    banner.textContent = '🤔 Your turn! Choose!';
+    banner.classList.add('mine');
   } else if (mine) {
     const rock = { gold: '🥇 Big rock', silver: '🥈 Normal rock', bronze: '🥉 Small rock' }[b.turn.rock] || '';
-    banner.textContent = `🎯 Your turn! ${rock} · Pull back and let go!`;
+    banner.textContent = b.turn.super ? '💥 SUPER SHOT! Pull back and let go!' : `🎯 Your turn! ${rock} · Pull back and let go!`;
     banner.classList.add('mine');
+  } else if (b.turn.side === 'team' && b.turn.stage === 'choose') {
+    banner.textContent = `${b.turn.byName} is choosing… 🤔`;
   } else if (b.turn.side === 'team') {
-    banner.textContent = `${b.turn.byName}'s turn`;
+    banner.textContent = b.turn.super ? `💥 Super shot: ${b.turn.byName}!` : `${b.turn.byName}'s turn`;
   } else {
     banner.textContent = "Teacher's turn 😈";
   }

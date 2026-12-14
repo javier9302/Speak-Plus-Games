@@ -35,7 +35,15 @@ export function awardsHTML(stats) {
     .join('');
 }
 
-/** Table rows, one per kid, then the teacher. */
+/** "🛡️2 −15 🔧+8": shields made, damage they stopped, life repaired. */
+export function defenseHTML(r) {
+  const out = [];
+  if (r.shields) out.push(`🛡️${r.shields}${r.blocked ? ` −${r.blocked}` : ''}`);
+  if (r.repaired) out.push(`🔧+${r.repaired}`);
+  return out.join(' ') || '–';
+}
+
+/** Table rows, one per kid, then the teacher (and the damage the team stopped). */
 export function statsRowsHTML(stats) {
   if (!stats) return '';
   const rows = stats.rows.map(
@@ -48,9 +56,10 @@ export function statsRowsHTML(stats) {
       <td>${r.fastestSec == null ? '–' : r.fastestSec + ' s'}</td>
       <td>${r.hits} / ${r.throws} <small class="zones">${zonesHTML(r.zones)}</small></td>
       <td>${r.damage}</td>
+      <td>${defenseHTML(r)}</td>
     </tr>`,
   );
   const t = stats.teacher;
-  rows.push(`<tr class="teacher-row"><td>Teacher</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${t.hits} / ${t.throws} <small class="zones">${zonesHTML(t.zones)}</small></td><td>${t.damage}</td></tr>`);
+  rows.push(`<tr class="teacher-row"><td>Teacher</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>${t.hits} / ${t.throws} <small class="zones">${zonesHTML(t.zones)}</small></td><td>${t.damage}</td><td>${stats.team?.blocked ? `🛡️ −${stats.team.blocked} <small>team</small>` : '–'}</td></tr>`);
   return rows.join('');
 }

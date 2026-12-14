@@ -13,6 +13,7 @@ export class Stats {
     this.confusions = new Map(); // "b→d" (expected → typed) → count
     this.missed = new Map(); // expected letter → count
     this.shots = []; // every throw: { round, name, side, rock, zone, base, damage }
+    this.wallBlocked = 0; // damage stopped by the team streak wall
   }
 
   kid(player) {
@@ -38,6 +39,9 @@ export class Stats {
         damage: 0,
         towers: 0,   // hits on the tower, its window or its flag
         zones: {},   // zone → hits
+        shields: 0,  // shields made
+        blocked: 0,  // teacher damage stopped by this kid's shields
+        repaired: 0, // castle life repaired
       };
       this.kids.set(player.id, k);
     }
@@ -86,9 +90,25 @@ export class Stats {
       target: Boolean(shot.target),
       wind: shot.wind || 0,
       timeout: Boolean(shot.timeout),
+      blocked: shot.blocked || 0,
+      blockedBy: shot.blockedBy || null,
       base: shot.base,
       damage: shot.damage,
     });
+  }
+
+  addShield(player) {
+    this.kid(player).shields++;
+  }
+
+  addRepair(player, amount) {
+    this.kid(player).repaired += amount;
+  }
+
+  /** Damage stopped: by a kid's shield, or by the streak wall (player null). */
+  addBlocked(player, amount) {
+    if (player) this.kid(player).blocked += amount;
+    else this.wallBlocked += amount;
   }
 
   summary() {
@@ -109,8 +129,10 @@ export class Stats {
         throws: t.throws + r.throws,
         hits: t.hits + r.hits,
         damage: t.damage + r.damage,
+        blocked: t.blocked + r.blocked,
+        repaired: t.repaired + r.repaired,
       }),
-      { words: 0, solved: 0, throws: 0, hits: 0, damage: 0 },
+      { words: 0, solved: 0, throws: 0, hits: 0, damage: 0, blocked: this.wallBlocked, repaired: 0 },
     );
 
     return {
@@ -127,7 +149,7 @@ export class Stats {
   /** One row per kid, for the teacher's records. */
   toCSV() {
     const s = this.summary();
-    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage'];
+    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage', 'shields', 'damage_blocked', 'life_repaired'];
     const lines = [head.join(',')];
     const cell = (v) => {
       let t = String(v ?? '');
@@ -136,17 +158,18 @@ export class Stats {
     };
     for (const r of s.rows) {
       lines.push(
-        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage]
+        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage, r.shields, r.blocked, r.repaired]
           .map(cell)
           .join(','),
       );
     }
     lines.push(['Teacher', '', '', '', '', '', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
+    if (this.wallBlocked) lines.push(['Team wall', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', this.wallBlocked, ''].map(cell).join(','));
     if (s.confusions.length) lines.push('', 'letter_mix_ups (expected→typed),count', ...s.confusions.map((c) => `${c.pair},${c.count}`));
     if (this.shots.length) {
-      lines.push('', 'throws', 'round,name,rock,zone_hit,golden_target,points,damage,wind,too_slow');
+      lines.push('', 'throws', 'round,name,rock,zone_hit,golden_target,points,damage,wind,too_slow,blocked');
       for (const t of this.shots) {
-        lines.push([t.round, t.name, t.rock, t.zone, t.target ? 'yes' : 'no', t.base, t.damage, t.wind, t.timeout ? 'yes' : 'no'].map(cell).join(','));
+        lines.push([t.round, t.name, t.rock, t.zone, t.target ? 'yes' : 'no', t.base, t.damage, t.wind, t.timeout ? 'yes' : 'no', t.blocked ? `${t.blocked} (${t.blockedBy})` : ''].map(cell).join(','));
       }
     }
     return '\uFEFF' + lines.join('\r\n') + '\r\n';

@@ -17,6 +17,13 @@ import { enemyOf, ZONE_POINTS, ROCKS, oscPower, oscPeriod, TARGET_SPOTS } from '
 export const LIFE_PER_KID = 25;
 export const MIN_AUTO_LIFE = 50;
 
+// Defense: on their turn a kid chooses Attack, Shield (Gold) or Repair (Gold, Silver).
+export const ACTION_SECONDS = 8;   // no choice in time = Attack
+export const WALL_BLOCKS = 2;      // the streak wall stops this many teacher rocks
+export const ACTIONS = ['attack', 'shield', 'repair'];
+const ACTION_NAMES = { attack: 'Attack', shield: 'Shield', repair: 'Repair' };
+const PRIZES = ['super', 'wall'];
+
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n))));
 const clampHalf = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n) * 2) / 2 || 0));
 
@@ -71,6 +78,15 @@ export const DEFAULT_SETTINGS = {
   ...presetValues('normal'),
   trajectoryRounds: 3,  // for trajectory 'first': the guide shows in rounds 1..N
   targetPoints: 15,     // bonus for the golden target
+  // Defense (from the next turn): Shield blocks shieldBlock % of the next teacher rock
+  // that hits the castle; up to shieldMax shields. Repair gives repairPoints life.
+  shield: true,
+  shieldBlock: 100,
+  shieldMax: 2,
+  repair: true,
+  repairPoints: 8,
+  // Team streak: everybody spells their word → Super shot or Wall (vote); all Gold → both.
+  streak: true,
 };
 
 
@@ -112,6 +128,11 @@ export class Game {
     this.results = null;
     this.winner = null;
     this.lastShot = null;
+    this.lastAction = null;
+    this.votes = new Map();      // kid id → 'super' | 'wall' (team streak vote)
+    this.superCount = 0;         // Super shots so far: the thrower goes round the team
+    // Shields and the streak wall stay until the end of the next battle.
+    this.defense = { shields: [], wall: null }; // shields: [{round, by}], wall: {count, round}
     this.stats = new Stats();
     this.setLife(this.lifeFor(this.players.list().length));
     for (const p of this.players.list()) Object.assign(p, emptyRound());
@@ -198,8 +219,43 @@ export class Game {
         .list()
         .filter((p) => p.status === 'won' || p.status === 'lost')
         .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won', tier: p.tier, fast: p.fast, sends: p.sends })),
+      ...this.streakFor(),
     };
+    this.votes = new Map();
     this.phase = 'results';
+  }
+
+  /**
+   * Team streak: every kid who played and is still connected spelled the word.
+   * 'gold' (everybody Gold) gives both prizes; 'all' lets the team vote.
+   */
+  streakFor() {
+    if (!this.settings.streak) return { streak: null, prize: null };
+    const played = this.players.list().filter((p) => p.status === 'won' || (p.status === 'lost' && p.connected));
+    if (!played.length || played.some((p) => p.status !== 'won')) return { streak: null, prize: null };
+    if (played.every((p) => p.tier === 'gold')) return { streak: 'gold', prize: 'both' };
+    return { streak: 'all', prize: null };
+  }
+
+  /** Kids who vote for the streak prize: those who spelled their word and are here. */
+  voters() {
+    return this.players.list().filter((p) => p.status === 'won' && p.connected);
+  }
+
+  /** The prize with the most votes, or null on a tie (the teacher decides). */
+  votedPrize() {
+    const n = { super: 0, wall: 0 };
+    for (const v of this.votes.values()) n[v]++;
+    return n.super > n.wall ? 'super' : n.wall > n.super ? 'wall' : null;
+  }
+
+  vote(p, choice) {
+    const r = this.results;
+    if (this.phase !== 'results' || r?.streak !== 'all' || r.prize || !PRIZES.includes(choice)) return;
+    if (p.status !== 'won') return;
+    this.votes.set(p.id, choice);
+    // Everybody voted: the most votes wins (a tie waits for the teacher).
+    if (this.voters().every((k) => this.votes.has(k.id))) r.prize = this.votedPrize();
   }
 
   checkRoundOver() {
@@ -208,12 +264,26 @@ export class Game {
 
   openBattle() {
     if (this.phase !== 'results') return 'Finish the word round first.';
+    const r = this.results;
+    if (r.streak === 'all' && !r.prize) {
+      r.prize = this.votedPrize();
+      if (!r.prize) return 'The vote is a tie: choose Super shot or Wall.';
+    }
     // Kids throw in the order they finished their word.
-    const queue = this.players
+    const winners = this.players
       .list()
       .filter((p) => p.status === 'won')
-      .sort((a, b) => a.wonAt - b.wonAt)
-      .map((p) => p.id);
+      .sort((a, b) => a.wonAt - b.wonAt);
+    const queue = winners.map((p) => p.id);
+    if (r.prize === 'super' || r.prize === 'both') {
+      // The Super shot goes first; the kids take turns to throw it (in the order they joined).
+      const order = this.players.list().filter((p) => p.status === 'won');
+      const by = order[this.superCount++ % order.length];
+      queue.unshift({ by: by.id, rock: 'giant', super: true });
+    }
+    if (r.prize === 'wall' || r.prize === 'both') {
+      this.defense.wall = { count: (this.defense.wall?.count || 0) + WALL_BLOCKS, round: this.roundNo };
+    }
     const st = this.settings;
     this.battle = new Battle(queue, this.results.teacherShots, {
       zonePoints: { ...st.zonePoints },
@@ -226,6 +296,7 @@ export class Game {
     this.battle.osc = st.osc ? st.oscSpeed : null;
     this.battle.throwTimer = st.throwTimer;
     this.lastShot = null;
+    this.lastAction = null;
     this.phase = 'battle';
     this.startTurn();
     return null;
@@ -241,6 +312,31 @@ export class Game {
     if (this.phase !== 'battle' || !b?.turn || b.busy) return;
     b.turnAt = Date.now();
     b.deadline = null;
+    b.chooseDeadline = null;
+    const p = b.turn.side === 'team' ? this.players.get(b.turn.by) : null;
+    // A kid first chooses what to do (not for the Super shot, and only if Shield or Repair is on).
+    if (p && !b.turn.super && (this.settings.shield || this.settings.repair)) {
+      b.turn.stage = 'choose';
+      b.chooseDeadline = b.turnAt + ACTION_SECONDS * this.secondMs;
+      const turn = b.turn;
+      this.turnHandle = setTimeout(() => {
+        if (this.battle !== b || b.turn !== turn || b.busy || turn.stage !== 'choose') return;
+        this.chooseAction(p, 'attack', { auto: true });
+        this.broadcast();
+      }, ACTION_SECONDS * this.secondMs);
+      return;
+    }
+    this.beginAim();
+  }
+
+  /** The player now aims: the power bar and the throw timer start. */
+  beginAim() {
+    clearTimeout(this.turnHandle);
+    const b = this.battle;
+    b.turn.stage = 'aim';
+    b.turnAt = Date.now();
+    b.deadline = null;
+    b.chooseDeadline = null;
     if (b.throwTimer > 0 && b.turn.side === 'team') {
       b.deadline = b.turnAt + b.throwTimer * this.secondMs;
       const turn = b.turn;
@@ -251,6 +347,51 @@ export class Game {
         this.broadcast();
       }, b.throwTimer * this.secondMs);
     }
+  }
+
+  /**
+   * What each action is for this kid now: 'ok', 'locked' (needs a better medal),
+   * 'full' (no room: shields at the maximum, or castle at full life). Missing = turned off.
+   */
+  actionsFor(p) {
+    const st = this.settings;
+    const out = { attack: 'ok' };
+    if (st.shield) out.shield = p.tier !== 'gold' ? 'locked' : this.defense.shields.length >= st.shieldMax ? 'full' : 'ok';
+    if (st.repair) out.repair = p.tier !== 'gold' && p.tier !== 'silver' ? 'locked' : this.castles.team >= this.castles.max ? 'full' : 'ok';
+    return out;
+  }
+
+  /** A kid's choice on their turn. Attack → aim; Shield / Repair use the turn at once. */
+  chooseAction(p, kind, { auto = false } = {}) {
+    const b = this.battle;
+    if (this.phase !== 'battle' || !b || b.busy || b.turn?.by !== p.id || b.turn.stage !== 'choose') return;
+    if (!ACTIONS.includes(kind) || this.actionsFor(p)[kind] !== 'ok') return;
+    if (p.logRow) p.logRow.action = ACTION_NAMES[kind] + (auto ? ' (auto)' : '');
+    if (kind === 'attack') return this.beginAim();
+    clearTimeout(this.turnHandle);
+    let amount = 0;
+    if (kind === 'shield') {
+      // The record row goes with the shield: the blocked damage is written there later.
+      this.defense.shields.push({ round: this.roundNo, by: p.id, row: p.logRow });
+      this.stats.addShield(p);
+    } else {
+      amount = Math.min(this.settings.repairPoints, this.castles.max - this.castles.team);
+      this.castles.team += amount;
+      this.stats.addRepair(p, amount);
+      if (p.logRow) p.logRow.repaired = amount;
+    }
+    this.lastAction = { kind, by: p.id, byName: p.name, amount, id: (this.lastAction?.id || 0) + 1 };
+    this.sendAll({ t: 'action', ...this.lastAction });
+    // A short pause so everybody sees the shield or the repair, then the next turn.
+    b.busy = true;
+    b.turn.stage = kind;
+    this.shotHandle = setTimeout(() => {
+      if (this.battle !== b) return;
+      b.busy = false;
+      b.consume();
+      this.startTurn();
+      this.broadcast();
+    }, this.shotPauseMs + 600);
   }
 
   /** Full up-and-down time of the power bar for this turn, or null when it is off. */
@@ -280,6 +421,10 @@ export class Game {
   nextRound() {
     if (this.phase !== 'battle' || !this.battle?.done) return 'Finish the battle first.';
     clearTimeout(this.turnHandle);
+    // Shields and the wall made before this battle are gone; new ones stay for the next battle.
+    const d = this.defense;
+    d.shields = d.shields.filter((sh) => sh.round >= this.roundNo);
+    if (d.wall && d.wall.round < this.roundNo) d.wall = null;
     this.phase = 'setup';
     this.battle = null;
     this.results = null;
@@ -304,15 +449,20 @@ export class Game {
       aim = { angle: aim?.angle, power: oscPower(at - b.turnAt, this.oscPeriodFor(b.turn)) };
     }
     clearTimeout(this.turnHandle);
+    const isSuper = Boolean(b.turn.super);
     const shot = b.fire(aim, this.rockFor(b.turn), now);
     if (!shot) return;
     shot.timeout = timeout;
+    shot.super = isSuper;
+    if (shot.side === 'teacher') this.block(shot);
     this.battle.busy = true;
     const by = shot.by ? this.players.get(shot.by) : null;
     this.stats.addShot(shot, by, this.roundNo);
     if (by?.logRow) {
       const zone = (shot.hit || 'miss') + (shot.target ? ' + target' : '') + (shot.timeout ? ' (too slow)' : '');
-      Object.assign(by.logRow, { rock: shot.rock, zone, damage: shot.damage });
+      if (isSuper) by.logRow.superShot = `${zone} ${shot.damage}`;
+      else Object.assign(by.logRow, { rock: shot.rock, zone, damage: shot.damage });
+      if (!isSuper && !by.logRow.action) by.logRow.action = ACTION_NAMES.attack;
     }
     this.lastShot = { ...shot, byName: by ? by.name : 'Teacher', points: undefined };
     this.sendAll({ t: 'shot', ...shot, byName: this.lastShot.byName });
@@ -332,9 +482,33 @@ export class Game {
     }, shot.durationMs + this.shotPauseMs);
   }
 
+  /**
+   * A teacher rock that hits the castle (not "So close") meets the wall first, then a shield.
+   * The wall stops it all; a shield stops shieldBlock % of it. Changes shot.damage.
+   */
+  block(shot) {
+    const d = this.defense;
+    if (!shot.hit || shot.hit === 'near' || shot.damage <= 0) return;
+    if (d.wall?.count > 0) {
+      shot.blocked = shot.damage;
+      shot.blockedBy = 'wall';
+      if (--d.wall.count <= 0) d.wall = null;
+      this.stats.addBlocked(null, shot.blocked);
+    } else if (d.shields.length) {
+      const sh = d.shields.shift();
+      shot.blocked = Math.round((shot.damage * this.settings.shieldBlock) / 100);
+      shot.blockedBy = 'shield';
+      // Credit the kid who made the shield (stats, and the record row of that round).
+      this.stats.addBlocked(this.players.get(sh.by), shot.blocked);
+      if (sh.row) sh.row.blocked = (Number(sh.row.blocked) || 0) + shot.blocked;
+    } else return;
+    shot.damage -= shot.blocked;
+  }
+
   /** Rock for a turn: a kid throws the rock of their medal, the teacher the chosen one. */
   rockFor(turn) {
     if (!turn) return null;
+    if (turn.rock) return turn.rock;
     if (turn.side === 'teacher') return this.settings.teacherRock;
     return this.players.get(turn.by)?.tier || 'silver';
   }
@@ -452,7 +626,13 @@ export class Game {
 
     if (msg.t === 'launch' && this.phase === 'battle') {
       const turn = this.battle?.turn;
-      if (turn?.side === 'team' && turn.by === p.id) this.fire(msg);
+      if (turn?.side === 'team' && turn.by === p.id && turn.stage === 'aim') this.fire(msg);
+    } else if (msg.t === 'action') {
+      this.chooseAction(p, msg.kind);
+      this.broadcast();
+    } else if (msg.t === 'vote') {
+      this.vote(p, msg.prize);
+      this.broadcast();
     }
   }
 
@@ -491,6 +671,10 @@ export class Game {
         return null;
       case 'openBattle':
         return this.openBattle();
+      case 'prize':
+        // The teacher decides the streak prize (on a tie, or at any time).
+        if (this.phase === 'results' && this.results?.streak === 'all' && PRIZES.includes(msg.prize)) this.results.prize = msg.prize;
+        return null;
       case 'nextRound':
         return this.nextRound();
       case 'launch': {
@@ -517,7 +701,7 @@ export class Game {
           }
         }
         if (this.battle) {
-          this.battle.teamQueue = this.battle.teamQueue.filter((id) => id !== p.id);
+          this.battle.removeKid(p.id);
           if (this.battle.turn?.by === p.id && !this.battle.busy) {
             this.battle.advance();
             this.startTurn();
@@ -575,6 +759,13 @@ export class Game {
     if (msg.throwTimer != null) this.settings.throwTimer = Number(msg.throwTimer) > 0 ? clamp(msg.throwTimer, 5, 15) : 0;
     if (TARGETS.includes(msg.target)) this.settings.target = msg.target;
     if (msg.targetPoints != null) this.settings.targetPoints = clamp(msg.targetPoints, 0, 50);
+    // Defense: from the next turn.
+    if (msg.shield != null) this.settings.shield = Boolean(msg.shield);
+    if (msg.shieldBlock != null) this.settings.shieldBlock = Math.min(100, Math.max(10, Math.round(Number(msg.shieldBlock) / 5) * 5 || 10));
+    if (msg.shieldMax != null) this.settings.shieldMax = clamp(msg.shieldMax, 1, 3);
+    if (msg.repair != null) this.settings.repair = Boolean(msg.repair);
+    if (msg.repairPoints != null) this.settings.repairPoints = clamp(msg.repairPoints, 1, 30);
+    if (msg.streak != null) this.settings.streak = Boolean(msg.streak);
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
@@ -608,6 +799,10 @@ export class Game {
               at: b.turnAt,                 // turn start (the power bar moves from here)
               oscMs: this.oscPeriodFor(b.turn),
               deadline: b.deadline,         // throw timer, or null
+              stage: b.turn.stage,          // 'choose' → 'aim' (or 'shield' / 'repair')
+              chooseDeadline: b.chooseDeadline,
+              super: Boolean(b.turn.super), // the giant streak rock
+              actions: by && b.turn.stage === 'choose' ? this.actionsFor(by) : null,
             }
           : null,
         wind: b.wind,
@@ -629,11 +824,20 @@ export class Game {
       battle,
       lastShot: this.lastShot,
       winner: this.winner,
+      lastAction: this.lastAction,
+      defense: { shields: this.defense.shields.length, wall: this.defense.wall?.count || 0 },
+      votes: this.results?.streak === 'all' ? this.voteCounts() : null,
       sound: this.settings.tabletSound,
       // End-of-game numbers and awards (no words in it, so every screen may have it).
       stats: this.phase === 'over' ? this.stats.summary() : null,
       names: this.players.list().map((p) => ({ name: p.name, connected: p.connected })),
     };
+  }
+
+  voteCounts() {
+    const n = { super: 0, wall: 0, voters: this.voters().length };
+    for (const v of this.votes.values()) n[v]++;
+    return n;
   }
 
   studentView(playerId) {
@@ -656,6 +860,7 @@ export class Game {
           lockedUntil: p.lockedUntil,
           tier: p.tier,
           fast: p.fast,
+          vote: this.votes.get(p.id) || null,
         }
       : null;
     return v;

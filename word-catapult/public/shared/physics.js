@@ -25,6 +25,8 @@ export const ROCKS = {
   gold: { name: 'Big', r: 14, mult: 1.5 },
   silver: { name: 'Normal', r: BALL_R, mult: 1 },
   bronze: { name: 'Small', r: 7, mult: 0.6 },
+  // Team streak prize (everybody spelled their word): one Super shot.
+  giant: { name: 'Giant', r: 18, mult: 2 },
 };
 
 /** Damage of a hit: zone points × rock multiplier, at least 1 when the zone is worth points. */
@@ -152,7 +154,7 @@ export function oscPower(elapsedMs, periodMs) {
 
 /** Full up-and-down of the power bar: slower for a better medal. */
 export const OSC_PERIOD = { slow: 2400, normal: 1700, fast: 1200 };
-export const OSC_TIER = { gold: 1.5, silver: 1, bronze: 0.65 };
+export const OSC_TIER = { gold: 1.5, silver: 1, bronze: 0.65, giant: 1.5 };
 export function oscPeriod(speed, tier) {
   return Math.round((OSC_PERIOD[speed] || OSC_PERIOD.normal) * (OSC_TIER[tier] || 1));
 }

@@ -68,6 +68,9 @@ const SOUNDS = {
     tone(70, 0, 0.9, { vol: 0.35, slide: -30 });
     noise(0.35, 0.6, 0.3, 900);
   },
+  shield: () => [440, 660, 880].forEach((f, i) => tone(f, i * 0.06, 0.3, { type: 'sine', vol: 0.12, slide: 120 })),
+  repair: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.12, { type: 'triangle', vol: 0.12 })),
+  vote: () => tone(700, 0, 0.08, { type: 'triangle', vol: 0.1 }),
   join: () => [660, 990].forEach((f, i) => tone(f, i * 0.08, 0.1, { type: 'triangle', vol: 0.12 })),
   fanfare: () => [523, 523, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.2, { type: 'square', vol: 0.08 })),
 };

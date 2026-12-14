@@ -14,7 +14,8 @@ const FALL_MS = 1400;      // collapse animation
 const GRAVITY_FX = 900;    // gravity for rocks and confetti (looks better than the real one)
 const SIDES = ['team', 'teacher'];
 // Outline of each rock: gold (big), silver (normal), bronze (small).
-const ROCK_RIM = { gold: '#f2b705', silver: '#b8c2cf', bronze: '#c0743a' };
+const ROCK_RIM = { gold: '#f2b705', silver: '#b8c2cf', bronze: '#c0743a', giant: '#b06cff' };
+const SHIELD_RGB = '120,200,255';
 const BIG_ZONES = new Set(['flag', 'window']);
 const rockR = (rock) => (ROCKS[rock] || ROCKS.silver).r;
 
@@ -31,6 +32,7 @@ export class BattleView {
     this.ballRock = 'silver';
     this.turn = null;        // { side, rock, guide, at, oscMs, deadline } whose catapult is loaded
     this.field = { wind: 0, target: null }; // this battle's wind and golden target
+    this.defense = { shields: 0, wall: 0 };  // the team's shields and streak wall
     this.clock = () => Date.now(); // server time (set by the page)
     this.effects = [];       // rings and floating texts
     this.particles = [];     // rocks, smoke, dirt, confetti
@@ -116,7 +118,32 @@ export class BattleView {
 
   /** Whose turn it is (state.battle.turn): rock, guide, power bar, throw timer. */
   setTurn(turn) {
-    this.turn = turn ? { ...turn, rock: turn.rock || 'silver' } : null;
+    if (!turn) this.turn = null;
+    // While the kid chooses an action: no power bar, and the timer counts the choice.
+    else if (turn.stage === 'choose') this.turn = { ...turn, rock: turn.rock || 'silver', oscMs: null, deadline: turn.chooseDeadline, choosing: true };
+    else this.turn = { ...turn, rock: turn.rock || 'silver' };
+  }
+
+  /** The team's shields and streak wall (state.defense). */
+  setDefense(d) {
+    this.defense = d || { shields: 0, wall: 0 };
+  }
+
+  /** A kid chose Shield or Repair (the server's "action" message). */
+  playAction(a) {
+    const c = teamCastle();
+    const now = performance.now();
+    if (a.kind === 'shield') {
+      this.effects.push({ kind: 'dome', t: now });
+      this.effects.push({ kind: 'text', x: c.cx, y: c.top - 10, text: '🛡 Shield!', t: now, big: true });
+      this.sounds?.('shield');
+    } else if (a.kind === 'repair') {
+      for (let i = 0; i < 30; i++) {
+        this.particles.push({ kind: 'confetti', x: c.x0 + Math.random() * (c.x1 - c.x0), y: WORLD.ground - Math.random() * 160, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 60, rot: 0, vr: 0, size: 5 + Math.random() * 4, color: i % 2 ? '#6fe39a' : '#ffffff', life: 1.4 });
+      }
+      this.effects.push({ kind: 'text', x: c.cx, y: c.top + 40, text: `🔧 +${a.amount} life`, t: now, big: true });
+      this.sounds?.('repair');
+    }
   }
 
   /** Wind and golden target of this battle (state.battle), or null between battles. */
@@ -228,6 +255,15 @@ export class BattleView {
   impact(shot, [x, y], sounds) {
     const now = performance.now();
     const big = BIG_ZONES.has(shot.hit);
+    if (shot.blocked) {
+      // The team's wall or shield stopped the teacher's rock (all of it or a part).
+      const wall = shot.blockedBy === 'wall';
+      this.effects.push({ kind: wall ? 'wallFlash' : 'dome', t: now });
+      this.effects.push({ kind: 'text', x: Math.max(150, x), y: Math.max(120, y - 30), text: wall ? `🧱 Wall! −${shot.blocked}` : `🛡 Blocked −${shot.blocked}`, t: now, big: true });
+      for (let i = 0; i < 14; i++) this.rock(x, y, (Math.random() - 0.5) * 300, -Math.random() * 300, '#bfe6ff');
+      sounds?.('shield');
+      if (!shot.damage) return;
+    }
     if (shot.hit && shot.hit !== 'near') {
       const target = shot.side === 'team' ? 'teacher' : 'team';
       this.lastHit[target] = now;
@@ -336,6 +372,7 @@ export class BattleView {
 
     this.drawSky();
     for (const side of SIDES) this.drawCastle(side);
+    this.drawDefense();
     this.drawTarget();
     this.drawWind();
     for (const side of SIDES) this.drawCatapult(side);
@@ -739,6 +776,45 @@ export class BattleView {
   }
 
   /** Throw timer: seconds left above the catapult of the kid who must throw. */
+  /** Shields: domes of light over the team castle (outline only). Wall: a bar of light in front of it. */
+  drawDefense() {
+    const { ctx } = this;
+    const c = teamCastle();
+    const pulse = 0.75 + Math.sin(performance.now() / 300) * 0.25;
+    ctx.save();
+    for (let i = 0; i < this.defense.shields; i++) {
+      const rx = (c.x1 - c.x0) / 2 + 22 + i * 16;
+      const ry = WORLD.ground - c.top + 12 + i * 16;
+      ctx.beginPath();
+      ctx.ellipse(c.cx, WORLD.ground, rx, ry, 0, Math.PI, 2 * Math.PI);
+      ctx.fillStyle = `rgba(${SHIELD_RGB},0.07)`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(${SHIELD_RGB},${0.9 * pulse})`;
+      ctx.lineWidth = 4;
+      ctx.setLineDash(i ? [12, 8] : []);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    if (this.defense.wall > 0) {
+      const x = c.x1 + 34;
+      const h = 190;
+      ctx.fillStyle = `rgba(255,214,102,0.12)`;
+      ctx.fillRect(x - 8, WORLD.ground - h, 16, h);
+      ctx.strokeStyle = `rgba(255,214,102,${0.95 * pulse})`;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x - 8, WORLD.ground - h, 16, h);
+      ctx.font = '900 20px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(0,0,0,.55)';
+      ctx.fillStyle = '#fff';
+      const label = `🧱×${this.defense.wall}`;
+      ctx.strokeText(label, x, WORLD.ground - h - 10);
+      ctx.fillText(label, x, WORLD.ground - h - 10);
+    }
+    ctx.restore();
+  }
+
   drawTimer() {
     const t = this.turn;
     if (!t?.deadline || this.ball) return;
@@ -751,7 +827,7 @@ export class BattleView {
     ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(0,0,0,.6)';
     ctx.fillStyle = left <= 3 ? '#ff6b6b' : '#fff';
-    const text = `⏱ ${Math.ceil(left)}`;
+    const text = `${t.choosing ? '🤔' : '⏱'} ${Math.ceil(left)}`;
     ctx.strokeText(text, p.x, p.y - 44);
     ctx.fillText(text, p.x, p.y - 44);
     ctx.restore();
@@ -765,7 +841,7 @@ export class BattleView {
     ctx.fill();
     // Coloured rim: gold, silver or bronze rock.
     ctx.strokeStyle = ROCK_RIM[rock] || ROCK_RIM.silver;
-    ctx.lineWidth = rock === 'gold' ? 4 : 3;
+    ctx.lineWidth = rock === 'giant' ? 6 : rock === 'gold' ? 4 : 3;
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     ctx.beginPath();
@@ -811,6 +887,13 @@ export class BattleView {
         ctx.beginPath();
         ctx.arc(e.x, e.y, 30 + k * 110, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (e.kind === 'dome' || e.kind === 'wallFlash') {
+        const c = teamCastle();
+        ctx.fillStyle = e.kind === 'dome' ? `rgba(${SHIELD_RGB},${0.45 * (1 - k)})` : `rgba(255,214,102,${0.5 * (1 - k)})`;
+        ctx.beginPath();
+        if (e.kind === 'dome') ctx.ellipse(c.cx, WORLD.ground, (c.x1 - c.x0) / 2 + 22 + k * 30, WORLD.ground - c.top + 12 + k * 30, 0, Math.PI, 2 * Math.PI);
+        else ctx.rect(c.x1 + 20, WORLD.ground - 200, 28, 200);
+        ctx.fill();
       } else if (e.kind === 'text') {
         const size = e.big ? 40 : 30;
         const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.4 : 1;
@@ -852,6 +935,15 @@ export class BattleView {
       ctx.fillText(`${COLORS[side].label}  ${hp}`, side === 'team' ? x + 4 : x + w - 4, y + 9);
     }
   }
+}
+
+/** Outline of the team castle (for shields and the wall). */
+function teamCastle() {
+  const bs = castleBlocks('team');
+  const x0 = Math.min(...bs.map((b) => b.x));
+  const x1 = Math.max(...bs.map((b) => b.x + b.w));
+  const top = Math.min(...bs.map((b) => b.y)) - 80; // roof and flag
+  return { x0, x1, cx: (x0 + x1) / 2, top };
 }
 
 /** Repeatable pseudo-random number in [0, 1) from an integer. */

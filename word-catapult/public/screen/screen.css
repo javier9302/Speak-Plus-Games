@@ -424,3 +424,19 @@ body {
 .kid-card .kmedal {
   font-size: 22px;
 }
+
+/* Team streak: prize and votes */
+.streak {
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 900;
+  color: #b35c00;
+  background: #fff1d6;
+  border: 4px solid #f2c94c;
+  border-radius: 22px;
+  padding: 10px 26px;
+  text-align: center;
+}
+
+.streak.hidden {
+  display: none;
+}
