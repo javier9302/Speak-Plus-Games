@@ -97,6 +97,7 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Control | What it does |
 |---|---|
 | Word box (one per kid) | Type the word and press **Enter** (goes to the next kid) or **Tab**. You can change it until the round starts. Letters A–Z; spaces, `-` and `'` are allowed and shown to the kid already filled in. |
+| Easy / Medium / 🌶️ Hard (next to the word) | Word difficulty, Medium by default. A **Hard** word gives the kid a bonus (see Rewards in Settings), so you can give difficult words without it feeling like a punishment. The tablet says "🌶️ Hard word = bonus!". |
 | ▶ Start round | Starts the timer for everybody at once. Kids without a word watch this round. |
 | ⏸ Pause / ▶ Resume | Freezes the timer. Kids cannot type while paused. |
 | ⏭ Skip | Ends the round now (kids not finished = time's up). |
@@ -117,12 +118,14 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Section | Setting | Default | What it does |
 |---|---|---|---|
 | Round | Time | 30 s | Length of the word round. |
-| Round | Tablet sounds / My sounds | on | Sound on the kids' tablets / on this computer. |
+| Round | Tablet sounds / My sounds | on | Sound on the kids' tablets / on this computer. All sounds are made by the browser (no files): Send, wrong letters disappearing, medal, shield, repair, block in the air, wind, hits, collapse… |
 | Spelling | Wait | 1 s | Keyboard wait after the first wrong Send (0–3 s). |
 | Spelling | + each time | 1 s | Added for each wrong Send in a row (0–2 s): 1 s → 2 s → 3 s… |
 | Spelling | up to | 5 s | Longest wait (0–8 s). All three at 0 = no wait. |
 | Rewards | Gold up to Send | 1 | Gold when the word is right by this Send. |
 | Rewards | Silver up to Send | 2 | Silver up to this Send; after it, Bronze. |
+| Rewards | 🌶️ Hard word gives | a better medal | **A better medal**: Bronze → Silver, Silver → Gold, Gold → Gold + ⚡ Fast. Or **an extra shield** for the team (it may go over the shield maximum). |
+| Rewards | Easy word: no Gold at the first Send | off | On: an Easy word right at the first Send gives Silver, not Gold. |
 | Throw difficulty | Presets | Normal | **Easy**: guide line always, no wind, no power bar, no time limit, no target. **Normal**: guide line for Gold only, light wind, slow power bar, 10 s to throw. **Challenge**: no guide line, random wind, normal power bar, 6 s to throw, moving target. A preset changes all the settings in this row; you can then change one by one. |
 | Throw difficulty | Guide line | Gold only | **Always** (whole path) · **Gold only** (Gold or ⚡ Fast kids see the whole path, others only the direction) · **First rounds** (whole path in the first N rounds) · **Short** (only the start) · **Off** (only an arrow for the direction). Changes at once, even during a battle. |
 | Throw difficulty | Wind | Light | Chosen at the start of each battle: **Off**, **Light** (strength 1), **Strong** (2–3), **Random** (0–3), left or right. A windsock shows it (`Wind →→`). It pushes the rock in the air. |
@@ -134,21 +137,35 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Defense | 🔥 Team streak prize | on | Everybody spells their word → the team votes on the tablets: 💥 **Super shot** or 🧱 **Wall**. A tie: you choose in the panel (you can also decide before they vote). Everybody Gold → both. |
 | Defense | ✋ Block in the air | Off | While your rock flies, Gold and Silver kids see a **block zone** in the sky and a big **✋ Block!** button (they can also tap the rock). One press per rock, while the rock is in the zone. **Easy / Normal / Hard** = wide / medium / narrow zone. |
 | Defense | 1 kid / 2+ kids | −50 % / −100 % | Damage stopped when one kid blocks the rock, or two or more (−100 % = the rock breaks in the air). |
-| Rocks & zones | Zone points | Flag 15, Window 12, Tower 10, Door 8, Wall 6, Base 4, So close 1 | Points for each part of the castle (0–50). **Reset to default** puts back all the rock and zone values. |
-| Rocks & zones | Big / Normal / Small × | 1.5 / 1 / 0.6 | Damage multiplier of each rock (0–3). |
-| Rocks & zones | Teacher throws | Normal rock | The rock of the teacher's throws. |
-| Castle | Life | Auto | **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100), or choose **Fixed** and type a number. Used at once before the first throw, otherwise from the next **New game**. |
+| Castle | Zone points | Flag 15, Window 12, Tower 10, Door 8, Wall 6, Base 4, So close 1 | Points for each part of the castle (0–50). **Reset to default** puts back all the rock and zone values. |
+| Castle | Big / Normal / Small × | 1.5 / 1 / 0.6 | Damage multiplier of each rock (0–3). |
+| Castle | Teacher throws | Normal rock | The rock of the teacher's throws. |
+| Castle | Life | Auto | **Auto** = kids who play the first round × 25 × throw difficulty × defense (rounded to 5). Throw difficulty: guide line (Always 1, Gold only / First rounds 0.95, Short 0.9, Off 0.85) × wind (Off 1, Light 0.95, Random 0.9, Strong 0.85) × power bar (on 0.9). Defense (Shield or Repair on) 0.9. E.g. 4 kids: Easy, no defense = 100; Normal with defense = 75. The panel shows the sum. Type a number to choose it yourself (**Fixed**). Used at once before the first throw, otherwise from the next **New game**. |
 
-Spelling and Rewards settings count from the next Send / the next word; Rocks & zones, wind, power bar, time to throw
+Spelling and Rewards settings count from the next Send / the next word; zones and rocks, wind, power bar, time to throw
 and golden target from the next battle; the guide line at once; Defense from the next turn.
+
+The Settings card has six sections: **Round** (time, sounds), **Spelling** (wait after a wrong Send), **Rewards**
+(medals, Hard and Easy words), **Throw difficulty**, **Defense** and **Castle** (life, zones and rocks).
 
 ### Stats and awards
 
 - The **Stats** card fills in live during the game. **Letters to practise** lists the mix-ups, e.g. `B→D ×3`
   means the word needed a B and the kids typed D three times.
 - When a castle falls, the projector, the panel and every tablet show the result. Each tablet shows that kid's
-  own numbers (words, right letters, hits). The awards (Super Speller, Castle Crusher, Lightning Fingers,
-  Sharp Eye, Tower Hunter, Never Give Up) are shared out so that more kids get one.
+  own card: words, right letters, hits, the medal of each round, Sends per word, zones hit, actions chosen
+  (⚔️ 🛡️ 🔧) and the kid's own letters to practise.
+- Awards, shared out so that more kids get one (a kid who has one is skipped while another kid qualifies):
+
+  | Award | For |
+  |---|---|
+  | 📝 Super Speller | most Golds |
+  | 🎯 First Try | most words right at the first Send in a row (2 or more) |
+  | 💥 Castle Crusher | most damage |
+  | 👁️ Sharp Eye | most hits on the flag, the window or the golden target |
+  | 🛡️ Guardian | most damage stopped (shield, block in the air) or life repaired |
+  | ⚡ Lightning Fingers | most ⚡ Fast marks |
+  | 💪 Never Give Up | most extra Sends on words that were finished in the end |
 - Stats start again with **New game**. The Record keeps everything until you press **Clear** or stop the server.
 
 **Your throws:** when it is the teacher's turn, drag back on the battle picture and let go, or press **Auto throw**.
@@ -174,8 +191,9 @@ and golden target from the next battle; the guide line at once; Defense from the
   Damage is rounded, at least 1 (e.g. Flag with a big rock = 23, Base with a small rock = 2).
 - The teacher throws a normal rock (change it in Settings).
 - A floating text shows the zone and the damage, e.g. **Flag! +23**.
-- With castle life on Auto, a game lasts about **7–8 rounds** whatever the number of kids: more kids means
-  more throws per round, but also more life. Want a shorter game? Choose **Fixed** and a lower number
+- With castle life on Auto, a game should last about **7–8 rounds** whatever the number of kids and the
+  settings: more kids means more throws per round, but also more life; harder throwing or defense means
+  fewer hits, and less life. (The factors are estimates: if your games are too long or too short, type a life.) Want a shorter game? Choose **Fixed** and a lower number
   (e.g. 60 with 4 kids ≈ 4–5 rounds); a longer one, a higher number.
 - Throws that are not used do not carry over to the next round.
 - Life bars slide down, holes appear in the stones as a castle loses life, and at 0 it falls down.

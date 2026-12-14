@@ -474,7 +474,7 @@ button.big {
   gap: 2vw;
 }
 
-.my-stats div {
+.my-stats > div:not(.kid-end) {
   background: var(--bg);
   border: 3px solid var(--line);
   border-radius: 18px;
@@ -484,7 +484,7 @@ button.big {
   color: var(--muted);
 }
 
-.my-stats b {
+.my-stats > div:not(.kid-end) b {
   display: block;
   font-size: clamp(30px, 5vw, 54px);
   color: var(--ink);
@@ -729,4 +729,49 @@ button.big {
 
 .block-btn.ok:disabled {
   background: #2f80ed;
+}
+
+/* Hard word: a bonus, shown in a friendly way */
+.prompt.hard {
+  color: #c0392b;
+}
+
+.res-medal .bonus {
+  font-size: 0.6em;
+  font-weight: 900;
+  color: #c0392b;
+}
+
+/* End card: this kid's game */
+.my-stats {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.kid-end {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  text-align: left;
+  font-size: clamp(15px, 1.8vw, 20px);
+}
+
+.kid-end .ke-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px dashed var(--line);
+  padding: 4px 2px;
+}
+
+.kid-end .ke-row > span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.kid-end .ke-medals {
+  font-size: 1.2em;
+  letter-spacing: 2px;
 }

@@ -13,6 +13,8 @@ export class Log {
       time: new Date().toISOString(),
       name: player.name,
       word: player.word,
+      level: player.level || 'medium',
+      bonus: player.bonus === 'tier' ? 'medal up' : player.bonus === 'shield' ? 'extra shield' : '',
       sends: player.sends,
       wrong: wrongText(player.wrong),
       wrongCount: player.wrong.length,
@@ -40,11 +42,11 @@ export class Log {
   }
 
   toCSV() {
-    const head = ['round', 'time', 'name', 'word', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'action', 'rock', 'zone_hit', 'damage', 'super_shot', 'damage_blocked', 'life_repaired', 'blocks_in_air'];
+    const head = ['round', 'time', 'name', 'word', 'level', 'hard_word_bonus', 'sends', 'wrong_letters (send) pos: expected→typed', 'wrong_count', 'keys_pressed', 'seconds', 'medal', 'fast', 'solved', 'action', 'rock', 'zone_hit', 'damage', 'super_shot', 'damage_blocked', 'life_repaired', 'blocks_in_air'];
     const lines = [head.join(',')];
     for (const r of this.rows) {
       lines.push(
-        [r.round, r.time, r.name, r.word, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', r.action, ROCK_NAMES[r.rock] || '', r.zone, r.damage, r.superShot, r.blocked, r.repaired, r.airTries ? `${r.airBlocks} of ${r.airTries}` : '']
+        [r.round, r.time, r.name, r.word, r.level, r.bonus, r.sends, r.wrong, r.wrongCount, r.keys, r.seconds, r.tier, r.fast ? 'yes' : 'no', r.solved ? 'yes' : 'no', r.action, ROCK_NAMES[r.rock] || '', r.zone, r.damage, r.superShot, r.blocked, r.repaired, r.airTries ? `${r.airBlocks} of ${r.airTries}` : '']
           .map(csvCell)
           .join(','),
       );

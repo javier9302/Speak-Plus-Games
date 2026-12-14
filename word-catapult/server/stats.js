@@ -44,6 +44,11 @@ export class Stats {
         repaired: 0, // castle life repaired
         airBlocks: 0, // teacher rocks blocked in the air (interception)
         airTries: 0,
+        firstRun: 0,  // words right at the first Send in a row (now)
+        firstBest: 0, // … the longest run in this game
+        rounds: [],   // one per word: { round, tier (null = time's up), fast, level, bonus }
+        actions: { attack: 0, shield: 0, repair: 0 },
+        mixups: {},   // this kid's letter mix-ups: "b→d" → count
       };
       this.kids.set(player.id, k);
     }
@@ -52,8 +57,12 @@ export class Stats {
   }
 
   /** A kid's word at the end of a round (won or lost). */
-  addWord(player) {
+  addWord(player, round = 0) {
     const k = this.kid(player);
+    const won = player.status === 'won';
+    k.rounds.push({ round, tier: won ? player.tier : null, fast: won && player.fast, level: player.level || 'medium', bonus: player.bonus || null });
+    if (won && player.sends === 1) k.firstBest = Math.max(k.firstBest, ++k.firstRun);
+    else k.firstRun = 0;
     k.words++;
     k.keys += player.keys;
     k.checked += player.checked;
@@ -70,6 +79,7 @@ export class Stats {
       const pair = `${w.exp}→${w.got}`;
       this.confusions.set(pair, (this.confusions.get(pair) || 0) + 1);
       this.missed.set(w.exp, (this.missed.get(w.exp) || 0) + 1);
+      k.mixups[pair] = (k.mixups[pair] || 0) + 1;
     }
   }
 
@@ -101,6 +111,12 @@ export class Stats {
     });
   }
 
+  /** The action a kid chose on their turn (Attack / Shield / Repair). */
+  addAction(player, kind) {
+    const k = this.kid(player);
+    if (kind in k.actions) k.actions[kind]++;
+  }
+
   addShield(player) {
     this.kid(player).shields++;
   }
@@ -129,6 +145,13 @@ export class Stats {
       avgSends: k.solved ? Math.round((k.sends / k.solved) * 10) / 10 : null,
       avgSec: k.solved ? Math.round(k.solvedMs / k.solved / 100) / 10 : null,
       fastestSec: k.fastestMs == null ? null : Math.round(k.fastestMs / 100) / 10,
+      // Hits on the small targets: flag, window, golden target.
+      sharp: (k.zones.flag || 0) + (k.zones.window || 0) + (k.zones.target || 0),
+      guarded: k.blocked + k.repaired,
+      rounds: k.rounds.map((r) => ({ ...r })),
+      actions: { ...k.actions },
+      zones: { ...k.zones },
+      mixups: top(new Map(Object.entries(k.mixups)), 3).map(([pair, count]) => ({ pair, count })),
     }));
     rows.sort((a, b) => b.solved - a.solved || b.damage - a.damage || a.name.localeCompare(b.name));
 
@@ -159,7 +182,7 @@ export class Stats {
   /** One row per kid, for the teacher's records. */
   toCSV() {
     const s = this.summary();
-    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage', 'shields', 'damage_blocked', 'life_repaired', 'air_blocks', 'air_tries'];
+    const head = ['name', 'words', 'solved', 'gold', 'silver', 'bronze', 'fast', 'first_try_best_run', 'avg_sends', 'right_letters_%', 'avg_seconds', 'fastest_seconds', 'wrong_letters', 'throws', 'hits', 'damage', 'shields', 'damage_blocked', 'life_repaired', 'air_blocks', 'air_tries'];
     const lines = [head.join(',')];
     const cell = (v) => {
       let t = String(v ?? '');
@@ -168,13 +191,13 @@ export class Stats {
     };
     for (const r of s.rows) {
       lines.push(
-        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage, r.shields, r.blocked, r.repaired, r.airBlocks, r.airTries]
+        [r.name, r.words, r.solved, r.gold, r.silver, r.bronze, r.fast, r.firstBest, r.avgSends, r.accuracy, r.avgSec, r.fastestSec, r.wrong, r.throws, r.hits, r.damage, r.shields, r.blocked, r.repaired, r.airBlocks, r.airTries]
           .map(cell)
           .join(','),
       );
     }
-    lines.push(['Teacher', '', '', '', '', '', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
-    if (this.wallBlocked) lines.push(['Team wall', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', this.wallBlocked, ''].map(cell).join(','));
+    lines.push(['Teacher', '', '', '', '', '', '', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
+    if (this.wallBlocked) lines.push(['Team wall', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', this.wallBlocked, ''].map(cell).join(','));
     if (s.confusions.length) lines.push('', 'letter_mix_ups (expected→typed),count', ...s.confusions.map((c) => `${c.pair},${c.count}`));
     if (this.shots.length) {
       lines.push('', 'throws', 'round,name,rock,zone_hit,golden_target,points,damage,wind,too_slow,blocked,blocked_in_air');
@@ -193,14 +216,18 @@ const top = (map, n) => [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].lo
  * Awards are shared out: a kid who already has one is skipped while another kid
  * also qualifies, so more kids get a title. Ties go to the earlier row.
  */
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function awards(rows) {
+  // In this order. Ties: the earlier row.
   const KINDS = [
-    { icon: '📝', title: 'Super Speller', ok: (r) => r.solved > 0, score: (r) => r.gold * 1000 + r.solved * 10 - r.wrong, detail: (r) => (r.gold ? `${r.gold} gold` : `${r.solved} word${r.solved === 1 ? '' : 's'}`) },
+    { icon: '📝', title: 'Super Speller', ok: (r) => r.gold > 0, score: (r) => r.gold * 100 + r.solved, detail: (r) => plural(r.gold, 'Gold') },
+    { icon: '🎯', title: 'First Try', ok: (r) => r.firstBest >= 2, score: (r) => r.firstBest, detail: (r) => `${r.firstBest} words in a row` },
     { icon: '💥', title: 'Castle Crusher', ok: (r) => r.damage > 0, score: (r) => r.damage, detail: (r) => `${r.damage} damage` },
-    { icon: '⚡', title: 'Lightning Fingers', ok: (r) => r.fastestMs != null, score: (r) => -r.fastestMs, detail: (r) => `${r.fastestSec} s` },
-    { icon: '🎯', title: 'Sharp Eye', ok: (r) => r.checked >= 3 && r.accuracy > 0, score: (r) => r.accuracy, detail: (r) => `${r.accuracy}% right letters` },
-    { icon: '🏰', title: 'Tower Hunter', ok: (r) => r.towers > 0, score: (r) => r.towers, detail: (r) => `${r.towers} tower hit${r.towers === 1 ? '' : 's'}` },
-    { icon: '💪', title: 'Never Give Up', ok: (r) => r.solved > 0 && r.sends > r.solved, score: (r) => r.sends, detail: (r) => `${r.sends} sends` },
+    { icon: '👁️', title: 'Sharp Eye', ok: (r) => r.sharp > 0, score: (r) => r.sharp, detail: (r) => `${plural(r.sharp, 'hit')} on flag, window or target` },
+    { icon: '🛡️', title: 'Guardian', ok: (r) => r.guarded > 0, score: (r) => r.guarded, detail: (r) => `${r.guarded} damage stopped or repaired` },
+    { icon: '⚡', title: 'Lightning Fingers', ok: (r) => r.fast > 0, score: (r) => r.fast * 1000 - (r.fastestMs || 0) / 100, detail: (r) => plural(r.fast, 'Fast mark') },
+    { icon: '💪', title: 'Never Give Up', ok: (r) => r.solved > 0 && r.sends > r.solved, score: (r) => r.sends - r.solved, detail: (r) => `${plural(r.sends, 'send')} for ${plural(r.solved, 'word')}` },
   ];
   const out = [];
   const given = new Set();
@@ -208,7 +235,8 @@ function awards(rows) {
     const ranked = rows.filter(k.ok).sort((a, b) => k.score(b) - k.score(a));
     if (!ranked.length) continue;
     const pick = ranked.find((r) => !given.has(r.id));
-    // The last two awards are only for kids without a title yet.
+    // Awards are shared out: once the first four are given, the rest go only to kids
+    // without a title yet.
     if (!pick && out.length >= 4) continue;
     const r = pick || ranked[0];
     given.add(r.id);

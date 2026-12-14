@@ -151,7 +151,7 @@ export class BattleView {
     this.effects.push({ kind: 'text', x, y: y - 40, text: msg.destroyed ? `💥 Broken! ✋ ${msg.byName}` : `✋ ${msg.byName}!`, t: now, big: true });
     if (msg.destroyed) this.broken = true;
     this.shake = 8;
-    this.sounds?.('shield');
+    this.sounds?.('intercept');
   }
 
   /** The final damage of the rock in the air (server "resolve"), before it lands. */
@@ -273,6 +273,7 @@ export class BattleView {
       this.cracks = 0;
       this.broken = false;
       sounds?.('throw');
+      if (shot.wind) sounds?.('wind');
       this.ballRock = shot.rock || 'silver';
       if (shot.timeout) {
         const lp = launchPoint(shot.side);

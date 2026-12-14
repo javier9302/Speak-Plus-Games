@@ -6,6 +6,7 @@ import { startServer } from '../server/index.js';
 import { simulate, ROCKS, ZONES, damageFor, oscPower, targetPos, TARGET_SPOTS, guardWindow, GUARD_WIDTH } from '../public/shared/physics.js';
 import { pickWind, PRESETS } from '../server/game.js';
 import { waitFor, tierFor } from '../server/round.js';
+import { Stats } from '../server/stats.js';
 
 const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20, botTickMs: 15, secondMs: 300 } });
 const URL = `ws://localhost:${app.port}/ws`;
@@ -256,9 +257,9 @@ try {
 
   // Log
   const csv = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
-  assert.match(csv, /Aiko,play,2,\(1\) pos 2: L→X,1,5,[\d.]+,Silver,no,yes/);
-  assert.match(csv, /Ben,fly,1,,0,3,[\d.]+,Gold,yes,yes/);
-  assert.match(csv, /Chika,ice cream,1,\(1\) pos 3: E→X,1,\d+,[\d.]+,Timeout,no,no/);
+  assert.match(csv, /Aiko,play,medium,,2,\(1\) pos 2: L→X,1,5,[\d.]+,Silver,no,yes/);
+  assert.match(csv, /Ben,fly,medium,,1,,0,3,[\d.]+,Gold,yes,yes/);
+  assert.match(csv, /Chika,ice cream,medium,,1,\(1\) pos 3: E→X,1,\d+,[\d.]+,Timeout,no,no/);
   assert.ok(!csv.includes('Kenji'), 'kid without word is not in the log');
   ok('CSV record: sends, wrong letters by send and position, keys, time, medal, fast');
 
@@ -301,13 +302,14 @@ try {
   assert.deepEqual(st1.confusions, [{ pair: 'e→x', count: 1 }, { pair: 'l→x', count: 1 }]);
   assert.deepEqual([st1.teacher.throws, st1.teacher.hits], [1, 0]);
   // Ben (Gold) is the Super Speller, so Castle Crusher goes to the next kid: awards are shared out.
-  assert.ok(st1.awards.some((w) => w.title === 'Super Speller' && w.name === 'Ben'));
+  assert.ok(st1.awards.some((w) => w.title === 'Castle Crusher' && w.name === 'Aiko'));
+  assert.ok(st1.awards.some((w) => w.title === 'Sharp Eye' && w.name === 'Ben'), 'flag hit = Sharp Eye (Ben already has one, but nobody else hit the flag)');
   assert.ok(st1.awards.some((w) => w.title === 'Castle Crusher' && w.name === 'Aiko'));
   assert.deepEqual(st1.rows.find((r) => r.name === 'Ben').zones, { flag: 1 });
   const sc2 = await screen.wait((m) => m.phase === 'battle' && m.battle?.done, 'screen battle');
   assert.equal(sc2.kids.find((k) => k.name === 'Aiko').word, 'play', 'words are shown after the round');
   const statsCsv = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
-  assert.match(statsCsv, /Aiko,1,1,0,1,0,0,2,80,/);
+  assert.match(statsCsv, /Aiko,1,1,0,1,0,0,0,2,80,/);
   assert.match(statsCsv, /l→x,1/);
   assert.match(statsCsv, /throws\r\nround,name,rock,zone_hit,golden_target,points,damage,wind,too_slow,blocked,blocked_in_air\r\n1,Aiko,silver,tower,no,10,10,0,no,,\r\n1,Teacher,silver,miss,no,0,0,0,no,,\r\n1,Ben,gold,flag,no,15,23,0,no,,/);
   const csv2 = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
@@ -608,7 +610,7 @@ try {
   assert.equal(stats4.team.blocked, 5 + towerPts, 'team: shields + wall');
   const statsCsv4 = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
   assert.match(statsCsv4, /shields,damage_blocked,life_repaired,air_blocks,air_tries\r\n/);
-  assert.match(statsCsv4, /\r\nTeam wall,(,){15}\d+,\r\n/);
+  assert.match(statsCsv4, /\r\nTeam wall,(,){16}\d+,\r\n/);
   assert.match(statsCsv4, /,5 \(shield\),\r\n/);
   ok('record and stats: action, damage blocked, life repaired, shields');
   T.send({ t: 'reset' });
@@ -690,6 +692,74 @@ try {
   ok('two kids block = the rock breaks in the air; record and stats show the blocks');
   T.send({ t: 'settings', intercept: 'off', shield: true, repair: true, streak: true });
   T.send({ t: 'reset' });
+
+  // ── Word difficulty, Auto life ──
+  T.send({ t: 'settings', preset: 'easy', shield: false, repair: false, streak: false, castleHp: 'auto', easyNoGold: true, hardBonus: 'tier', waitStart: 0, waitStep: 0, waitMax: 0 });
+  await T.wait((m) => m.settings.easyNoGold && !m.settings.shield && m.settings.trajectory === 'always', 'level settings');
+  for (const [c, w, lv] of [[aiko, 'a', 'hard'], [ben2, 'b', 'hard'], [chika, 'c', 'easy'], [kenji, 'k', 'hard']]) {
+    c.word = w;
+    T.send({ t: 'assign', id: c.id, word: w, level: lv });
+  }
+  T.send({ t: 'level', id: ben2.id, level: 'hard' });
+  s = await T.wait((m) => m.phase === 'setup' && m.players.filter((p) => p.word).length === 4 && m.players.find((p) => p.id === chika.id).level === 'easy', 'levels set');
+  assert.equal(s.castles.max, 100, 'Auto, easy throwing, no defense: 25 per kid');
+  assert.deepEqual([s.autoLife.kids, s.autoLife.throwing, s.autoLife.defense, s.autoLife.life], [4, 1, 1, 100]);
+  s = await playRound([[aiko, 'a'], [ben2, 'x', 'b'], [chika, 'c'], [kenji, 'x', 'x', 'k']]);
+  const lv = (c) => s.results.rows.find((r) => r.id === c.id);
+  assert.deepEqual([lv(aiko).tier, lv(aiko).fast, lv(aiko).bonus], ['gold', true, 'tier'], 'Hard + Gold = Gold + Fast');
+  assert.deepEqual([lv(ben2).tier, lv(ben2).bonus], ['gold', 'tier'], 'Hard: Silver → Gold');
+  assert.deepEqual([lv(kenji).tier, lv(kenji).bonus], ['silver', 'tier'], 'Hard: Bronze → Silver');
+  assert.deepEqual([lv(chika).tier, lv(chika).bonus], ['silver', null], 'Easy at the first Send: Silver (setting on)');
+  assert.equal(chika.state.you.level, 'easy');
+  const csv6 = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
+  assert.match(csv6, /,Aiko,a,hard,medal up,1,/);
+  assert.match(csv6, /,Chika,c,easy,,1,/);
+  ok('word difficulty: Hard moves the medal up (Gold → Fast), Easy gives no Gold at the first Send');
+  // Auto life follows the throw difficulty and defense until the first throw.
+  T.send({ t: 'settings', preset: 'normal', shield: true });
+  s = await T.wait((m) => m.settings.shield && m.settings.osc, 'normal + defense');
+  const f = 0.95 * 0.95 * 0.9 * 0.9;
+  assert.equal(s.castles.max, Math.round((4 * 25 * f) / 5) * 5, 'Normal throwing + defense: less life');
+  assert.equal(s.autoLife.life, s.castles.max);
+  T.send({ t: 'settings', castleHp: 120 });
+  s = await T.wait((m) => m.castles.max === 120, 'typed life');
+  T.send({ t: 'settings', castleHp: 'auto' });
+  await T.wait((m) => m.settings.castleHp === 'auto');
+  ok('Auto life: kids × 25 × throw difficulty × defense, shown in the panel; a typed number wins');
+  // Hard bonus = an extra shield (even over the maximum).
+  T.send({ t: 'reset' });
+  T.send({ t: 'settings', hardBonus: 'shield', shieldMax: 1, preset: 'easy' });
+  await T.wait((m) => m.phase === 'setup' && m.settings.hardBonus === 'shield' && m.settings.shieldMax === 1);
+  for (const c of [aiko, ben2]) T.send({ t: 'assign', id: c.id, word: c.word, level: 'hard' });
+  s = await playRound([[aiko, 'a'], [ben2, 'x', 'b']]);
+  assert.deepEqual([lv(aiko).tier, lv(aiko).bonus, lv(ben2).tier], ['gold', 'shield', 'silver'], 'shield bonus: the medal stays');
+  assert.equal(s.defense.shields, 2, 'two Hard words = two shields, over the maximum');
+  ok('Hard word bonus can be an extra shield instead');
+  T.send({ t: 'settings', hardBonus: 'tier', easyNoGold: false, shieldMax: 2 });
+  T.send({ t: 'reset' });
+
+  // ── Awards (shared out) and each kid's end card ──
+  {
+    const st = new Stats();
+    const word = (id, name, tier, sends, fast = false, wrong = []) =>
+      st.addWord({ id, name, status: 'won', tier, sends, fast, keys: 3, checked: 3, wrong, timeMs: fast ? 2000 : 9000, level: 'medium' }, 1);
+    for (let i = 0; i < 3; i++) word('a', 'Ann', 'gold', 1);
+    word('b', 'Ben', 'gold', 1, true);
+    word('b', 'Ben', 'gold', 1, true);
+    word('c', 'Cara', 'silver', 2, false, [{ n: 1, i: 0, exp: 'b', got: 'd' }]);
+    word('d', 'Dan', 'bronze', 3);
+    st.addBlocked({ id: 'c', name: 'Cara' }, 10);
+    st.addAction({ id: 'c', name: 'Cara' }, 'shield');
+    st.addShot({ side: 'team', hit: 'flag', damage: 20, rock: 'bronze' }, { id: 'd', name: 'Dan' }, 1);
+    const sum = st.summary();
+    const got = Object.fromEntries(sum.awards.map((w) => [w.title, w.name]));
+    assert.deepEqual(got, { 'Super Speller': 'Ann', 'First Try': 'Ben', 'Castle Crusher': 'Dan', 'Sharp Eye': 'Dan', Guardian: 'Cara' });
+    const cara = sum.rows.find((r) => r.name === 'Cara');
+    assert.deepEqual(cara.rounds, [{ round: 1, tier: 'silver', fast: false, level: 'medium', bonus: null }]);
+    assert.deepEqual([cara.actions.shield, cara.mixups], [1, [{ pair: 'b→d', count: 1 }]]);
+    assert.equal(sum.rows.find((r) => r.name === 'Ben').firstBest, 2);
+  }
+  ok('awards: Super Speller, First Try, Castle Crusher, Sharp Eye, Guardian… shared out; end card data per kid');
 
   // Test bots: they spell, send and throw on their own.
   T.send({ t: 'reset' });

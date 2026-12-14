@@ -17,6 +17,20 @@ import { enemyOf, ZONE_POINTS, ROCKS, oscPower, oscPeriod, TARGET_SPOTS, guardWi
 export const LIFE_PER_KID = 25;
 export const MIN_AUTO_LIFE = 50;
 
+// Auto life also looks at how hard throwing is and at defense: when the kids hit less
+// (no guide, wind, power bar) or throw less (Shield / Repair use a throw), a game would
+// last longer, so the castles get less life. Easy throwing = 1. Estimated, not measured:
+// the teacher can always type a number instead.
+const LIFE_FACTORS = {
+  trajectory: { always: 1, gold: 0.95, first: 0.95, short: 0.9, off: 0.85 },
+  wind: { off: 1, light: 0.95, strong: 0.85, random: 0.9 },
+  osc: { false: 1, true: 0.9 },
+  defense: 0.9, // Shield or Repair on
+};
+export const LEVELS = ['easy', 'medium', 'hard'];
+const HARD_BONUS = ['tier', 'shield'];
+const TIER_UP = { bronze: 'silver', silver: 'gold' };
+
 // Defense: on their turn a kid chooses Attack, Shield (Gold) or Repair (Gold, Silver).
 export const ACTION_SECONDS = 8;   // no choice in time = Attack
 export const WALL_BLOCKS = 2;      // the streak wall stops this many teacher rocks
@@ -75,6 +89,11 @@ export const DEFAULT_SETTINGS = {
   waitMax: 5,
   goldMax: 1,
   silverMax: 2,
+  // Word difficulty (set per word in the panel). A Hard word moves the medal one step up
+  // (Gold → Gold + Fast) or gives an extra shield. easyNoGold: an Easy word right at the
+  // first Send is Silver, not Gold.
+  hardBonus: 'tier',
+  easyNoGold: false,
   // Rocks & zones: points per castle zone, damage × per rock (from the medal),
   // and the rock the teacher throws.
   zonePoints: { ...ZONE_POINTS },
@@ -156,7 +175,27 @@ export class Game {
   /** Castle life for this many kids, from the setting ('auto' or a fixed number). */
   lifeFor(kids) {
     if (this.settings.castleHp !== 'auto') return this.settings.castleHp;
-    return Math.max(MIN_AUTO_LIFE, kids * LIFE_PER_KID);
+    return this.autoLife(kids).life;
+  }
+
+  /** The Auto life and how it was worked out (shown in the panel). */
+  autoLife(kids) {
+    const st = this.settings;
+    const parts = {
+      throwing: LIFE_FACTORS.trajectory[st.trajectory] * LIFE_FACTORS.wind[st.wind] * LIFE_FACTORS.osc[String(Boolean(st.osc))],
+      defense: st.shield || st.repair ? LIFE_FACTORS.defense : 1,
+    };
+    const factor = parts.throwing * parts.defense;
+    const min = Math.round((MIN_AUTO_LIFE * factor) / 5) * 5;
+    const life = Math.max(min, Math.round((kids * LIFE_PER_KID * factor) / 5) * 5);
+    return { kids, perKid: LIFE_PER_KID, throwing: Math.round(parts.throwing * 100) / 100, defense: parts.defense, life };
+  }
+
+  /** Kids the Auto life counts now: those with a word, or everybody before any word. */
+  lifeKids() {
+    const all = this.players.list();
+    if (this.roundNo >= 1) return all.filter((p) => p.status !== 'idle' && p.status !== 'sitout').length || all.length;
+    return all.filter((p) => p.word).length || all.length;
   }
 
   setLife(hp) {
@@ -175,9 +214,7 @@ export class Game {
    */
   refreshAutoLife() {
     if (this.phase !== 'setup' || this.roundNo !== 0 || !this.castlesUntouched()) return;
-    const all = this.players.list();
-    const withWord = all.filter((p) => p.word).length;
-    this.setLife(this.lifeFor(withWord || all.length));
+    this.setLife(this.lifeFor(this.lifeKids()));
   }
 
   startRound() {
@@ -223,7 +260,8 @@ export class Game {
       if (p.status === 'lost') teacher++;
       if (p.status === 'won' || p.status === 'lost') {
         p.logRow = this.log.add(this.roundNo, p); // the throw is added to it in the battle
-        this.stats.addWord(p);
+        this.stats.addWord(p, this.roundNo);
+        for (const sh of this.defense.shields) if (sh.by === p.id && sh.round === this.roundNo && !sh.row) sh.row = p.logRow;
       }
     }
     this.results = {
@@ -233,7 +271,7 @@ export class Game {
       rows: this.players
         .list()
         .filter((p) => p.status === 'won' || p.status === 'lost')
-        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won', tier: p.tier, fast: p.fast, sends: p.sends })),
+        .map((p) => ({ id: p.id, name: p.name, word: p.word, won: p.status === 'won', tier: p.tier, fast: p.fast, sends: p.sends, level: p.level, bonus: p.bonus })),
       ...this.streakFor(),
     };
     this.votes = new Map();
@@ -382,6 +420,8 @@ export class Game {
     if (this.phase !== 'battle' || !b || b.busy || b.turn?.by !== p.id || b.turn.stage !== 'choose') return;
     if (!ACTIONS.includes(kind) || this.actionsFor(p)[kind] !== 'ok') return;
     if (p.logRow) p.logRow.action = ACTION_NAMES[kind] + (auto ? ' (auto)' : '');
+    this.stats.addAction(p, kind);
+    b.turn.chose = true;
     if (kind === 'attack') return this.beginAim();
     clearTimeout(this.turnHandle);
     let amount = 0;
@@ -490,6 +530,8 @@ export class Game {
       else Object.assign(by.logRow, { rock: shot.rock, zone, damage: shot.damage });
       if (!isSuper && !by.logRow.action) by.logRow.action = ACTION_NAMES.attack;
     }
+    // A throw without a choice (defense off, or Auto throw) is an Attack too.
+    if (by && !isSuper && !b.turn.chose) this.stats.addAction(by, 'attack');
     this.lastShot = { ...shot, byName: by ? by.name : 'Teacher', points: undefined };
     this.sendAll({ t: 'shot', ...shot, byName: this.lastShot.byName });
     this.broadcast();
@@ -530,6 +572,29 @@ export class Game {
       if (sh.row) sh.row.blocked = (Number(sh.row.blocked) || 0) + shot.blocked;
     } else return;
     shot.damage -= shot.blocked;
+  }
+
+  /**
+   * Word difficulty. Easy (if the teacher wants): no Gold at the first Send.
+   * Hard: the medal goes one step up (Gold → Gold + Fast), or the team gets an extra shield
+   * (it may go over the maximum: it is the kid's reward).
+   */
+  applyLevel(p) {
+    const st = this.settings;
+    if (p.level === 'easy' && st.easyNoGold && p.tier === 'gold') {
+      p.tier = 'silver';
+      p.fast = false;
+    }
+    if (p.level !== 'hard') return;
+    if (st.hardBonus === 'shield' && st.shield) {
+      this.defense.shields.push({ round: this.roundNo, by: p.id, row: null, bonus: true });
+      this.stats.addShield(p);
+      p.bonus = 'shield';
+    } else {
+      if (p.tier === 'gold') p.fast = true;
+      else p.tier = TIER_UP[p.tier] || p.tier;
+      p.bonus = 'tier';
+    }
   }
 
   /** Kids who may block a teacher rock this round: Gold or Silver, and here. */
@@ -698,6 +763,7 @@ export class Game {
           p.wonAt = Date.now();
           p.tier = tierFor(p.sends, this.settings);
           p.fast = p.tier === 'gold' && p.timeMs < this.timer.durationMs / 2;
+          this.applyLevel(p);
         }
         this.sendToPlayer(p.id, { t: 'checked', ok: res.ok, wrong: res.wrong, waitMs: res.waitMs, tier: p.tier, fast: p.fast });
         this.checkRoundOver();
@@ -738,7 +804,15 @@ export class Game {
         const word = cleanWord(msg.word);
         if (word === null) return `"${String(msg.word).slice(0, 30)}" can only use the letters A–Z (spaces, - and ' are OK), up to ${LIMITS.maxWord}.`;
         p.word = word;
+        if (LEVELS.includes(msg.level)) p.level = msg.level;
         this.refreshAutoLife();
+        return null;
+      }
+      case 'level': {
+        // Word difficulty, next to each word in the panel.
+        if (this.phase !== 'setup') return 'You can change words only before the round starts.';
+        const p = this.players.get(msg.id);
+        if (p && LEVELS.includes(msg.level)) p.level = msg.level;
         return null;
       }
       case 'start':
@@ -821,6 +895,8 @@ export class Game {
     if (msg.goldMax != null) this.settings.goldMax = clamp(msg.goldMax, 1, 5);
     if (msg.silverMax != null) this.settings.silverMax = clamp(msg.silverMax, 1, 10);
     if (this.settings.silverMax < this.settings.goldMax) this.settings.silverMax = this.settings.goldMax;
+    if (HARD_BONUS.includes(msg.hardBonus)) this.settings.hardBonus = msg.hardBonus;
+    if (msg.easyNoGold != null) this.settings.easyNoGold = Boolean(msg.easyNoGold);
     // Rocks & zones: used from the next battle.
     if (msg.zonePoints === 'default') this.settings.zonePoints = { ...ZONE_POINTS };
     else if (msg.zonePoints && typeof msg.zonePoints === 'object') {
@@ -860,11 +936,12 @@ export class Game {
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
-      // Before the first throw of a game the new life is used at once; otherwise at the next reset.
-      if (this.castlesUntouched() && (this.phase === 'setup' || this.phase === 'round' || this.phase === 'results')) {
-        const all = this.players.list();
-        this.setLife(this.lifeFor(all.filter((p) => p.word).length || all.length));
-      }
+    }
+    // Before the first throw of a game a new life (fixed, or Auto after a throw or defense
+    // setting changed) is used at once; otherwise from the next New game.
+    if (this.roundNo <= 1 && this.castlesUntouched() && ['setup', 'round', 'results'].includes(this.phase)) {
+      const life = this.lifeFor(this.lifeKids());
+      if (life !== this.castles.max) this.setLife(life);
     }
     return null;
   }
@@ -954,6 +1031,8 @@ export class Game {
           tier: p.tier,
           fast: p.fast,
           vote: this.votes.get(p.id) || null,
+          level: p.word ? p.level : null,
+          bonus: p.bonus,
           // Interception: may this kid press Block now, and what happened to the press.
           canBlock: Boolean(this.guard && !this.guard.done && this.blockers().includes(p)),
           blockTry: this.guard && this.guard.tries.has(p.id) ? this.guard.tries.get(p.id) : null,
@@ -965,6 +1044,7 @@ export class Game {
   teacherView() {
     const v = this.common();
     v.settings = this.settings;
+    v.autoLife = this.autoLife(this.lifeKids());
     v.players = this.players.list().map((p) => ({
       id: p.id,
       name: p.name,
@@ -980,6 +1060,8 @@ export class Game {
       lockedUntil: p.lockedUntil,
       tier: p.tier,
       fast: p.fast,
+      level: p.level,
+      bonus: p.bonus,
     }));
     v.log = this.log.rows.slice(-200);
     v.stats = this.stats.summary();
@@ -1006,6 +1088,8 @@ export class Game {
         sends: p.sends,
         tier: p.tier,
         fast: p.fast,
+        level: p.word ? p.level : null,
+        bonus: p.bonus,
       };
     });
     return v;

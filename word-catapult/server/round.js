@@ -49,8 +49,10 @@ export class RoundTimer {
 
 /** Prepare a kid for a new round with this word. */
 export function setWord(player, word) {
+  const level = player.level || 'medium'; // set by the teacher with the word
   Object.assign(player, emptyRound());
   player.word = word;
+  player.level = level;
   player.locked = [...word].map((ch) => !isTypeable(ch));
   player.typed = [...word].map(() => null);
   player.cursor = nextEmpty(player);

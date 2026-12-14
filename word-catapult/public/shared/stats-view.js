@@ -35,6 +35,23 @@ export function awardsHTML(stats) {
     .join('');
 }
 
+/**
+ * One kid's end-of-game card (tablet): medal of each round, average Sends, zones hit,
+ * actions chosen and the kid's own letters to practise.
+ */
+export function kidCardHTML(r) {
+  const medals = r.rounds.map((x) => `<span title="Round ${x.round}">${x.tier ? MEDALS[x.tier] : '⏰'}${x.fast ? '⚡' : ''}${x.level === 'hard' ? '🌶️' : ''}</span>`).join('');
+  const acts = [['⚔️', r.actions.attack], ['🛡️', r.actions.shield], ['🔧', r.actions.repair]].filter(([, n]) => n).map(([i, n]) => `${i}×${n}`).join(' ');
+  const mix = r.mixups.map((m) => `<b>${esc(m.pair.toUpperCase())}</b>`).join(' ');
+  return `<div class="kid-end">
+    <div class="ke-row"><span>Medals</span><div class="ke-medals">${medals || '–'}</div></div>
+    <div class="ke-row"><span>Sends per word</span><b>${r.avgSends ?? '–'}</b></div>
+    <div class="ke-row"><span>Hits</span><div>${zonesHTML(r.zones) || '–'}</div></div>
+    <div class="ke-row"><span>Actions</span><div>${acts || '–'}</div></div>
+    <div class="ke-row"><span>Letters to practise</span><div>${mix || 'None! 🎉'}</div></div>
+  </div>`;
+}
+
 /** "🛡️2 −15 🔧+8": shields made, damage they stopped, life repaired. */
 export function defenseHTML(r) {
   const out = [];

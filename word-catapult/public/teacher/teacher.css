@@ -507,6 +507,8 @@ a.btn {
   gap: 8px 14px;
   flex: 1 1 260px;
   margin: 0;
+  /* Rows stay at the top when a box in the same line is taller. */
+  align-content: flex-start;
 }
 .settings legend {
   font-weight: 900;
@@ -570,3 +572,26 @@ button.small { padding: 6px 12px; min-height: 0; font-size: 14px; }
   align-items: center;
   margin-left: 8px;
 }
+
+/* Word + difficulty in each kid's row */
+.word-cell {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.word-cell .level {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 0 4px;
+  border-radius: 10px;
+}
+
+.word-cell .level.hard {
+  background: #ffe3dc;
+  border-color: #eb5757;
+  font-weight: 700;
+}
+
+.settings fieldset.rewards { flex-basis: 420px; }
+.settings fieldset.rewards label { flex-wrap: wrap; }

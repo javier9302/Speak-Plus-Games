@@ -123,7 +123,10 @@ $('btn-next').onclick = () => send('nextRound');
 $('btn-auto').onclick = () => send('auto');
 $('btn-skip-throw').onclick = () => send('skip');
 $('set-duration').onchange = (e) => send('settings', { duration: Number(e.target.value) });
+// Typing a life always means "Fixed" (also from Auto).
 $('set-hp').onchange = (e) => send('settings', { castleHp: Number(e.target.value) });
+$('set-hard-bonus').onchange = (e) => send('settings', { hardBonus: e.target.value });
+$('set-easy-no-gold').onchange = (e) => send('settings', { easyNoGold: e.target.checked });
 $('set-hp-mode').onchange = (e) =>
   send('settings', { castleHp: e.target.value === 'auto' ? 'auto' : Number($('set-hp').value) || state.castles.max });
 $('set-tablet-sound').onchange = (e) => send('settings', { tabletSound: e.target.checked });
@@ -222,10 +225,17 @@ function makeRow(p) {
   tr.innerHTML = `
     <td class="name"><span class="dot"></span><span class="n"></span></td>
     <td><span class="badge"></span></td>
-    <td><input class="word-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" /></td>
+    <td><div class="word-cell"><input class="word-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" />
+      <select class="level" title="Word difficulty. Hard = a bonus for the kid.">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">🌶️ Hard</option>
+      </select></div></td>
     <td class="live"><div class="slots"></div><div class="wrong"></div></td>
     <td><button class="remove" title="Remove this kid">✕</button></td>`;
   const input = tr.querySelector('input');
+  const level = tr.querySelector('.level');
+  level.addEventListener('change', () => send('level', { id: tr.dataset.id, level: level.value }));
   const assign = () => {
     const word = input.value.trim();
     const p = state?.players.find((x) => x.id === tr.dataset.id);
@@ -242,7 +252,7 @@ function makeRow(p) {
   const removeBtn = tr.querySelector('.remove');
   confirmButton(removeBtn, () => send('remove', { id: tr.dataset.id }));
   removeBtn.textContent = '✕';
-  return { tr, input };
+  return { tr, input, level };
 }
 
 function focusNext(input) {
@@ -301,6 +311,9 @@ function renderRows() {
     // Never overwrite what the teacher is typing.
     if (document.activeElement !== r.input) r.input.value = p.word;
     r.input.disabled = !editable;
+    if (document.activeElement !== r.level) r.level.value = p.level || 'medium';
+    r.level.disabled = !editable;
+    r.level.classList.toggle('hard', p.level === 'hard');
     r.input.classList.toggle('saved', Boolean(p.word) && r.input.value.trim().toLowerCase() === p.word);
     const slots = r.tr.querySelector('.slots');
     // Green = right (locked) · grey = typed, not sent yet.
@@ -362,8 +375,15 @@ function render() {
   // Castle life: "Auto" shows the life it chose (read-only); "Fixed" lets the teacher type it.
   const auto = s.settings.castleHp === 'auto';
   $('set-hp-mode').value = auto ? 'auto' : 'fixed';
-  $('set-hp').readOnly = auto;
   if (document.activeElement !== $('set-hp')) $('set-hp').value = auto ? s.castles.max : s.settings.castleHp;
+  // How Auto works it out: kids × 25 × throw difficulty × defense.
+  const al = s.autoLife;
+  $('auto-life').textContent = al
+    ? `${auto ? 'Auto' : 'Auto would be'}: ${al.kids} kid${al.kids === 1 ? '' : 's'} × ${al.perKid}${al.throwing !== 1 ? ` × ${al.throwing} (throwing)` : ''}${al.defense !== 1 ? ` × ${al.defense} (defense)` : ''} = ${al.life}` +
+      (auto && al.life !== s.castles.max ? ` · this game: ${s.castles.max}` : '')
+    : '';
+  $('set-hard-bonus').value = s.settings.hardBonus;
+  $('set-easy-no-gold').checked = s.settings.easyNoGold;
 
   $('set-tablet-sound').checked = s.settings.tabletSound;
   const setNum = (id, v) => {
@@ -512,11 +532,12 @@ function renderResults() {
       <span style="background:var(--blue)">Team: ${r.teamShots} throw${r.teamShots === 1 ? '' : 's'}</span>
       <span style="background:var(--red)">Teacher: ${r.teacherShots} throw${r.teacherShots === 1 ? '' : 's'}</span>
     </div>
-    <div>${r.rows.map((x) => `${x.won ? medalHTML(x) : '✗ Time’s up'} ${esc(x.name)} <small>(${esc(x.word)}${x.won ? `, ${x.sends} send${x.sends === 1 ? '' : 's'}` : ''})</small>`).join(' · ')}</div>
+    <div>${r.rows.map((x) => `${x.won ? medalHTML(x) : '✗ Time’s up'} ${esc(x.name)} <small>(${esc(x.word)}${x.level === 'hard' ? ' 🌶️' : x.level === 'easy' ? ' · easy' : ''}${x.won ? `, ${x.sends} send${x.sends === 1 ? '' : 's'}` : ''})${BONUS_TEXT[x.bonus] ? ` ${BONUS_TEXT[x.bonus]}` : ''}</small>`).join(' · ')}</div>
     ${streakHTML(r)}`;
 }
 
 const PRIZE_TEXT = { super: '💥 Super shot', wall: '🧱 Wall', both: '💥 Super shot + 🧱 Wall' };
+const BONUS_TEXT = { tier: '⬆️ medal up', shield: '🛡️ extra shield' };
 
 /** Team streak: the prize, or the votes so far with buttons to decide (needed on a tie). */
 function streakHTML(r) {
@@ -551,7 +572,7 @@ function renderLog() {
       (r) => `<tr>
         <td>${r.round}</td>
         <td>${esc(r.name)}</td>
-        <td><b>${esc(r.word)}</b></td>
+        <td><b>${esc(r.word)}</b>${r.level === 'hard' ? ' 🌶️' : r.level === 'easy' ? ' <small>easy</small>' : ''}${r.bonus ? ` <small>${esc(r.bonus)}</small>` : ''}</td>
         <td>${r.sends}</td>
         <td>${esc(r.wrong) || '–'}</td>
         <td>${r.keys}</td>

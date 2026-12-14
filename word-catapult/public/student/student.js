@@ -4,7 +4,7 @@
 import { connect, secondsLeft, esc } from '/shared/socket.js';
 import { BattleView } from '/shared/battle-view.js';
 import { unlock, play, setMuted } from '/shared/sounds.js';
-import { awardsHTML, MEDALS, MEDAL_NAMES } from '/shared/stats-view.js';
+import { awardsHTML, kidCardHTML, MEDALS, MEDAL_NAMES } from '/shared/stats-view.js';
 import { typeIn, eraseOne, selectBox, isFull } from '/shared/spell.js';
 
 const $ = (id) => document.getElementById(id);
@@ -182,6 +182,7 @@ function pressErase() {
 function pressSend() {
   if (!canEdit() || !isFull(box)) return;
   seq++;
+  play('send');
   net.send({ t: 'send', seq });
 }
 
@@ -190,6 +191,7 @@ function onChecked({ ok, wrong, waitMs }) {
   if (ok) return; // the new state shows the medal and the party
   play('bad');
   for (const w of wrong) flash.set(w.i, w.ch);
+  setTimeout(() => play('vanish'), 450);
   setTimeout(() => {
     flash = new Map();
     if (state?.phase === 'round') renderSlots($('slots'), state.you.slots, true);
@@ -267,6 +269,7 @@ function render() {
   if (you.status !== lastStatus) {
     if (you.status === 'won') {
       play('win');
+      play('medal');
       confetti();
     }
     if (you.status === 'lost' && lastStatus === 'playing') play('lose');
@@ -329,6 +332,9 @@ function renderRound() {
   renderSend();
   const n = state.you.sends;
   $('sends').textContent = n ? `Sent ${n} time${n === 1 ? '' : 's'}` : 'Fill every box, then Send!';
+  // A Hard word is a chance, not a punishment: say there is a bonus.
+  $('prompt').textContent = state.you.level === 'hard' ? '🌶️ Hard word = bonus!' : 'Spell your word!';
+  $('prompt').classList.toggle('hard', state.you.level === 'hard');
   // After a reload too: the server says until when the keyboard waits.
   if (waiting()) showWait();
   $('paused').classList.toggle('hidden', !state.round?.paused);
@@ -359,7 +365,8 @@ function renderResult() {
     medal.className = `res-medal ${you.tier}`;
     medal.innerHTML = `<span class="big-icon">${MEDALS[you.tier]}</span><b>${MEDAL_NAMES[you.tier]}!</b>
       <small>${you.sends === 1 ? 'Right the first time!' : `Right after ${you.sends} sends`}</small>
-      ${you.fast ? '<span class="fast">⚡ Fast!</span>' : ''}`;
+      ${you.fast ? '<span class="fast">⚡ Fast!</span>' : ''}
+      ${you.bonus === 'tier' ? '<span class="bonus">🌶️ Hard word: medal up!</span>' : you.bonus === 'shield' ? '<span class="bonus">🌶️ Hard word: +1 🛡️ shield!</span>' : ''}`;
   }
   $('res-title').className = 'res-title ' + (won ? 'won' : 'lost');
   renderSlots($('res-slots'), you.slots, false);
@@ -576,7 +583,7 @@ function renderOverCard(won) {
   $('my-stats').innerHTML = me
     ? `<div><b>${me.solved}/${me.words}</b>words</div>
        <div><b>${me.accuracy == null ? '–' : me.accuracy + '%'}</b>right letters</div>
-       <div><b>${me.hits}/${me.throws}</b>hits</div>`
+       <div><b>${me.hits}/${me.throws}</b>hits</div>` + kidCardHTML(me)
     : '';
   $('over-awards').innerHTML = awardsHTML(st);
   // Highlight this kid's own awards.

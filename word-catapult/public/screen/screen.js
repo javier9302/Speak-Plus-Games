@@ -94,9 +94,9 @@ function kidCard(k, showWord) {
   // Boxes only: right (green), typed but not sent (light), empty. Never letters.
   const boxes = k.boxes ? `<div class="boxes">${k.boxes.map((b) => `<i class="${['', 'on', 'gap', 'typed'][b]}"></i>`).join('')}</div>` : '';
   return `<div class="kid-card ${k.status}">
-    <div class="kname">${esc(k.name)}</div>
+    <div class="kname">${esc(k.name)}${k.level === 'hard' ? ' 🌶️' : ''}</div>
     ${showWord && k.word ? `<div class="kword">${esc(k.word)}</div>` : boxes}
-    ${k.status === 'won' ? `<div class="kmedal">${medalHTML(k)}</div>` : ''}
+    ${k.status === 'won' ? `<div class="kmedal">${medalHTML(k)}${k.bonus === 'tier' ? ' <small>⬆️ Hard word</small>' : k.bonus === 'shield' ? ' <small>+🛡️</small>' : ''}</div>` : ''}
     <div class="kstate">${label || ''}${k.status === 'playing' && k.sends ? ` · sent ${k.sends}×` : ''}</div>
   </div>`;
 }

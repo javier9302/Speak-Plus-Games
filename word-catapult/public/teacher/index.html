@@ -59,12 +59,20 @@
         <label>+ <input id="set-wait-step" type="number" min="0" max="2" step="0.5" /> s each time</label>
         <label>up to <input id="set-wait-max" type="number" min="0" max="8" step="0.5" /> s</label>
       </fieldset>
-      <fieldset>
+      <fieldset class="rewards">
         <legend>Rewards</legend>
         <p class="help">Medal for a word, by the number of Sends. ⚡ Fast = Gold in less than half the time.</p>
         <label>🥇 Gold up to Send <input id="set-gold" type="number" min="1" max="5" step="1" /></label>
         <label>🥈 Silver up to Send <input id="set-silver" type="number" min="1" max="10" step="1" /></label>
         <span class="help">🥉 Bronze: after that</span>
+        <p class="help">Word difficulty: choose Easy / Medium / Hard next to each word.</p>
+        <label title="What a kid gets for spelling a Hard word">🌶️ Hard word gives
+          <select id="set-hard-bonus">
+            <option value="tier">a better medal (Gold → Gold + Fast)</option>
+            <option value="shield">an extra shield</option>
+          </select>
+        </label>
+        <label title="An Easy word right at the first Send gives Silver, not Gold"><input id="set-easy-no-gold" type="checkbox" /> Easy word: no Gold at the first Send</label>
       </fieldset>
       <fieldset class="wide">
         <legend>Throw difficulty</legend>
@@ -162,8 +170,17 @@
         </label>
       </fieldset>
       <fieldset class="wide">
-        <legend>Rocks &amp; zones</legend>
-        <p class="help">Points for each part of the castle. The rock (from the medal) multiplies them. Used from the next battle.</p>
+        <legend>Castle</legend>
+        <label title="Auto: worked out from the kids, the throw difficulty and the defense. Type a number to choose it yourself.">
+          Life
+          <select id="set-hp-mode">
+            <option value="auto">Auto</option>
+            <option value="fixed">Fixed</option>
+          </select>
+          <input id="set-hp" type="number" min="10" max="1000" step="5" />
+        </label>
+        <span id="auto-life" class="help"></span>
+        <p class="help">Rocks &amp; zones: points for each part of the castle. The rock (from the medal) multiplies them. Used from the next battle.</p>
         <div id="zone-points" class="zone-points"></div>
         <button id="btn-zones-default" class="secondary small" type="button">Reset to default</button>
         <div class="rock-mults">
@@ -178,17 +195,6 @@
             </select>
           </label>
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>Castle</legend>
-        <label title="Auto: 25 life per kid (4 kids = 100). One tower hit takes 10.">
-          Life
-          <select id="set-hp-mode">
-            <option value="auto">Auto</option>
-            <option value="fixed">Fixed</option>
-          </select>
-          <input id="set-hp" type="number" min="10" max="1000" step="10" />
-        </label>
       </fieldset>
     </section>
 

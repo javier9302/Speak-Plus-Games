@@ -71,6 +71,8 @@ export class Players {
 export function emptyRound() {
   return {
     word: '',          // target, lower case
+    level: 'medium',   // word difficulty set by the teacher: easy · medium · hard
+    bonus: null,       // Hard word reward: 'tier' (medal one step up) or 'shield'
     locked: [],        // locked[i] === true when box i is right (spaces, - and ' start locked)
     typed: [],         // letters typed in open boxes, not sent yet (null = empty)
     cursor: -1,        // box where the next key goes

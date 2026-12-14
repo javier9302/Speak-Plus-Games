@@ -71,6 +71,22 @@ const SOUNDS = {
   shield: () => [440, 660, 880].forEach((f, i) => tone(f, i * 0.06, 0.3, { type: 'sine', vol: 0.12, slide: 120 })),
   repair: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.12, { type: 'triangle', vol: 0.12 })),
   vote: () => tone(700, 0, 0.08, { type: 'triangle', vol: 0.1 }),
+  // Send pressed: a short "whoosh up"
+  send: () => tone(500, 0, 0.12, { type: 'triangle', vol: 0.12, slide: 400 }),
+  // Wrong letters disappear: falling blips
+  vanish: () => [600, 450, 320].forEach((f, i) => tone(f, i * 0.07, 0.09, { type: 'square', vol: 0.07, slide: -120 })),
+  // A medal: bright bell
+  medal: () => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.25 + i * 0.07, 0.35, { type: 'sine', vol: 0.1 })),
+  // A rock blocked in the air: crack
+  intercept: () => {
+    noise(0, 0.18, 0.5, 2500);
+    tone(880, 0, 0.2, { type: 'square', vol: 0.08, slide: -500 });
+  },
+  // Wind: soft blowing noise
+  wind: () => {
+    noise(0, 1.2, 0.18, 500);
+    noise(0.4, 1, 0.12, 700);
+  },
   join: () => [660, 990].forEach((f, i) => tone(f, i * 0.08, 0.1, { type: 'triangle', vol: 0.12 })),
   fanfare: () => [523, 523, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.2, { type: 'square', vol: 0.08 })),
 };
