@@ -1,0 +1,59 @@
+/* Beat the Teacher: shared by /host, /screen and /play.
+   Brand tokens copied from the hub's shared/styles.css (this folder is served on
+   its own by the Node server, so it can't link ../shared/). */
+[hidden]{display:none!important}
+:root{
+  --washi:#F7F4EE; --indigo:#1F2F5C; --vermilion:#E8483B; --sky:#9DB4E0;
+  --bg:#F7F4EE; --surface:#FFFFFF; --fg:#1F2F5C; --muted:#4A5578; --line:#E4DFD4;
+  --primary:#1F2F5C; --primary-fg:#F7F4EE; --accent:#E8483B; --accent-soft:#FBE3E0;
+  --field:#EFEBE2; --good:#2E7D5B; --good-soft:#DDF3E6; --warn:#9A6700; --warn-soft:#FFF4D1;
+  --a0:#E8483B; --a1:#2F6FDB; --a2:#F2B705; --a3:#2E9E5B;
+  --f-display:'Lexend','Zen Kaku Gothic New',system-ui,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101830; --surface:#1A2546; --fg:#F7F4EE; --muted:#AEB8D3; --line:#2C3A63;
+  --primary:#F7F4EE; --primary-fg:#1F2F5C; --accent:#F0625A; --accent-soft:#3A2333;
+  --field:#141E3B; --good:#5CC496; --good-soft:#173A2B; --warn:#F2C94C; --warn-soft:#3A3220; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-display);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+img{max-width:100%}
+
+/* Logo "Exponente" */
+.logo{display:inline-flex;align-items:flex-start;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--fg);font-size:24px}
+.logo svg{width:.62em;height:.62em;flex:none}
+
+/* Buttons (min 44 px) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:0;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--primary);color:var(--primary-fg)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.12)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--fg)}
+.btn-ghost:hover:not(:disabled){border-color:var(--muted)}
+.btn-big{min-height:60px;font-size:20px;padding:0 34px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-sm{min-height:44px;padding:0 14px;font-size:14px}
+
+/* Answer colours and shapes */
+.a0{--a:var(--a0)} .a1{--a:var(--a1)} .a2{--a:var(--a2)} .a3{--a:var(--a3)}
+.shape{width:1em;height:1em;flex:none}
+.hearts{display:inline-flex;gap:4px;align-items:center}
+.hearts .h{font-size:1em;line-height:1;transition:transform .3s}
+.hearts .h.off{filter:grayscale(1);opacity:.3}
+.hearts .h.lose{animation:heartlose .8s}
+@keyframes heartlose{30%{transform:scale(1.8)}}
+
+.emoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui;line-height:1}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.muted{color:var(--muted)}
+
+/* Pop-in, shake, bounce */
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.pop{animation:pop .45s ease-out both}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}

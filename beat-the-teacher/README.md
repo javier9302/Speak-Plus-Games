@@ -1,0 +1,133 @@
+# Beat the Teacher – Robot Run
+
+A quiz-show game for young English learners (about 4–10 years old) on tablets, where **the whole class is one team against the teacher's robot**. Children answer picture and listening questions on their tablet; on the projector, the robot chases their avatars around an arena. Right answers are fuel: they help your avatar run away. If the robot catches anyone, the team loses a heart. Finish the quiz with at least one heart and **you beat the teacher**.
+
+Node.js + Express + Socket.io, one server process, no build step, no database. Quizzes and pictures live in the server's memory for the current game only.
+
+| Page | Who | What |
+| --- | --- | --- |
+| `/host` | Teacher, on the laptop | Load the quiz, pick the mini-game and settings, QR code, start, pause, skip, kick |
+| `/screen` | Projector / TV | Questions, the robot chase, hearts, the end screen |
+| `/play` | Each child, on a tablet | Join with the QR code or the 4-digit PIN, pick an animal, answer, move during the laser |
+
+No second screen? On `/host` press **Use this laptop as the projector**: the screen fills the laptop with a small control bar (Pause, Next, Skip, Try again).
+
+## Run it on your Mac (classroom Wi-Fi)
+
+You need **Node.js 18 or newer** (nodejs.org, the LTS installer works on M1/M2 Macs).
+
+**Easiest:** double-click **`start.command`** in this folder (the first time: right-click → Open, because it was downloaded). It installs what it needs the first time, starts the server and opens the teacher page. Keep the black window open while you play.
+
+**Or in Terminal:**
+
+```bash
+cd beat-the-teacher
+```
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+The Terminal shows both addresses:
+
+```
+Teacher page (open on this laptop):  http://localhost:3000/host
+Tablets join at:                     http://192.168.1.23:3000/play   (same Wi-Fi)
+```
+
+### Tablets on the same Wi-Fi
+
+1. Open `http://localhost:3000/host` on the laptop. The QR code and link already use the laptop's Wi-Fi address (like `192.168.1.23`), not `localhost`.
+2. Show the QR code: on the projector (**Open projector screen**) or on the laptop. Tablets scan it with the camera and the game opens with the PIN already filled in. Children who can't scan: open the address on the tablet and type the 4-digit PIN.
+3. If the laptop has more than one network (Wi-Fi + cable), pick the right one under the QR code (**Network address**).
+
+If tablets can't connect:
+
+- The first time, macOS asks **"Do you want the application node to accept incoming network connections?"** → **Allow**. (Missed it? System Settings → Network → Firewall → Options → allow `node`.)
+- Tablets must be on the **same Wi-Fi** as the laptop. Some school or guest Wi-Fi networks block devices from talking to each other ("client isolation"). Then use your phone's hotspot for the laptop and tablets, or play online with Render (below).
+- Port 3000 busy? `PORT=3001 npm start`.
+
+## Put it online (Render, free plan)
+
+Online, tablets can join from any connection (school Wi-Fi with isolation, mobile data…).
+
+1. The repository already has the service in `render.yaml` (root of the repo): **beat-the-teacher**, region Singapore, free plan, `rootDir: beat-the-teacher`, start command `npm start`, health check `/health`.
+2. On render.com: **New → Blueprint**, pick this repository, and create (or sync) the `beat-the-teacher` service. No environment variables or secrets are needed: Render sets `PORT` and `RENDER_EXTERNAL_URL`, and the QR code uses that address automatically.
+   - Without the blueprint: **New → Web Service**, this repository, Root Directory `beat-the-teacher`, Runtime Node, Build Command `npm ci --omit=dev`, Start Command `npm start`, Instance Type Free.
+3. Open `https://<your-service>.onrender.com/host`.
+
+Free-plan notes:
+
+- **It sleeps after 15 minutes without visitors** and takes about a minute to wake up. Open `/host` a few minutes before class.
+- **Nothing is stored on the server's disk** (Render's free disk is wiped on every restart). The quiz and pictures are in memory only. If the server restarts or sleeps during a break, the teacher page gets its PIN back and **sends the quiz again by itself** (it keeps the prepared pictures while the page is open). Tablets reconnect on their own.
+- Keep one instance (the default): all game rooms live in that one process.
+
+## How a game goes
+
+1. **Load a quiz** on `/host`: drop the folder (or pick `quiz.json` + the pictures). The panel shows ✅ OK, ❌ missing pictures, ⚠️ unused pictures and any JSON error with the question number. Press **Load quiz into the game**. The pictures are resized in the browser (600 px, WebP) before sending. Try it with **Try the sample quiz**. How to write quizzes (also with Claude): **[QUIZ_FORMAT.md](QUIZ_FORMAT.md)**.
+2. **Settings**: mini-game (Robot Run), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), tablets read aloud, go to the next question by itself.
+3. **Children join**: QR code or PIN → pick an animal (that's their name if they don't type one) → ▶ Play.
+4. **Start**: every tablet loads all the pictures first (no waiting mid-question), then 3-2-1.
+5. **Each question**: the projector and the tablets read it aloud (🔊 repeats it). Tap one of the 4 coloured shapes. When everybody has answered, or the time is up, the right answer shows: happy sounds and confetti, or a kind "Nice try! The answer is…". Never a ranking.
+6. **Laser** (every few questions): "LASER!", a green safe zone appears, the tablets become a joystick with a little map, and everybody has 8 seconds to run inside. Anyone outside when it fires = the team loses a heart.
+7. **The end**: all questions done with at least one heart → "You beat the teacher!". Hearts run out → the robot dances and the teacher page offers **Try again?**.
+
+### Robot Run rules
+
+- Every avatar has a battery (fuel) that slowly runs down. Right answer → more fuel and a speed boost away from the robot (a faster answer gives more). Wrong or no answer → stuck in the mud for a moment and less fuel.
+- The robot can only catch a **tired** avatar (battery almost empty, flashing red). An avatar with fuel dodges ("Whoosh!"). So hearts depend on answers, not luck: a class that answers well never loses a heart to the chase.
+- Caught → the team loses 1 heart, "Oh no!", the robot goes back to the far side, and the caught child gets new fuel.
+- Difficulty changes the robot's speed and how fast batteries run down. Checked with `node tools/tune-robot.mjs` (12 children, 10 questions): at 75 % right answers the team loses about 0.5 hearts on Easy and Normal and about 2.5 on Hard; at 50 % the robot usually wins.
+- A sleeping or disconnected tablet is never punished: its avatar fades out and the robot ignores it.
+
+### Teacher controls
+
+On `/host` during a game: **Pause / Resume** (Space), **Next ▶** (→: skip the waiting), **Skip question** (nobody gains or loses), **Stop game**, robot speed and laser frequency at any time, and **✕** next to a player to remove them (click twice). Children can join late; a tablet that sleeps, reloads or loses Wi-Fi comes back as the same player (its identity is kept in `localStorage`).
+
+## Adding a mini-game
+
+The quiz engine (`server/game.js`) knows nothing about robots. A mini-game is two files:
+
+- `minigames/<id>.js` (server): rules and simulation. It receives `onQuestionStart`, `onQuestionResult` (who was right, how fast), `onTick`, can ask for an event between questions (`interlude`), gets movement from the tablets (`onInput`), and reports `status()` (hearts, lost). The full interface is at the top of `minigames/index.js`.
+- `public/minigames/<id>.js` (browser): `createView(canvas)` draws the server's `snapshot()` on the projector; `drawMini` draws the tablet's map during an event.
+
+Register it in `minigames/index.js` and `public/minigames/index.js`; it then appears in the picker on `/host` with its own settings. Castle Siege could keep the same quiz and hearts, with walls instead of a chase.
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs `tests/logic.mjs` (quiz format, answer options, engine, a full game) and `tests/server.mjs` (pages, PIN rooms, pictures, joining, reconnecting, kicking, nothing private served).
+
+```bash
+npm run test:browser
+```
+
+Runs `tests/playthrough.mjs`, a full game in Chromium with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
+
+## Files
+
+```
+beat-the-teacher/
+├── server/index.js        Express + Socket.io: pages, PIN rooms, pictures in memory, QR code, LAN address
+├── server/game.js         The quiz engine (one room): phases, answers, timing, what each client sees
+├── minigames/             Mini-game rules (index.js = interface and list; robot-run.js)
+├── public/host/           Teacher page
+├── public/screen/         Projector page
+├── public/play/           Tablet page
+├── public/minigames/      Mini-game drawing (projector canvas, tablet map)
+├── public/shared/         quiz.js (format: validation + options, used by browser AND server),
+│                          avatars.js, tts.js (Web Speech), sound.js (Web Audio), ui.js, base.css
+├── quizzes/sample-restaurant/   Sample quiz (10 questions, 13 pictures)
+├── tools/                 make-sample-images.mjs (draws the sample pictures), tune-robot.mjs (balance)
+├── tests/                 logic.mjs, server.mjs, playthrough.mjs
+├── QUIZ_FORMAT.md         The quiz format (give it to Claude to write quizzes)
+├── start.command / start.bat   Double-click launchers (Mac / Windows)
+└── index.html             The hub's page for this game (how to start it)
+```

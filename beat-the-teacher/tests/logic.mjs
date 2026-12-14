@@ -1,0 +1,197 @@
+// Tests without a browser or network: the quiz format (validation, options),
+// the game engine and Robot Run. Run: node tests/logic.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validateQuiz, buildRounds, parseQuizText, wordFromFile } from '../public/shared/quiz.js';
+import { Room, TIMING } from '../server/game.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+let passed = 0, failed = 0;
+const check = (name, ok, extra = '') => { if (ok) { passed++; console.log('  ✔', name); } else { failed++; console.log('  ✘', name, extra); } };
+function seeded(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
+
+const SAMPLE_DIR = path.join(ROOT, 'quizzes', 'sample-restaurant');
+const sample = JSON.parse(fs.readFileSync(path.join(SAMPLE_DIR, 'quiz.json'), 'utf8'));
+const sampleImages = JSON.parse(fs.readFileSync(path.join(SAMPLE_DIR, 'files.json'), 'utf8'));
+
+console.log('Sample quiz');
+{
+  const r = validateQuiz(sample, sampleImages);
+  check('the sample quiz is valid with its pictures', r.ok, JSON.stringify(r.errors.concat(r.missing)));
+  check('it has 10 questions', r.quiz.questions.length === 10);
+  check('it uses all four question types', new Set(r.quiz.questions.map(q => q.type)).size === 4);
+  check('unused pictures are listed (cake, apple, hamburger, sushi)', ['apple.jpg', 'cake.jpg', 'hamburger.jpg', 'sushi.jpg'].every(n => r.unused.includes(n)));
+  check('every picture on disk is in files.json', fs.readdirSync(SAMPLE_DIR).filter(f => f.endsWith('.jpg')).sort().join() === [...sampleImages].sort().join());
+}
+
+console.log('Validation');
+{
+  const q7 = { title: 'T', questions: [...Array(6)].map(() => ({ type: 'text', prompt: 'p', answers: ['a', 'b'], correct: 0 })).concat([{ type: 'text', prompt: 'p', answers: ['a', 'b'] }]) };
+  const r = validateQuiz(q7, []);
+  check('Question 7: \'correct\' is missing', r.errors.some(e => e.startsWith('Question 7:') && e.includes('"correct" is missing')), r.errors.join(' | '));
+
+  const caseQuiz = { title: 'T', questions: [{ type: 'word-to-picture', prompt: 'Which?', answer: 'Fork.JPG' }] };
+  const rc = validateQuiz(caseQuiz, ['photos/fork.jpg', 'a.png', 'b.webp', 'c.jpeg']);
+  check('image names match case-insensitively (and ignore folders)', rc.ok && rc.images['Fork.JPG'] === 'fork.jpg');
+  const re = validateQuiz({ title: 'T', questions: [{ type: 'word-to-picture', prompt: 'Which?', answer: 'fork' }] }, ['fork.jpg', 'a.png', 'b.png', 'c.png']);
+  check('a name without extension matches fork.jpg', re.ok);
+
+  const rm = validateQuiz({ title: 'T', questions: [{ type: 'listen-to-picture', say: 'cat', answer: 'cat.jpg' }, { type: 'picture-to-word', image: 'Cat.jpg', answer: 'cat', wrong: ['dog'] }] }, ['dog.jpg', 'x.jpg']);
+  check('missing pictures are listed with their question numbers', !rm.ok && rm.missing.length === 1 && rm.missing[0].name === 'cat.jpg' && rm.missing[0].questions.join() === '1,2');
+  check('unused pictures are listed', rm.unused.join() === 'dog.jpg,x.jpg');
+
+  const bad = validateQuiz({ title: 'T', defaultTime: 3, questions: [{ type: 'quiz' }, { type: 'text', prompt: 'p', answers: ['a'], correct: 0 }, { type: 'text', prompt: 'p', answers: ['a', 'b'], correct: 5 }, { type: 'word-to-picture', prompt: 'x' }, { type: 'listen-to-picture', answer: 'a.jpg' }, { type: 'text', prompt: 'p', answers: ['a', 'b'], correct: 0, anwser: 1 }] }, ['a.jpg']);
+  const has = (n, txt) => bad.errors.some(e => e.startsWith(`Question ${n}:`) && e.includes(txt));
+  check('unknown type is explained', has(1, 'unknown type "quiz"'));
+  check('too few answers', has(2, '2 to 4 answers'));
+  check('"correct" out of range', has(3, 'from 0 to 1'));
+  check('picture question without "answer"', has(4, '"answer" is missing'));
+  check('listen-to-picture without "say"', has(5, '"say" is missing'));
+  check('defaultTime out of range', bad.errors.some(e => e.includes('defaultTime')));
+  check('a typo in a field name is a warning', bad.warnings.some(w => w.includes('Question 6') && w.includes('"anwser"')));
+  check('"correct" can be the answer text', validateQuiz({ questions: [{ type: 'text', prompt: 'p', answers: ['Yes', 'No'], correct: 'no' }] }, []).quiz.questions[0].correct === 1);
+
+  const pj = parseQuizText('{\n  "title": "x",\n  "questions": [\n    { "type": "text" }\n    { "type": "text" }\n  ]\n}');
+  check('broken JSON says where (line 5)', !!pj.error && /line 5/.test(pj.error), pj.error);
+  check('a file name becomes the word read aloud', wordFromFile('ice-cream.JPG') === 'ice cream');
+}
+
+console.log('Answer options');
+{
+  const r = validateQuiz(sample, sampleImages);
+  let okFour = true, okUnique = true, okCorrect = true, okFixed = true, positions = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const rounds = buildRounds(r.quiz, sampleImages.map(n => n.toLowerCase()), seeded(seed));
+    rounds.forEach((rd, i) => {
+      const q = r.quiz.questions[i];
+      const keys = rd.options.map(o => o.image || o.text.toLowerCase());
+      if (q.type !== 'text' && rd.options.length !== 4) okFour = false;
+      if (new Set(keys).size !== keys.length) okUnique = false;
+      const right = rd.options[rd.correct];
+      if ((right.image || right.text) !== (q.type === 'text' ? q.answers[q.correct] : q.answer)) okCorrect = false;
+      if (i === 0 && !(keys.includes('spoon.jpg') && keys.includes('chopsticks.jpg'))) okFixed = false;
+      if (i === 0) positions.add(rd.correct);
+    });
+  }
+  check('picture and word questions always have 4 options', okFour);
+  check('never the same picture or word twice', okUnique);
+  check('the right answer is always where "correct" says', okCorrect);
+  check('"wrong" pictures are always used', okFixed);
+  check('answer positions are shuffled', positions.size === 4);
+  const rounds = buildRounds(r.quiz, sampleImages, seeded(3));
+  check('listen-to-picture has no text to show', rounds[2].prompt === null && rounds[2].speak === 'banana');
+  check('word-to-picture reads the prompt and the word', rounds[0].speak === 'Which one is a fork? … fork');
+}
+
+console.log('Engine: a full game');
+async function play({ answerRight, hearts = 3, laserEvery = 3, players = 3, speed = 'normal', moveToZone = true }) {
+  const room = new Room({ pin: '1234', rnd: seeded(7) });
+  const fx = [];
+  room.listeners.fx = f => fx.push(f);
+  for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
+  const rep = room.loadQuiz(sample);
+  if (!rep.ok) throw new Error('quiz not ok');
+  room.setSettings({ mg: { hearts, laserEvery, robotSpeed: speed } });
+  const kids = [];
+  for (let i = 0; i < players; i++) kids.push(room.addPlayer({ name: 'Kid' + i, avatar: ['cat', 'dog', 'panda', 'fox'][i] }).player);
+  room.start();
+  for (const k of kids) room.markReady(k.id);
+  const seen = { phases: new Set(), events: 0, questions: new Set() };
+  for (let step = 0; step < 20000 && room.phase !== 'end'; step++) {
+    room.tick(50);
+    seen.phases.add(room.phase);
+    if (room.phase === 'question') {
+      seen.questions.add(room.qi);
+      kids.forEach((k, i) => {
+        if (room.answers.has(k.id)) return;
+        const r = room.round;
+        const right = answerRight(i, room.qi);
+        room.answer(k.id, room.qi, right ? r.correct : (r.correct + 1) % r.options.length);
+      });
+    }
+    if (room.phase === 'event' && room.event.stage === 'active' && moveToZone) {
+      const z = room.mg.snapshot().zone;
+      for (const k of kids) {
+        const me = room.mg.snapshot().kids.find(x => x.id === k.id);
+        room.mg.onInput(k.id, { x: Math.sign(z.x - me.x) * Math.min(1, Math.abs(z.x - me.x) / 40), y: Math.sign(z.y - me.y) * Math.min(1, Math.abs(z.y - me.y) / 40) });
+      }
+    }
+    if (room.phase === 'event' && room.event.stage === 'warn') seen.events++;
+  }
+  return { room, fx, seen, kids };
+}
+{
+  const g = await play({ answerRight: () => true });
+  check('a class that answers right wins', g.room.phase === 'end' && g.room.result === 'won', g.room.result);
+  check('it went through every question', g.seen.questions.size === 10);
+  check('the laser came (every 3 questions → 3 times)', g.fx.filter(f => f.kind === 'laser-warn').length === 3);
+  check('everybody in the safe zone → no heart lost', g.fx.filter(f => f.kind === 'laser-fire').every(f => !f.lostHeart) && g.room.mg.status().hearts === 3);
+  check('right answers are counted per player', g.room.players.get(g.kids[0].id).correct === 10);
+  const st = g.room.playerState(g.kids[0].id);
+  check('the tablet sees the result at the end', st.phase === 'end' && st.result === 'won');
+}
+{
+  const g = await play({ answerRight: () => true, moveToZone: false, laserEvery: 2, hearts: 5 });
+  check('nobody moves to the safe zone → the laser costs hearts', g.fx.some(f => f.kind === 'laser-fire' && f.lostHeart));
+}
+{
+  const g = await play({ answerRight: () => false, hearts: 1, speed: 'hard', laserEvery: 0 });
+  check('a class that always answers wrong loses to the robot', g.room.phase === 'end' && g.room.result === 'lost');
+  check('the robot caught someone first ("Oh no!")', g.fx.some(f => f.kind === 'catch'));
+}
+
+console.log('Engine: rules');
+{
+  const room = new Room({ pin: '5555', rnd: seeded(2) });
+  for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
+  room.loadQuiz(sample);
+  const a = room.addPlayer({ name: '  Ken  ', avatar: 'cat' }).player;
+  check('names are trimmed', a.name === 'Ken');
+  check('the same animal twice is refused', room.addPlayer({ name: 'X', avatar: 'cat' }).error === 'avatar');
+  const b = room.addPlayer({ name: '', avatar: 'panda' }).player;
+  check('no name → the animal\'s name', b.name === 'Panda');
+  check('an unknown animal is refused', room.addPlayer({ name: 'Y', avatar: 'robot' }).error === 'avatar');
+  room.setSettings({ mg: { hearts: 2 } });
+  room.start();
+  check('no question before the tablets load the pictures', room.phase === 'ready' && !room.countdown);
+  const used = new Set(room.rounds.flatMap(r => [r.image, ...r.options.map(o => o.image)]).filter(Boolean));
+  check('every picture of this game is in the preload list', room.preloadList().length === used.size && used.size >= 9);
+  room.markReady(a.id);
+  room.setConnected(b.id, false);
+  check('a sleeping tablet doesn\'t hold the start', room.countdown === true);
+  room.setConnected(b.id, true);
+  for (let i = 0; i < TIMING.countdown / 50 + 2; i++) room.tick(50);
+  check('then the first question', room.phase === 'question' && room.qi === 0);
+  check('the hearts setting is used', room.mg.status().maxHearts === 2);
+  room.setSettings({ mg: { hearts: 5 } });
+  check('hearts can\'t change in the middle of a game', room.settings.mg.hearts === 2);
+  room.setSettings({ mg: { robotSpeed: 'hard' } });
+  check('robot speed can change in the middle of a game', room.settings.mg.robotSpeed === 'hard');
+  const ps = room.playerState(a.id);
+  check('the tablet never gets the right answer during the question', ps.question.correct === undefined && room.publicState().question.correct === undefined);
+  check('an answer is accepted once', room.answer(a.id, 0, 1) === true && room.answer(a.id, 0, 2) === false);
+  check('an answer for another question is refused', room.answer(b.id, 3, 0) === false);
+  room.pause();
+  const t = room.timeLeft();
+  for (let i = 0; i < 40; i++) room.tick(50);
+  check('pause stops the clock', room.timeLeft() === t);
+  check('no answers while paused', room.answer(b.id, 0, 0) === false);
+  room.resume();
+  room.answer(b.id, 0, room.round.correct);
+  for (let i = 0; i < TIMING.allAnswered / 50 + 2; i++) room.tick(50);
+  check('everybody answered → the answer is shown early', room.phase === 'reveal');
+  check('now the right answer is sent', room.publicState().question.correct === room.round.correct && room.playerState(b.id).outcome === 'right');
+  check('answer counts per option', room.publicState().counts.reduce((x, y) => x + y, 0) === 2);
+  room.skip();
+  check('skip → next question', room.phase === 'question' && room.qi === 1);
+  room.skip();
+  check('skip during a question → the one after, nobody gains or loses', room.qi === 2 && room.mg.status().hearts === 2);
+  const kicked = room.kick(b.id);
+  check('kick removes the player', !room.players.has(b.id) && room.banned.has(kicked.token));
+  room.toLobby();
+  check('stop → back to the lobby with the quiz still loaded', room.phase === 'lobby' && !!room.quiz);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

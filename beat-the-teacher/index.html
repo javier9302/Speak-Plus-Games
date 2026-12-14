@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beat the Teacher · Speak Plus Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="../shared/styles.css">
+<style>
+  .start-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+  .panel h2{margin:0;font-size:20px}
+  .panel ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+  .panel code{font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--fg)}
+  .url-row{display:flex;gap:8px;flex-wrap:wrap}
+  .url-row input{flex:1;min-width:200px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;padding:0 14px}
+  a.btn{text-decoration:none;align-self:flex-start}
+  .lead{color:var(--muted);max-width:62ch;margin:0 0 24px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="plus" viewBox="0 0 40 40"><g transform="rotate(12 20 20)"><line x1="20" y1="6" x2="20" y2="34" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/><line x1="6" y1="20" x2="34" y2="20" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <a class="link-back" href="../index.html">← All games</a>
+  <div class="setup-head">
+    <div><span class="eyebrow">Tablets · Ages 4–10 · Whole class</span><h1>Beat the Teacher – Robot Run</h1></div>
+    <div class="logo" aria-label="Speak Plus">speak<svg><use href="#plus"/></svg></div>
+  </div>
+  <p class="lead">A quiz on tablets where the whole class is one team against your robot. Right answers are fuel to run away from it; every few questions it fires a laser and everybody runs to the safe zone. This game runs on a small server, on your laptop or online.</p>
+  <div class="start-grid">
+    <section class="panel">
+      <h2>On this laptop (classroom Wi-Fi)</h2>
+      <ol>
+        <li>Install Node.js once (nodejs.org).</li>
+        <li>Double-click <code>start.command</code> in the <code>beat-the-teacher</code> folder (Windows: <code>start.bat</code>).</li>
+        <li>The teacher page opens. Tablets on the same Wi-Fi scan the QR code.</li>
+      </ol>
+      <a class="btn btn-primary" href="http://localhost:3000/host">Open the teacher page</a>
+    </section>
+    <section class="panel">
+      <h2>Online (Render)</h2>
+      <ol>
+        <li>Deploy the <code>beat-the-teacher</code> service from <code>render.yaml</code> (see the game's README).</li>
+        <li>Paste its address here once; this browser remembers it.</li>
+      </ol>
+      <div class="url-row">
+        <input id="online" type="url" placeholder="https://beat-the-teacher.onrender.com" aria-label="Online address">
+        <button class="btn btn-primary" id="go" type="button">Open</button>
+      </div>
+      <p class="hint">The free plan sleeps after 15 minutes: open it a few minutes before class.</p>
+    </section>
+  </div>
+</div>
+<script>
+// The online address is remembered in this browser (localStorage, never required).
+const KEY = 'sp-btt-online-v1';
+const input = document.getElementById('online');
+try { input.value = localStorage.getItem(KEY) || ''; } catch { /* private mode */ }
+document.getElementById('go').addEventListener('click', () => {
+  let url = input.value.trim().replace(/\/+$/, '');
+  if (!url) return input.focus();
+  if (!/^https?:\/\//.test(url)) url = 'https://' + url;
+  try { localStorage.setItem(KEY, url); } catch { /* ignore */ }
+  location.href = url.replace(/\/host$/, '') + '/host';
+});
+</script>
+</body>
+</html>

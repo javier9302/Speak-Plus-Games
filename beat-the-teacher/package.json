@@ -1,0 +1,22 @@
+{
+  "name": "beat-the-teacher",
+  "private": true,
+  "type": "module",
+  "description": "Beat the Teacher – Robot Run: a class quiz on tablets where the whole class plays as one team against the teacher's robot. No build step.",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/logic.mjs && node tests/server.mjs",
+    "test:browser": "node tests/playthrough.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

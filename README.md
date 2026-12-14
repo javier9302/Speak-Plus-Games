@@ -1,13 +1,13 @@
 # Speak Plus Games
 
 Juegos y actividades para profesores de inglés, con la marca de Speak Plus (スピークプラス).
-Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City** y **Escape Room**.
+Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room** y **Beat the Teacher**.
 
 ## Cómo abrirlo
 
 No necesita instalación ni servidor. Abre `index.html` en el navegador.
 
-**Trade Gate** y **Speak Plus City** son la excepción: necesitan un servidor local. Usa Live Server, o ejecuta `python3 -m http.server` en esta carpeta y abre <http://localhost:8000>.
+**Trade Gate** y **Speak Plus City** son la excepción: necesitan un servidor local. **Beat the Teacher** necesita su propio servidor Node (ver abajo). Usa Live Server, o ejecuta `python3 -m http.server` en esta carpeta y abre <http://localhost:8000>.
 
 En VS Code también puedes usar la extensión **Live Server** (clic derecho en `index.html` → *Open with Live Server*) para que la página se recargue sola al guardar cambios.
 
@@ -34,6 +34,7 @@ Games/
 │   ├── index.html          Escape Room completo en un solo archivo (para móviles)
 │   └── tests/play.mjs      Prueba automática: juega las 5 partidas con dos "móviles"
 ├── speak-plus-city/        Speak Plus City: juego de tablero con dos ventanas, con su propio README, start.command/start.bat y tests/
+├── beat-the-teacher/       Beat the Teacher – Robot Run: quiz en tablets con servidor Node, con su propio README y QUIZ_FORMAT.md
 ├── CLAUDE.md               Contexto del proyecto para Claude Code
 └── README.md
 ```
@@ -95,3 +96,11 @@ Escape room cooperativo para parejas (nivel A2–B1, 14 años o más). Cada alum
 ## Lantern Island
 
 Aventura cooperativa en pixel art: los alumnos entran desde el móvil con un código QR y mueven su personaje por una isla que se ve en la pantalla de clase. Necesita Node.js y se arranca con `npm start` dentro de `lantern-island/`, así que no tiene tarjeta en el menú. Ver `lantern-island/README.md`.
+
+## Beat the Teacher – Robot Run
+
+Quiz tipo concurso para niños de 4 a 10 años con tablets: toda la clase es un equipo contra el robot del profesor. Las respuestas correctas dan combustible para huir del robot; si atrapa a alguien, el equipo pierde un corazón, y cada pocas preguntas dispara un láser y todos corren a la zona segura con un joystick en la tablet. Tres páginas: `/host` (profesor), `/screen` (proyector) y `/play` (tablets, con QR o PIN de 4 cifras). El profesor sube un `quiz.json` y las imágenes (se pueden escribir con Claude: ver `beat-the-teacher/QUIZ_FORMAT.md`).
+
+- **En el Mac, con el Wi-Fi de clase**: doble clic en `beat-the-teacher/start.command` (necesita Node.js), o `npm install` y `npm start` dentro de `beat-the-teacher/`. El QR ya usa la IP del portátil.
+- **En internet**: servicio `beat-the-teacher` de `render.yaml` (plan gratuito, todo en memoria).
+- Instrucciones, reglas y pruebas: `beat-the-teacher/README.md`.
