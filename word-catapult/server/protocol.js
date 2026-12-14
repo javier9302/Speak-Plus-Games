@@ -10,7 +10,10 @@
 //   select  { i, seq }                     tap on a box: the cursor goes there
 //   send    { seq }                        check the whole word (all boxes full)
 //                                          seq numbers the tablet's edits (see studentView)
-//   launch  { angle, power }               throw, when it is this kid's turn
+//   launch  { angle, power, at? }          throw, when it is this kid's turn; with the
+//                                          power bar on, power is ignored: the server
+//                                          works it out from at (let-go time, server clock,
+//                                          up to 0.7 s ago)
 //
 // ── Teacher panel → server ──────────────────────────────────────────
 //   hello        { role: 'teacher' }
@@ -20,12 +23,20 @@
 //   skip                                   round: end it now · battle: skip this throw
 //   openBattle                             results → battle
 //   nextRound                              battle finished → write new words
-//   launch       { angle, power }          teacher throw
+//   launch       { angle, power, at? }     teacher throw (same power bar rule)
 //   auto                                   computer throws for whoever's turn it is
 //   reset                                  new game (players and log stay)
 //   settings     { duration?, castleHp? ('auto' or a number), tabletSound?,
 //                  waitStart? (0–3 s), waitStep? (0–2 s), waitMax? (0–8 s),
-//                  goldMax? (send number), silverMax? (send number) }
+//                  goldMax? (send number), silverMax? (send number),
+//                  zonePoints? ({zone: 0–50} or 'default'), rockMult? ({tier: 0–3} or 'default'),
+//                  teacherRock? ('gold'|'silver'|'bronze'),
+//                  preset? ('easy'|'normal'|'challenge': sets the throw settings below),
+//                  trajectory? ('always'|'gold'|'first'|'short'|'off'), trajectoryRounds? (1–20),
+//                  wind? ('off'|'light'|'strong'|'random'), osc? (power bar on/off),
+//                  oscSpeed? ('slow'|'normal'|'fast'), throwTimer? (0 = off, or 5–15 s),
+//                  target? ('off'|'static'|'moving'), targetPoints? (0–50) }
+//                  trajectory changes at once; wind, power bar, timer and target from the next battle
 //   remove       { id }                    take a kid out of the list
 //   clearLog
 //   addBot                                 a fake kid that types (with mistakes) and throws, for testing
@@ -38,7 +49,8 @@
 //   checked   { ok, wrong: [{i, ch}], waitMs, tier, fast }   student: result of a send
 //                                          (wrong boxes flash red and are emptied;
 //                                           the keyboard waits waitMs)
-//   shot      { side, by, points, hit, damage, durationMs }   battle animation
+//   shot      { side, by, aim, rock, points, hit, target, base, wind, mult, damage,
+//               timeout, durationMs }   battle animation
 //
 // Phases: 'setup' (lobby / writing words) → 'round' → 'results' → 'battle' → 'setup' …
 //         'over' when a castle falls.

@@ -15,6 +15,7 @@ let lastNames = new Set();
 let lastTick = null;
 const view = new BattleView($('canvas'));
 view.setSounds(play);
+view.setClock(() => net.serverNow());
 
 const net = connect({
   onOpen: () => net.send({ t: 'hello', role: 'screen' }),
@@ -53,6 +54,7 @@ function render() {
   $('head-info').textContent = s.roundNo ? `Round ${s.roundNo}` : '';
   view.setCastles(s.castles);
   view.setTurn(s.phase === 'battle' && !s.battle?.busy ? s.battle?.turn : null);
+  view.setField(s.phase === 'battle' || s.phase === 'over' ? s.battle : null);
 
   if (s.phase === 'setup') return renderLobby();
   if (s.phase === 'round') return renderRound();

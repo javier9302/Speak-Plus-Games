@@ -75,8 +75,20 @@ export class Stats {
     if (hit) row.hits++;
     if (['tower', 'window', 'flag'].includes(shot.hit)) row.towers++;
     if (shot.hit) row.zones[shot.hit] = (row.zones[shot.hit] || 0) + 1;
+    if (shot.target) row.zones.target = (row.zones.target || 0) + 1;
     row.damage += shot.damage;
-    this.shots.push({ round, name: player ? player.name : 'Teacher', side: shot.side, rock: shot.rock, zone: shot.hit || 'miss', base: shot.base, damage: shot.damage });
+    this.shots.push({
+      round,
+      name: player ? player.name : 'Teacher',
+      side: shot.side,
+      rock: shot.rock,
+      zone: shot.hit || 'miss',
+      target: Boolean(shot.target),
+      wind: shot.wind || 0,
+      timeout: Boolean(shot.timeout),
+      base: shot.base,
+      damage: shot.damage,
+    });
   }
 
   summary() {
@@ -132,8 +144,10 @@ export class Stats {
     lines.push(['Teacher', '', '', '', '', '', '', '', '', '', '', '', s.teacher.throws, s.teacher.hits, s.teacher.damage].map(cell).join(','));
     if (s.confusions.length) lines.push('', 'letter_mix_ups (expected→typed),count', ...s.confusions.map((c) => `${c.pair},${c.count}`));
     if (this.shots.length) {
-      lines.push('', 'throws', 'round,name,rock,zone_hit,zone_points,damage');
-      for (const t of this.shots) lines.push([t.round, t.name, t.rock, t.zone, t.base, t.damage].map(cell).join(','));
+      lines.push('', 'throws', 'round,name,rock,zone_hit,golden_target,points,damage,wind,too_slow');
+      for (const t of this.shots) {
+        lines.push([t.round, t.name, t.rock, t.zone, t.target ? 'yes' : 'no', t.base, t.damage, t.wind, t.timeout ? 'yes' : 'no'].map(cell).join(','));
+      }
     }
     return '\uFEFF' + lines.join('\r\n') + '\r\n';
   }

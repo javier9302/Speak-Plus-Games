@@ -22,6 +22,7 @@ let lastTick = null;
 let overShown = false;  // the end-of-game card was opened once
 const view = new BattleView($('canvas'));
 view.setSounds(play);
+view.setClock(() => net.serverNow());
 
 const net = connect({
   onOpen: () => net.send({ t: 'hello', role: 'student', token }),
@@ -384,6 +385,7 @@ function renderBattle() {
   show('s-battle');
   view.setCastles(state.castles);
   view.setTurn(state.phase === 'battle' && !state.battle?.busy ? state.battle?.turn : null);
+  view.setField(state.phase === 'battle' || state.phase === 'over' ? state.battle : null);
   const b = state.battle;
   const banner = $('banner');
   const mine = b?.turn?.side === 'team' && b.turn.by === state.you.id && !b.busy && state.phase === 'battle';

@@ -92,12 +92,16 @@ function circleHitsRect(cx, cy, r, rect) {
  * @param {'team'|'teacher'} side who throws
  * @param {number} angle degrees above the horizon, towards the enemy
  * @param {number} power 0..1
- * @param {number} [limit] stop after this many seconds (used by the aim preview)
- * @param {number} [r] radius of the rock
- * @returns {{points: number[][], hit: null|{zone:string,x:number,y:number}, end:{x:number,y:number}, duration:number}}
+ * @param {object} [opts]
+ * @param {number} [opts.limit] stop after this many seconds (the aim preview)
+ * @param {number} [opts.r] radius of the rock
+ * @param {number} [opts.wind] -3..3: + blows to the right, - to the left
+ * @param {(t:number)=>({x,y,r,zone}|null)} [opts.targetAt] golden target at t seconds after the throw
+ * @returns {{points: number[][], hit: null|{zone:string,x:number,y:number,target:boolean}, end:{x:number,y:number}, duration:number}}
  *   points is a flat list of [x, y] every DT seconds.
  */
-export function simulate(side, angle, power, limit = MAX_TIME, r = BALL_R) {
+export function simulate(side, angle, power, opts = {}) {
+  const { limit = MAX_TIME, r = BALL_R, wind = 0, targetAt = null } = opts;
   const aim = clampAim(angle, power);
   const dir = side === 'team' ? 1 : -1;
   const rad = (aim.angle * Math.PI) / 180;
@@ -105,6 +109,7 @@ export function simulate(side, angle, power, limit = MAX_TIME, r = BALL_R) {
   let { x, y } = launchPoint(side);
   let vx = Math.cos(rad) * speed * dir;
   let vy = -Math.sin(rad) * speed;
+  const ax = wind * WIND_ACCEL;
   const targets = castleZones(enemyOf(side));
   const points = [[x, y]];
   let t = 0;
@@ -112,17 +117,94 @@ export function simulate(side, angle, power, limit = MAX_TIME, r = BALL_R) {
 
   while (t < limit) {
     vy += GRAVITY * DT;
+    vx += ax * DT;
     x += vx * DT;
     y += vy * DT;
     t += DT;
     points.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    // The golden target is a bonus on top of the zone behind it.
+    const g = targetAt ? targetAt(t) : null;
+    const onTarget = Boolean(g) && (x - g.x) ** 2 + (y - g.y) ** 2 <= (r + g.r) ** 2;
     // First zone in the list wins (the most points).
     const z = targets.find((rect) => circleHitsRect(x, y, r, rect));
-    if (z) { hit = { zone: z.zone, x, y }; break; }
+    if (z || onTarget) { hit = { zone: z ? z.zone : g.zone, x, y, target: onTarget }; break; }
     if (y + r >= WORLD.ground) { y = WORLD.ground - r; points[points.length - 1] = [x, y]; break; }
     if (x < -60 || x > WORLD.w + 60) break;
   }
   return { points, hit, end: { x, y }, duration: t };
+}
+
+// ── Throw difficulty ────────────────────────────────────────────────
+
+/** Sideways push of the wind per level (units / s²). Level 3 moves a throw about 1 castle. */
+export const WIND_ACCEL = 22;
+
+/**
+ * Power bar that goes up and down by itself (MIN_POWER → 1 → MIN_POWER).
+ * @param {number} elapsedMs time since the turn started
+ * @param {number} periodMs one full up-and-down
+ */
+export function oscPower(elapsedMs, periodMs) {
+  const ph = (((elapsedMs % periodMs) + periodMs) % periodMs) / periodMs;
+  const tri = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+  return MIN_POWER + (1 - MIN_POWER) * tri;
+}
+
+/** Full up-and-down of the power bar: slower for a better medal. */
+export const OSC_PERIOD = { slow: 2400, normal: 1700, fast: 1200 };
+export const OSC_TIER = { gold: 1.5, silver: 1, bronze: 0.65 };
+export function oscPeriod(speed, tier) {
+  return Math.round((OSC_PERIOD[speed] || OSC_PERIOD.normal) * (OSC_TIER[tier] || 1));
+}
+
+// Golden target: always on the teacher's castle (the kids aim at it), on the side
+// that faces the kids. Static: one of these spots, a new one each battle.
+// Moving: it slides up and down this path, there and back, in TARGET_PERIOD ms.
+export const TARGET_R = 9;
+export const TARGET_PERIOD = 9000;
+export const TARGET_SPOTS = [
+  [860, 248], [860, 300], [870, 232], [829, 336], [842, 316], [809, 404], [809, 428],
+];
+const TARGET_PATH = [[809, 432], [809, 396], [829, 386], [829, 330], [846, 316], [860, 310], [860, 244], [880, 230]];
+
+function zoneAtY(y) {
+  return y > 390 ? 'base' : y > 322 ? 'wall' : 'tower';
+}
+
+/**
+ * Where the golden target is.
+ * @param {{mode:'static'|'moving', spot?:number, t0?:number}|null} target from the battle
+ * @param {number} timeMs server time
+ */
+export function targetPos(target, timeMs) {
+  if (!target) return null;
+  let x;
+  let y;
+  if (target.mode === 'moving') {
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < TARGET_PATH.length; i++) {
+      const [ax, ay] = TARGET_PATH[i - 1];
+      const [bx, by] = TARGET_PATH[i];
+      const len = Math.hypot(bx - ax, by - ay);
+      segs.push({ ax, ay, bx, by, len });
+      total += len;
+    }
+    const ph = ((((timeMs - (target.t0 || 0)) % TARGET_PERIOD) + TARGET_PERIOD) % TARGET_PERIOD) / TARGET_PERIOD;
+    let d = (ph < 0.5 ? ph * 2 : 2 - ph * 2) * total;
+    for (const s of segs) {
+      if (d <= s.len || s === segs[segs.length - 1]) {
+        const k = s.len ? Math.min(1, d / s.len) : 0;
+        x = s.ax + (s.bx - s.ax) * k;
+        y = s.ay + (s.by - s.ay) * k;
+        break;
+      }
+      d -= s.len;
+    }
+  } else {
+    [x, y] = TARGET_SPOTS[(target.spot || 0) % TARGET_SPOTS.length];
+  }
+  return { x, y, r: TARGET_R, zone: zoneAtY(y) };
 }
 
 /**

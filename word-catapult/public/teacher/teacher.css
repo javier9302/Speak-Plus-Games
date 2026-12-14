@@ -549,3 +549,7 @@ button.small { padding: 6px 12px; min-height: 0; font-size: 14px; }
 }
 .zone-points input { width: 60px !important; }
 .rock-mults input { width: 70px !important; }
+
+.presets { display: flex; align-items: center; gap: 8px; flex-basis: 100%; }
+.presets .preset.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+#trajectory-rounds-label.hidden { display: none; }

@@ -1,17 +1,22 @@
 // The catapult battle. The server decides whose turn it is, simulates every
 // throw and applies the damage. Browsers only send an angle and a power.
 
-import { simulate, autoAim, clampAim, damageFor, ROCKS } from '../public/shared/physics.js';
+import { simulate, autoAim, clampAim, damageFor, ROCKS, targetPos } from '../public/shared/physics.js';
 
 export class Battle {
   /**
    * @param {string[]} teamQueue ids of the kids who won a throw, in the order they finished
    * @param {number} teacherShots throws the teacher won (one per kid who failed)
-   * @param {object} [rules] { zonePoints, rockMult: {gold, silver, bronze} } fixed for this battle
+   * @param {object} [rules] fixed for this battle:
+   *   zonePoints, rockMult: {gold, silver, bronze},
+   *   wind (-3..3), target ({mode, spot, t0} or null), targetPoints (bonus)
    */
   constructor(teamQueue, teacherShots, rules = {}) {
     this.zonePoints = rules.zonePoints || {};
     this.rockMult = rules.rockMult || {};
+    this.wind = rules.wind || 0;
+    this.target = rules.target || null;
+    this.targetPoints = rules.targetPoints ?? 15;
     this.teamQueue = [...teamQueue];
     this.teacherShots = teacherShots;
     this.turn = null;     // { side: 'team'|'teacher', by: playerId|null }
@@ -57,17 +62,20 @@ export class Battle {
    * @param {'gold'|'silver'|'bronze'} rock the rock of this throw (from the kid's medal)
    * @returns the shot to animate, or null when nothing can be thrown now
    */
-  fire(aim, rock = 'silver') {
+  fire(aim, rock = 'silver', now = Date.now()) {
     if (this.busy || !this.turn) return null;
     const { side, by } = this.turn;
     const kind = ROCKS[rock] ? rock : 'silver';
     const mult = this.rockMult[kind] ?? ROCKS[kind].mult;
     const a = aim === 'auto' ? autoAim(side) : clampAim(aim.angle, aim.power);
-    const sim = simulate(side, a.angle, a.power, undefined, ROCKS[kind].r);
+    // The golden target is on the teacher's castle: only the kids' throws can hit it.
+    const targetAt = side === 'team' && this.target ? (t) => targetPos(this.target, now + t * 1000) : null;
+    const sim = simulate(side, a.angle, a.power, { r: ROCKS[kind].r, wind: this.wind, targetAt });
     const zone = sim.hit ? sim.hit.zone : null;
-    const base = zone ? (this.zonePoints[zone] ?? 0) : 0;
+    const target = Boolean(sim.hit?.target);
+    const base = (zone ? (this.zonePoints[zone] ?? 0) : 0) + (target ? this.targetPoints : 0);
     const damage = damageFor(base, mult);
-    this.history.push({ side, by, zone, rock: kind, damage });
+    this.history.push({ side, by, zone, target, rock: kind, damage });
     return {
       side,
       by,
@@ -75,7 +83,9 @@ export class Battle {
       rock: kind,
       points: sim.points, // the path, [x, y] every DT
       hit: zone,
+      target,
       base,
+      wind: this.wind,
       mult,
       end: sim.end,
       damage,

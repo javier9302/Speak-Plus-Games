@@ -10,7 +10,7 @@ import { Battle } from './battle.js';
 import { Log } from './log.js';
 import { Stats } from './stats.js';
 import { LIMITS } from './protocol.js';
-import { enemyOf, ZONE_POINTS, ROCKS } from '../public/shared/physics.js';
+import { enemyOf, ZONE_POINTS, ROCKS, oscPower, oscPeriod, TARGET_SPOTS } from '../public/shared/physics.js';
 
 // Castle life when the teacher leaves it on "Auto": more kids = more throws per
 // round, so the castles get more life. 4 kids → 100, 2 kids → 50 (minimum), 6 kids → 150.
@@ -19,6 +19,32 @@ export const MIN_AUTO_LIFE = 50;
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n))));
 const clampHalf = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n) * 2) / 2 || 0));
+
+/**
+ * Throw difficulty presets.
+ *   trajectory: always · gold (only kids with Gold or Fast) · first (first N rounds) · short · off
+ *   wind: off · light · strong · random   (a new wind each battle)
+ *   osc: power bar goes up and down by itself; oscSpeed: slow · normal · fast
+ *   throwTimer: seconds to throw (0 = no limit); target: off · static · moving
+ */
+export const PRESETS = {
+  easy: { trajectory: 'always', wind: 'off', osc: false, oscSpeed: 'slow', throwTimer: 0, target: 'off' },
+  normal: { trajectory: 'gold', wind: 'light', osc: true, oscSpeed: 'slow', throwTimer: 10, target: 'off' },
+  challenge: { trajectory: 'off', wind: 'random', osc: true, oscSpeed: 'normal', throwTimer: 6, target: 'moving' },
+};
+function presetValues(name) {
+  return { ...PRESETS[name] };
+}
+const TRAJECTORIES = ['always', 'gold', 'first', 'short', 'off'];
+const WINDS = ['off', 'light', 'strong', 'random'];
+const TARGETS = ['off', 'static', 'moving'];
+const OSC_SPEEDS = ['slow', 'normal', 'fast'];
+
+/** Wind for a new battle: -3..3 (sign = direction). */
+export function pickWind(mode, rnd = Math.random) {
+  const level = { off: 0, light: 1, strong: 2 + Math.floor(rnd() * 2), random: Math.floor(rnd() * 4) }[mode] || 0;
+  return level && rnd() < 0.5 ? -level : level;
+}
 
 /**
  * Teacher settings and their defaults.
@@ -40,7 +66,13 @@ export const DEFAULT_SETTINGS = {
   zonePoints: { ...ZONE_POINTS },
   rockMult: { gold: ROCKS.gold.mult, silver: ROCKS.silver.mult, bronze: ROCKS.bronze.mult },
   teacherRock: 'silver',
+  // Throw difficulty (default = the "Normal" preset). The trajectory guide changes at
+  // once; the rest from the next battle.
+  ...presetValues('normal'),
+  trajectoryRounds: 3,  // for trajectory 'first': the guide shows in rounds 1..N
+  targetPoints: 15,     // bonus for the golden target
 };
+
 
 /** A fresh copy of the defaults (the objects inside are copied too). */
 export function defaultSettings() {
@@ -56,6 +88,7 @@ export class Game {
    */
   constructor(opts = {}) {
     this.shotPauseMs = opts.shotPauseMs ?? 900;
+    this.secondMs = opts.secondMs ?? 1000; // length of one "second" of the throw timer (tests make it short)
     this.joinUrl = opts.joinUrl || null;
     this.teacherPin = opts.teacherPin ? String(opts.teacherPin) : null;
     this.clients = new Set();
@@ -71,6 +104,7 @@ export class Game {
   resetGame() {
     this.timer?.stop();
     clearTimeout(this.shotHandle);
+    clearTimeout(this.turnHandle);
     this.phase = 'setup';
     this.roundNo = 0;
     this.timer = null;
@@ -180,17 +214,72 @@ export class Game {
       .filter((p) => p.status === 'won')
       .sort((a, b) => a.wonAt - b.wonAt)
       .map((p) => p.id);
+    const st = this.settings;
     this.battle = new Battle(queue, this.results.teacherShots, {
-      zonePoints: { ...this.settings.zonePoints },
-      rockMult: { ...this.settings.rockMult },
+      zonePoints: { ...st.zonePoints },
+      rockMult: { ...st.rockMult },
+      wind: pickWind(st.wind),
+      target: st.target === 'off' ? null : { mode: st.target, spot: Math.floor(Math.random() * TARGET_SPOTS.length), t0: Date.now() },
+      targetPoints: st.targetPoints,
     });
+    // Power bar and throw timer are fixed for the whole battle too.
+    this.battle.osc = st.osc ? st.oscSpeed : null;
+    this.battle.throwTimer = st.throwTimer;
     this.lastShot = null;
     this.phase = 'battle';
+    this.startTurn();
     return null;
+  }
+
+  /**
+   * A turn is ready (nobody is throwing): remember when it started (the power bar
+   * moves from this moment) and, with the throw timer on, throw for a kid who waits too long.
+   */
+  startTurn() {
+    clearTimeout(this.turnHandle);
+    const b = this.battle;
+    if (this.phase !== 'battle' || !b?.turn || b.busy) return;
+    b.turnAt = Date.now();
+    b.deadline = null;
+    if (b.throwTimer > 0 && b.turn.side === 'team') {
+      b.deadline = b.turnAt + b.throwTimer * this.secondMs;
+      const turn = b.turn;
+      this.turnHandle = setTimeout(() => {
+        if (this.battle !== b || b.turn !== turn || b.busy) return;
+        // Too slow: the rock goes by itself, with little power (it will probably miss).
+        this.fire({ angle: 45, power: 0.22 }, { timeout: true });
+        this.broadcast();
+      }, b.throwTimer * this.secondMs);
+    }
+  }
+
+  /** Full up-and-down time of the power bar for this turn, or null when it is off. */
+  oscPeriodFor(turn) {
+    return this.battle?.osc && turn ? oscPeriod(this.battle.osc, this.rockFor(turn)) : null;
+  }
+
+  /** Trajectory guide for a turn: 'full', 'short' or 'none'. Changes as soon as the teacher changes it. */
+  guideFor(turn) {
+    if (!turn) return 'none';
+    switch (this.settings.trajectory) {
+      case 'always':
+        return 'full';
+      case 'short':
+        return 'short';
+      case 'first':
+        return this.roundNo <= this.settings.trajectoryRounds ? 'full' : 'none';
+      case 'gold': {
+        const p = turn.side === 'team' ? this.players.get(turn.by) : null;
+        return p && (p.tier === 'gold' || p.fast) ? 'full' : 'none';
+      }
+      default:
+        return 'none';
+    }
   }
 
   nextRound() {
     if (this.phase !== 'battle' || !this.battle?.done) return 'Finish the battle first.';
+    clearTimeout(this.turnHandle);
     this.phase = 'setup';
     this.battle = null;
     this.results = null;
@@ -199,15 +288,32 @@ export class Game {
     return null;
   }
 
-  /** Throw for the current turn. aim = {angle, power} or 'auto'. */
-  fire(aim) {
-    if (this.phase !== 'battle' || !this.battle) return;
-    const shot = this.battle.fire(aim, this.rockFor(this.battle.turn));
+  /**
+   * Throw for the current turn. aim = {angle, power, at?} or 'auto'.
+   * With the power bar on, the power comes from the bar at the moment the player let go
+   * (aim.at, server time): the server works it out, it never trusts a power from a tablet.
+   */
+  fire(aim, { timeout = false } = {}) {
+    if (this.phase !== 'battle' || !this.battle || this.battle.busy || !this.battle.turn) return;
+    const b = this.battle;
+    const now = Date.now();
+    if (aim !== 'auto' && !timeout && b.osc) {
+      // Let-go time: a little in the past is fine (network), never in the future.
+      let at = Number(aim?.at);
+      if (!Number.isFinite(at) || at > now || at < now - 700) at = now;
+      aim = { angle: aim?.angle, power: oscPower(at - b.turnAt, this.oscPeriodFor(b.turn)) };
+    }
+    clearTimeout(this.turnHandle);
+    const shot = b.fire(aim, this.rockFor(b.turn), now);
     if (!shot) return;
+    shot.timeout = timeout;
     this.battle.busy = true;
     const by = shot.by ? this.players.get(shot.by) : null;
     this.stats.addShot(shot, by, this.roundNo);
-    if (by?.logRow) Object.assign(by.logRow, { rock: shot.rock, zone: shot.hit || 'miss', damage: shot.damage });
+    if (by?.logRow) {
+      const zone = (shot.hit || 'miss') + (shot.target ? ' + target' : '') + (shot.timeout ? ' (too slow)' : '');
+      Object.assign(by.logRow, { rock: shot.rock, zone, damage: shot.damage });
+    }
     this.lastShot = { ...shot, byName: by ? by.name : 'Teacher', points: undefined };
     this.sendAll({ t: 'shot', ...shot, byName: this.lastShot.byName });
     this.broadcast();
@@ -221,6 +327,7 @@ export class Game {
         this.phase = 'over';
         this.winner = shot.side;
       }
+      this.startTurn();
       this.broadcast();
     }, shot.durationMs + this.shotPauseMs);
   }
@@ -377,7 +484,10 @@ export class Game {
         return null;
       case 'skip':
         if (this.phase === 'round') this.endRound();
-        else if (this.phase === 'battle' && this.battle && !this.battle.busy) this.battle.consume();
+        else if (this.phase === 'battle' && this.battle && !this.battle.busy) {
+          this.battle.consume();
+          this.startTurn();
+        }
         return null;
       case 'openBattle':
         return this.openBattle();
@@ -408,7 +518,10 @@ export class Game {
         }
         if (this.battle) {
           this.battle.teamQueue = this.battle.teamQueue.filter((id) => id !== p.id);
-          if (this.battle.turn?.by === p.id && !this.battle.busy) this.battle.advance();
+          if (this.battle.turn?.by === p.id && !this.battle.busy) {
+            this.battle.advance();
+            this.startTurn();
+          }
         }
         this.checkRoundOver();
         this.refreshAutoLife();
@@ -452,6 +565,16 @@ export class Game {
       }
     }
     if (ROCKS[msg.teacherRock]) this.settings.teacherRock = msg.teacherRock;
+    // Throw difficulty. A preset sets several at once; single settings can follow it.
+    if (PRESETS[msg.preset]) Object.assign(this.settings, presetValues(msg.preset));
+    if (TRAJECTORIES.includes(msg.trajectory)) this.settings.trajectory = msg.trajectory;
+    if (msg.trajectoryRounds != null) this.settings.trajectoryRounds = clamp(msg.trajectoryRounds, 1, 20);
+    if (WINDS.includes(msg.wind)) this.settings.wind = msg.wind;
+    if (msg.osc != null) this.settings.osc = Boolean(msg.osc);
+    if (OSC_SPEEDS.includes(msg.oscSpeed)) this.settings.oscSpeed = msg.oscSpeed;
+    if (msg.throwTimer != null) this.settings.throwTimer = Number(msg.throwTimer) > 0 ? clamp(msg.throwTimer, 5, 15) : 0;
+    if (TARGETS.includes(msg.target)) this.settings.target = msg.target;
+    if (msg.targetPoints != null) this.settings.targetPoints = clamp(msg.targetPoints, 0, 50);
     if (msg.castleHp != null) {
       const auto = msg.castleHp === 'auto' || msg.castleHp === '' || !Number(msg.castleHp);
       this.settings.castleHp = auto ? 'auto' : clamp(msg.castleHp, LIMITS.minHp, LIMITS.maxHp);
@@ -475,7 +598,21 @@ export class Game {
       const by = b.turn?.by ? this.players.get(b.turn.by) : null;
       battle = {
         ...b.info(),
-        turn: b.turn ? { side: b.turn.side, by: b.turn.by, byName: by ? by.name : 'Teacher', rock: this.rockFor(b.turn) } : null,
+        turn: b.turn
+          ? {
+              side: b.turn.side,
+              by: b.turn.by,
+              byName: by ? by.name : 'Teacher',
+              rock: this.rockFor(b.turn),
+              guide: this.guideFor(b.turn), // trajectory guide for whoever throws
+              at: b.turnAt,                 // turn start (the power bar moves from here)
+              oscMs: this.oscPeriodFor(b.turn),
+              deadline: b.deadline,         // throw timer, or null
+            }
+          : null,
+        wind: b.wind,
+        target: b.target,
+        targetPoints: b.targetPoints,
       };
     }
     return {

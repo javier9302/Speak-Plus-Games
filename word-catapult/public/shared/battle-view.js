@@ -2,7 +2,7 @@
 // It draws what the server says; the only input is the aim (drag and let go).
 // Effects (rocks, smoke, collapse, confetti) are only for show: they never change the game.
 
-import { WORLD, castleZones, castleBlocks, launchPoint, simulate, clampAim, MIN_POWER, ROCKS, ZONE_LABELS } from './physics.js';
+import { WORLD, castleZones, castleBlocks, launchPoint, simulate, clampAim, MIN_POWER, ROCKS, ZONE_LABELS, oscPower, targetPos } from './physics.js';
 
 const COLORS = {
   team: { flag: '#2f80ed', roof: '#1c5fbf', label: 'TEAM' },
@@ -29,7 +29,9 @@ export class BattleView {
     this.scale = 1;
     this.ball = null;        // [x, y] while flying
     this.ballRock = 'silver';
-    this.turn = null;        // { side, rock } whose catapult is loaded
+    this.turn = null;        // { side, rock, guide, at, oscMs, deadline } whose catapult is loaded
+    this.field = { wind: 0, target: null }; // this battle's wind and golden target
+    this.clock = () => Date.now(); // server time (set by the page)
     this.effects = [];       // rings and floating texts
     this.particles = [];     // rocks, smoke, dirt, confetti
     this.aim = null;         // { side, onFire, drag }
@@ -112,9 +114,19 @@ export class BattleView {
     }
   }
 
-  /** Whose turn it is and their rock (from state.battle.turn); the rock waits on that catapult. */
+  /** Whose turn it is (state.battle.turn): rock, guide, power bar, throw timer. */
   setTurn(turn) {
-    this.turn = turn ? { side: turn.side, rock: turn.rock || 'silver' } : null;
+    this.turn = turn ? { ...turn, rock: turn.rock || 'silver' } : null;
+  }
+
+  /** Wind and golden target of this battle (state.battle), or null between battles. */
+  setField(battle) {
+    this.field = { wind: battle?.wind || 0, target: battle?.target || null };
+  }
+
+  /** Function that gives the server time (net.serverNow), for the power bar, target and timer. */
+  setClock(fn) {
+    this.clock = fn;
   }
 
   /** Let the player aim. side: 'team' | 'teacher'. onFire({angle, power}). null to stop. */
@@ -154,7 +166,8 @@ export class BattleView {
       if (!a?.drag) return;
       const shot = this.dragAim();
       a.drag = null;
-      if (!cancel && shot) a.onFire(shot);
+      // "at" = the moment of letting go: with the power bar on, the server works out the power from it.
+      if (!cancel && shot) a.onFire({ ...shot, at: Math.round(this.clock()) });
     };
     c.addEventListener('pointerup', () => end(false));
     c.addEventListener('pointercancel', () => end(true));
@@ -170,7 +183,16 @@ export class BattleView {
     const len = Math.hypot(px, py);
     if (len < 15) return null;
     const angle = (Math.atan2(py, px) * 180) / Math.PI;
-    return clampAim(angle, Math.max(MIN_POWER, Math.min(1, len / MAX_PULL)));
+    // Power bar on: the drag only gives the direction; the power is the bar's.
+    const osc = this.oscNow();
+    return clampAim(angle, osc ?? Math.max(MIN_POWER, Math.min(1, len / MAX_PULL)));
+  }
+
+  /** Power on the moving bar right now, or null when the bar is off. */
+  oscNow() {
+    const t = this.turn;
+    if (!t?.oscMs || t.side !== this.aim?.side) return null;
+    return oscPower(this.clock() - t.at, t.oscMs);
   }
 
   // ── Shots ──
@@ -183,6 +205,10 @@ export class BattleView {
       const total = Math.max(1, shot.durationMs);
       sounds?.('throw');
       this.ballRock = shot.rock || 'silver';
+      if (shot.timeout) {
+        const lp = launchPoint(shot.side);
+        this.effects.push({ kind: 'text', x: lp.x, y: lp.y - 60, text: 'Too slow!', t: performance.now() });
+      }
       let lastI = 0;
       const step = (now) => {
         const k = Math.min(1, (now - t0) / total);
@@ -211,7 +237,16 @@ export class BattleView {
       const n = Math.round(10 + rockR(shot.rock) * 0.8);
       for (let i = 0; i < n; i++) this.rock(x, y, (Math.random() * 260 + 40) * dir * (Math.random() < 0.25 ? -1 : 1), -Math.random() * 380 - 60);
       for (let i = 0; i < 6; i++) this.smoke(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, 1.2);
-      this.effects.push({ kind: 'text', x, y: y - 30, text: `${ZONE_LABELS[shot.hit]}! +${shot.damage}`, t: now, big });
+      if (shot.target) {
+        // Golden target: a burst of gold and a bigger text.
+        this.effects.push({ kind: 'ring', x, y, t: now, gold: true });
+        for (let i = 0; i < 40; i++) {
+          this.particles.push({ kind: 'confetti', x, y, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 260, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, size: 5 + Math.random() * 4, color: i % 2 ? '#f2c94c' : '#fff3b0', life: 1.8 });
+        }
+        this.effects.push({ kind: 'text', x, y: y - 30, text: `🎯 Bullseye! +${shot.damage}`, t: now, big: true });
+      } else {
+        this.effects.push({ kind: 'text', x, y: y - 30, text: `${ZONE_LABELS[shot.hit]}! +${shot.damage}`, t: now, big });
+      }
       sounds?.('hit');
     } else if (shot.hit === 'near') {
       for (let i = 0; i < 8; i++) this.rock(x, y, (Math.random() - 0.5) * 200, -Math.random() * 220, '#8a6440');
@@ -301,7 +336,10 @@ export class BattleView {
 
     this.drawSky();
     for (const side of SIDES) this.drawCastle(side);
+    this.drawTarget();
+    this.drawWind();
     for (const side of SIDES) this.drawCatapult(side);
+    this.drawTimer();
     this.drawAim();
     this.drawParticles('smoke');
     if (this.ball) this.drawBall(this.ball[0], this.ball[1], rockR(this.ballRock), this.ballRock);
@@ -570,11 +608,20 @@ export class BattleView {
 
   drawAim() {
     const a = this.aim;
-    if (!a?.drag) return;
-    const shot = this.dragAim();
-    if (!shot) return;
     const { ctx } = this;
+    if (!a) return;
     const p = launchPoint(a.side);
+    const osc = this.oscNow();
+    // The moving power bar is shown during the whole turn, so the kid can watch its rhythm.
+    if (!a.drag) {
+      if (osc != null && !this.ball) this.powerBar(p, osc);
+      return;
+    }
+    const shot = this.dragAim();
+    if (!shot) {
+      if (osc != null) this.powerBar(p, osc);
+      return;
+    }
     const dir = a.side === 'team' ? 1 : -1;
     const rad = (shot.angle * Math.PI) / 180;
     const pull = shot.power * 60;
@@ -588,19 +635,126 @@ export class BattleView {
     ctx.stroke();
     const rock = this.turn?.rock || 'silver';
     this.drawBall(bx, by, rockR(rock), rock);
-    // Only the start of the path is shown: kids still have to guess the end.
-    const sim = simulate(a.side, shot.angle, shot.power, 0.45, rockR(rock));
-    ctx.fillStyle = 'rgba(255,255,255,.95)';
-    sim.points.forEach(([x, y], i) => {
-      if (i % 3) return;
+    // Trajectory guide (the teacher decides): the whole path, only its start, or nothing.
+    // Without the guide an arrow still shows the direction.
+    const guide = this.turn?.guide || 'short';
+    if (guide === 'none') {
+      const len = 50;
+      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    });
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + Math.cos(rad) * len * dir, p.y - Math.sin(rad) * len);
+      ctx.stroke();
+    } else {
+      const sim = simulate(a.side, shot.angle, shot.power, {
+        limit: guide === 'full' ? 6 : 0.45,
+        r: rockR(rock),
+        wind: this.field.wind,
+      });
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      sim.points.forEach(([x, y], i) => {
+        if (i % 3) return;
+        ctx.beginPath();
+        ctx.arc(x, y, guide === 'full' ? 3 : 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    this.powerBar(p, shot.power);
+  }
+
+  powerBar(p, power) {
+    const { ctx } = this;
     ctx.fillStyle = 'rgba(0,0,0,.35)';
     ctx.fillRect(p.x - 40, p.y + 62, 80, 10);
-    ctx.fillStyle = shot.power > 0.8 ? '#eb5757' : shot.power > 0.5 ? '#f2c94c' : '#27ae60';
-    ctx.fillRect(p.x - 40, p.y + 62, 80 * shot.power, 10);
+    ctx.fillStyle = power > 0.8 ? '#eb5757' : power > 0.5 ? '#f2c94c' : '#27ae60';
+    ctx.fillRect(p.x - 40, p.y + 62, 80 * power, 10);
+  }
+
+  /** Windsock and arrows at the top: which way and how strong (0–3). */
+  drawWind() {
+    const w = this.field.wind;
+    if (!this.field || (w === 0 && !this.turn)) return;
+    const { ctx } = this;
+    const x = WORLD.w / 2;
+    const y = 50;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    roundRect(ctx, x - 90, y - 26, 180, 52, 14);
+    ctx.fill();
+    ctx.font = '900 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2b2d42';
+    if (!w) {
+      ctx.fillText('No wind', x, y + 6);
+      ctx.restore();
+      return;
+    }
+    const d = Math.sign(w);
+    const lvl = Math.abs(w);
+    // Pole and a striped sock that points where the wind blows (it flaps a little).
+    const px = x - 60 * d;
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px, y + 20);
+    ctx.lineTo(px, y - 18);
+    ctx.stroke();
+    const len = 30 + lvl * 10;
+    const droop = (3 - lvl) * 5 + Math.sin(performance.now() / 180) * 2;
+    for (let i = 0; i < 4; i++) {
+      const k0 = i / 4;
+      const k1 = (i + 1) / 4;
+      ctx.fillStyle = i % 2 ? '#fff' : '#eb5757';
+      ctx.beginPath();
+      ctx.moveTo(px + d * len * k0, y - 16 + droop * k0 - 8 * (1 - k0 * 0.5));
+      ctx.lineTo(px + d * len * k1, y - 16 + droop * k1 - 8 * (1 - k1 * 0.5));
+      ctx.lineTo(px + d * len * k1, y - 16 + droop * k1 + 8 * (1 - k1 * 0.5));
+      ctx.lineTo(px + d * len * k0, y - 16 + droop * k0 + 8 * (1 - k0 * 0.5));
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2b2d42';
+    ctx.fillText(`Wind ${(d > 0 ? '→' : '←').repeat(lvl)}`, x + 22 * d, y + 18);
+    ctx.restore();
+  }
+
+  /** Golden target on the teacher's castle (static or moving). */
+  drawTarget() {
+    const t = this.field.target;
+    if (!t || this.fallAt.teacher != null) return;
+    const g = targetPos(t, this.clock());
+    const { ctx } = this;
+    const pulse = 1 + Math.sin(performance.now() / 200) * 0.12;
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,215,0,.9)';
+    ctx.shadowBlur = 12;
+    for (const [rr, c] of [[g.r * pulse, '#f2b705'], [g.r * 0.68, '#fff'], [g.r * 0.36, '#eb5757']]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, rr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  /** Throw timer: seconds left above the catapult of the kid who must throw. */
+  drawTimer() {
+    const t = this.turn;
+    if (!t?.deadline || this.ball) return;
+    const left = Math.max(0, (t.deadline - this.clock()) / 1000);
+    const p = launchPoint(t.side);
+    const { ctx } = this;
+    ctx.save();
+    ctx.font = '900 30px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.fillStyle = left <= 3 ? '#ff6b6b' : '#fff';
+    const text = `⏱ ${Math.ceil(left)}`;
+    ctx.strokeText(text, p.x, p.y - 44);
+    ctx.fillText(text, p.x, p.y - 44);
+    ctx.restore();
   }
 
   drawBall(x, y, r = ROCKS.silver.r, rock = 'silver') {

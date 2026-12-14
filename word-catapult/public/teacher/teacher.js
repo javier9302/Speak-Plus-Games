@@ -14,6 +14,7 @@ let lastPhase = null;
 let lastWinner = null;
 const view = new BattleView($('canvas'));
 view.setSounds(play);
+view.setClock(() => net.serverNow());
 
 // The teacher's own sound switch is remembered on this computer.
 const MY_SOUND_KEY = 'word-catapult-teacher-sound';
@@ -136,6 +137,22 @@ for (const z of ZONES) $(`zp-${z}`).onchange = (e) => send('settings', { zonePoi
 $('btn-zones-default').onclick = () => send('settings', { zonePoints: 'default', rockMult: 'default', teacherRock: 'silver' });
 for (const r of ['gold', 'silver', 'bronze']) $(`rm-${r}`).onchange = (e) => send('settings', { rockMult: { [r]: Number(e.target.value) } });
 $('set-teacher-rock').onchange = (e) => send('settings', { teacherRock: e.target.value });
+
+// Throw difficulty
+const PRESETS = {
+  easy: { trajectory: 'always', wind: 'off', osc: false, oscSpeed: 'slow', throwTimer: 0, target: 'off' },
+  normal: { trajectory: 'gold', wind: 'light', osc: true, oscSpeed: 'slow', throwTimer: 10, target: 'off' },
+  challenge: { trajectory: 'off', wind: 'random', osc: true, oscSpeed: 'normal', throwTimer: 6, target: 'moving' },
+};
+for (const b of document.querySelectorAll('.preset')) b.onclick = () => send('settings', { preset: b.dataset.preset });
+$('set-trajectory').onchange = (e) => send('settings', { trajectory: e.target.value });
+numSetting('set-trajectory-rounds', 'trajectoryRounds');
+$('set-wind').onchange = (e) => send('settings', { wind: e.target.value });
+$('set-osc').onchange = (e) => send('settings', { osc: e.target.checked });
+$('set-osc-speed').onchange = (e) => send('settings', { oscSpeed: e.target.value });
+numSetting('set-throw-timer', 'throwTimer');
+$('set-target').onchange = (e) => send('settings', { target: e.target.value });
+numSetting('set-target-points', 'targetPoints');
 
 // The settings card can be folded away; remembered on this computer.
 const SETTINGS_KEY = 'word-catapult-settings-open';
@@ -343,6 +360,22 @@ function render() {
   for (const z of ZONES) setNum(`zp-${z}`, s.settings.zonePoints[z]);
   for (const r of ['gold', 'silver', 'bronze']) setNum(`rm-${r}`, s.settings.rockMult[r]);
   $('set-teacher-rock').value = s.settings.teacherRock;
+  const st = s.settings;
+  $('set-trajectory').value = st.trajectory;
+  setNum('set-trajectory-rounds', st.trajectoryRounds);
+  $('trajectory-rounds-label').classList.toggle('hidden', st.trajectory !== 'first');
+  $('set-wind').value = st.wind;
+  $('set-osc').checked = st.osc;
+  $('set-osc-speed').value = st.oscSpeed;
+  $('set-osc-speed').disabled = !st.osc;
+  $('set-throw-timer').value = String(st.throwTimer);
+  $('set-target').value = st.target;
+  setNum('set-target-points', st.targetPoints);
+  // The preset button lights up while the settings match it.
+  for (const b of document.querySelectorAll('.preset')) {
+    const pr = PRESETS[b.dataset.preset];
+    b.classList.toggle('on', Object.keys(pr).every((k) => st[k] === pr[k] || (k === 'oscSpeed' && !st.osc && !pr.osc)));
+  }
   $('join-url').textContent = (s.joinUrl || location.origin).replace(/^https?:\/\//, '');
 
   csvLinks();
@@ -408,6 +441,7 @@ function renderClock() {
 function renderBattle() {
   view.setCastles(state.castles);
   view.setTurn(state.phase === 'battle' && !state.battle?.busy ? state.battle?.turn : null);
+  view.setField(state.phase === 'battle' || state.phase === 'over' ? state.battle : null);
   const bt = state.battle;
   const turn = $('turn');
   turn.className = 'turn';

@@ -2,7 +2,7 @@
 import { esc } from './socket.js';
 
 /** Small icons for the castle zones. */
-export const ZONE_ICONS = { flag: '🚩', window: '🪟', tower: '🗼', door: '🚪', wall: '🧱', base: '🪨', near: '👣' };
+export const ZONE_ICONS = { target: '🎯', flag: '🚩', window: '🪟', tower: '🗼', door: '🚪', wall: '🧱', base: '🪨', near: '👣' };
 
 /** "🚩1 🪟2 🧱1": zones hit, best first. */
 export function zonesHTML(zones) {

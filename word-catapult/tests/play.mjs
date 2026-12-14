@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { startServer } from '../server/index.js';
-import { simulate, ROCKS, ZONES, damageFor } from '../public/shared/physics.js';
+import { simulate, ROCKS, ZONES, damageFor, oscPower, targetPos, TARGET_SPOTS } from '../public/shared/physics.js';
+import { pickWind, PRESETS } from '../server/game.js';
 import { waitFor, tierFor } from '../server/round.js';
 
-const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20, botTickMs: 15 } });
+const app = await startServer({ port: 0, quiet: true, gameOptions: { shotPauseMs: 20, botTickMs: 15, secondMs: 300 } });
 const URL = `ws://localhost:${app.port}/ws`;
 let passed = 0;
 const ok = (name) => {
@@ -106,7 +107,7 @@ async function spell(c, letters) {
 function findAim(side, zone, r = ROCKS.silver.r) {
   for (let angle = 15; angle <= 80; angle += 0.5) {
     for (let power = 0.3; power <= 1; power += 0.005) {
-      const s = simulate(side, angle, power, undefined, r);
+      const s = simulate(side, angle, power, { r });
       if (zone === false ? !s.hit : s.hit?.zone === zone) return { angle, power };
     }
   }
@@ -116,6 +117,11 @@ function findAim(side, zone, r = ROCKS.silver.r) {
 try {
   console.log('Word Catapult — game test');
   const T = await teacher();
+  assert.equal(T.state.settings.trajectory, 'gold', 'default throw difficulty = Normal preset');
+  assert.equal(T.state.settings.osc, true);
+  // The first part of the test throws exactly where it wants: Easy (no wind, no power bar).
+  T.send({ t: 'settings', preset: 'easy' });
+  await T.wait((m) => m.settings?.osc === false && m.settings.wind === 'off', 'easy preset');
   const aiko = await kid('Aiko');
   const ben = await kid('Ben');
   const chika = await kid('Chika');
@@ -300,7 +306,7 @@ try {
   const statsCsv = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
   assert.match(statsCsv, /Aiko,1,1,0,1,0,0,2,80,/);
   assert.match(statsCsv, /l→x,1/);
-  assert.match(statsCsv, /throws\r\nround,name,rock,zone_hit,zone_points,damage\r\n1,Aiko,silver,tower,10,10\r\n1,Teacher,silver,miss,0,0\r\n1,Ben,gold,flag,15,23/);
+  assert.match(statsCsv, /throws\r\nround,name,rock,zone_hit,golden_target,points,damage,wind,too_slow\r\n1,Aiko,silver,tower,no,10,10,0,no\r\n1,Teacher,silver,miss,no,0,0,0,no\r\n1,Ben,gold,flag,no,15,23,0,no/);
   const csv2 = await (await fetch(`http://localhost:${app.port}/teacher/log.csv`)).text();
   assert.match(csv2, /Aiko,play,.*,Silver,no,yes,Normal \(silver\),tower,10/);
   assert.match(csv2, /Ben,fly,.*,Gold,yes,yes,Big \(gold\),flag,23/);
@@ -360,6 +366,109 @@ try {
   s = await T.wait((m) => m.settings?.zonePoints.door === 8, 'reset to default');
   assert.deepEqual(s.settings.rockMult, { gold: 1.5, silver: 1, bronze: 0.6 });
   ok('every zone can be hit by every rock; damage = points × rock; zone settings and Reset to default');
+
+  // ── Throw difficulty ──
+  // Wind: off / light (1) / strong (2–3) / random (0–3), either direction; it pushes the rock.
+  for (let i = 0; i < 40; i++) {
+    assert.equal(pickWind('off'), 0);
+    assert.equal(Math.abs(pickWind('light')), 1);
+    assert.ok([2, 3].includes(Math.abs(pickWind('strong'))));
+    assert.ok(Math.abs(pickWind('random')) <= 3);
+  }
+  const calm = simulate('team', 45, 0.5).end.x;
+  assert.ok(simulate('team', 45, 0.5, { wind: 3 }).end.x > calm + 40 && simulate('team', 45, 0.5, { wind: -3 }).end.x < calm - 40);
+  // Power bar: up and down between MIN_POWER and 1.
+  assert.equal(oscPower(0, 2000), 0.15);
+  assert.equal(oscPower(1000, 2000), 1);
+  assert.equal(oscPower(2000, 2000), 0.15);
+  // Moving target stays on the castle and moves.
+  const tg = { mode: 'moving', t0: 0 };
+  assert.notDeepEqual(targetPos(tg, 0), targetPos(tg, 2000));
+  for (let ms = 0; ms < 9000; ms += 500) assert.ok(targetPos(tg, ms).x > 800 && targetPos(tg, ms).y < 440);
+  ok('wind, moving power bar and golden target: the rules');
+
+  // Battle A: power bar, throw timer, strong wind, golden target, guide line.
+  T.send({ t: 'reset' });
+  T.send({ t: 'settings', castleHp: 500, trajectory: 'first', trajectoryRounds: 1, wind: 'strong', osc: true, oscSpeed: 'slow', throwTimer: 5, target: 'static' });
+  T.send({ t: 'assign', id: aiko.id, word: 'a' });
+  T.send({ t: 'assign', id: ben.id, word: 'b' });
+  await T.wait((m) => m.phase === 'setup' && m.players.filter((p) => p.word).length === 2 && m.settings.throwTimer === 5, 'battle A setup');
+  T.send({ t: 'start' });
+  await aiko.wait((m) => m.phase === 'round');
+  await spell(aiko, 'a');
+  await spell(ben2, 'b');
+  await T.wait((m) => m.phase === 'results', 'battle A results');
+  T.send({ t: 'openBattle' });
+  s = await aiko.wait((m) => m.phase === 'battle' && m.battle?.turn?.by === aiko.id, 'battle A');
+  let bt = s.battle;
+  assert.ok([2, 3].includes(Math.abs(bt.wind)), 'strong wind');
+  assert.equal(bt.target.mode, 'static');
+  assert.equal(bt.turn.guide, 'full', 'first rounds: round 1 has the guide');
+  assert.equal(bt.turn.oscMs, 2400 * 1.5, 'Gold: slow bar is even slower');
+  assert.equal(bt.turn.deadline - bt.turn.at, 5 * 300, 'throw timer');
+  T.send({ t: 'settings', trajectory: 'off' });
+  s = await aiko.wait((m) => m.battle?.turn?.guide === 'none', 'guide off at once');
+  T.send({ t: 'settings', trajectory: 'gold' });
+  s = await aiko.wait((m) => m.battle?.turn?.guide === 'full', 'gold kid sees the guide');
+  ok('battle fields: wind, target, guide (changes at once), power bar period, throw timer');
+  // Aiko lets go: the server works out the power from the let-go time and the bar.
+  // (The tablet sends power 0.1: it is not trusted.)
+  const letGo = Date.now() - 5;
+  aiko.send({ t: 'launch', angle: 50, power: 0.1, at: letGo });
+  const oscShot = await T.next((m) => m.t === 'shot', 'osc shot');
+  assert.ok(Math.abs(oscShot.aim.power - oscPower(letGo - bt.turn.at, bt.turn.oscMs)) < 1e-9, 'power from the bar at the let-go time');
+  assert.notEqual(oscShot.aim.power, 0.1);
+  assert.equal(oscShot.wind, bt.wind);
+  ok('moving power bar: the server decides the power from the let-go time');
+  // Ben does not throw: the throw timer throws for him, weak.
+  const slow = await T.next((m) => m.t === 'shot' && m.side === 'team', 'too slow');
+  assert.equal(slow.timeout, true);
+  assert.equal(slow.aim.power, 0.22);
+  await T.wait((m) => m.battle?.done, 'battle A done');
+  ok('throw timer: too slow = the rock goes by itself, weak');
+
+  // Battle B: no wind, no bar; Aiko hits the golden target.
+  T.send({ t: 'settings', wind: 'off', osc: false, throwTimer: 0, target: 'static' });
+  T.send({ t: 'nextRound' });
+  await T.wait((m) => m.phase === 'setup' && m.roundNo === 1, 'round 2 setup');
+  T.send({ t: 'assign', id: aiko.id, word: 'a' });
+  await T.wait((m) => m.players.find((p) => p.id === aiko.id).word === 'a');
+  T.send({ t: 'start' });
+  await aiko.wait((m) => m.phase === 'round' && m.roundNo === 2);
+  await spell(aiko, 'a');
+  await T.wait((m) => m.phase === 'results', 'battle B results');
+  T.send({ t: 'openBattle' });
+  s = await aiko.wait((m) => m.phase === 'battle' && m.battle?.turn?.by === aiko.id, 'battle B');
+  bt = s.battle;
+  assert.deepEqual([bt.wind, bt.turn.oscMs, bt.turn.deadline], [0, null, null]);
+  const g = targetPos(bt.target, Date.now());
+  let tAim = null;
+  for (let angle = 15; angle <= 80 && !tAim; angle += 0.5) {
+    for (let power = 0.3; power <= 1; power += 0.004) {
+      const sim = simulate('team', angle, power, { r: ROCKS.gold.r, targetAt: () => g });
+      if (sim.hit?.target) {
+        tAim = { angle, power };
+        break;
+      }
+    }
+  }
+  assert.ok(tAim, 'the target can be hit');
+  aiko.send({ t: 'launch', ...tAim });
+  const bull = await T.next((m) => m.t === 'shot', 'target shot');
+  assert.equal(bull.target, true);
+  assert.equal(bull.damage, damageFor(app.game.settings.zonePoints[bull.hit] + 15, 1.5), 'zone points + 15 bonus, × big rock');
+  ok('golden target: zone points + bonus, × rock');
+  await T.wait((m) => m.battle?.done, 'battle B done');
+  const statsCsv3 = await (await fetch(`http://localhost:${app.port}/teacher/stats.csv`)).text();
+  assert.match(statsCsv3, /\r\n1,Ben,gold,\w+,no,\d+,\d+,'?-?[23],yes\r\n/, 'throws list: wind, too slow');
+  assert.match(statsCsv3, /\r\n2,Aiko,gold,\w+,yes,\d+,\d+,0,no\r\n/, 'throws list: golden target');
+  // Presets
+  T.send({ t: 'settings', preset: 'challenge' });
+  s = await T.wait((m) => m.settings.trajectory === 'off', 'challenge');
+  for (const [k, v] of Object.entries(PRESETS.challenge)) assert.equal(s.settings[k], v);
+  T.send({ t: 'settings', preset: 'easy', castleHp: 'auto' });
+  await T.wait((m) => m.settings.trajectory === 'always', 'easy');
+  ok('presets set several settings at once');
 
   // Test bots: they spell, send and throw on their own.
   T.send({ t: 'reset' });

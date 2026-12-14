@@ -15,6 +15,8 @@ the teacher's computer runs the server, and the kids use tablets with a web brow
    (see Battle rules). Each kid who runs out of time gives 1 throw to the teacher.
 3. **Battle**: the kids attack the teacher's castle and the teacher attacks theirs. Each throw is made on
    the tablet of the kid who earned it: pull back, then let go. The game ends when a castle falls.
+   The teacher chooses how hard throwing is (**Easy / Normal / Challenge**): guide line, wind,
+   a moving power bar, time to throw and a golden target (see Throw difficulty).
 
 No database, no accounts, nothing to install on the tablets.
 
@@ -119,12 +121,19 @@ word and letters. The panel shows offline kids in grey. If the browser data was 
 | Spelling | up to | 5 s | Longest wait (0–8 s). All three at 0 = no wait. |
 | Rewards | Gold up to Send | 1 | Gold when the word is right by this Send. |
 | Rewards | Silver up to Send | 2 | Silver up to this Send; after it, Bronze. |
+| Throw difficulty | Presets | Normal | **Easy**: guide line always, no wind, no power bar, no time limit, no target. **Normal**: guide line for Gold only, light wind, slow power bar, 10 s to throw. **Challenge**: no guide line, random wind, normal power bar, 6 s to throw, moving target. A preset changes all the settings in this row; you can then change one by one. |
+| Throw difficulty | Guide line | Gold only | **Always** (whole path) · **Gold only** (Gold or ⚡ Fast kids see the whole path, others only the direction) · **First rounds** (whole path in the first N rounds) · **Short** (only the start) · **Off** (only an arrow for the direction). Changes at once, even during a battle. |
+| Throw difficulty | Wind | Light | Chosen at the start of each battle: **Off**, **Light** (strength 1), **Strong** (2–3), **Random** (0–3), left or right. A windsock shows it (`Wind →→`). It pushes the rock in the air. |
+| Throw difficulty | Moving power bar | on, Slow | The power goes up and down by itself: the kid chooses the direction by pulling back and the power by the moment of letting go. Gold = slower bar, Bronze = faster. The server works out the power from the let-go time. Speed: Slow / Normal / Fast. |
+| Throw difficulty | Time to throw | 10 s | A countdown (⏱) above the catapult. At 0 the rock goes by itself, weak (**Too slow!**). Off or 5–15 s. Only for the kids' throws. |
+| Throw difficulty | Golden target | Off | 🎯 on the teacher's castle: **Static** (a new place each battle) or **Moving** (slides along the castle). A hit adds the bonus (default **+15**) to the zone points, then × the rock. |
 | Rocks & zones | Zone points | Flag 15, Window 12, Tower 10, Door 8, Wall 6, Base 4, So close 1 | Points for each part of the castle (0–50). **Reset to default** puts back all the rock and zone values. |
 | Rocks & zones | Big / Normal / Small × | 1.5 / 1 / 0.6 | Damage multiplier of each rock (0–3). |
 | Rocks & zones | Teacher throws | Normal rock | The rock of the teacher's throws. |
 | Castle | Life | Auto | **Auto** gives 25 life per kid who plays the first round (minimum 50: 4 kids = 100), or choose **Fixed** and type a number. Used at once before the first throw, otherwise from the next **New game**. |
 
-Spelling and Rewards settings count from the next Send / the next word; Rocks & zones from the next battle.
+Spelling and Rewards settings count from the next Send / the next word; Rocks & zones, wind, power bar, time to throw
+and golden target from the next battle; the guide line at once.
 
 ### Stats and awards
 
@@ -163,7 +172,10 @@ Spelling and Rewards settings count from the next Send / the next word; Rocks & 
   (e.g. 60 with 4 kids ≈ 4–5 rounds); a longer one, a higher number.
 - Throws that are not used do not carry over to the next round.
 - Life bars slide down, holes appear in the stones as a castle loses life, and at 0 it falls down.
-- The aim shows only the start of the path: the kids still have to guess the end.
+- The guide line, wind, power bar, time to throw and golden target depend on **Throw difficulty** (Settings).
+  With the whole guide line on, the kid sees where the rock goes, wind included.
+- 🎯 Golden target: points of the zone under it + 15, × the rock (e.g. on the tower with a big rock: (10 + 15) × 1.5 = 38).
+  A hit shows **Bullseye!** and gold confetti.
 
 ---
 
@@ -190,7 +202,8 @@ word-catapult/
 ```
 
 - The **server decides everything**: timer, letter check, throws earned, turns, physics and damage.
-  Browsers only send keys, an angle and a power.
+  Browsers only send keys, an angle and a power. With the power bar on, the server ignores the power and
+  works it out from the let-go time (the tablet's clock is synced with the server; at most 0.7 s ago).
 - The **word never reaches the tablet** during the round: only its length and the letters already right.
   The projector gets even less during the round (which boxes are filled, no letters); words are shown after the round.
 - Effects (rocks, smoke, collapse, confetti) are drawn only in the browser and never change the game.

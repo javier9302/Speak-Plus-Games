@@ -67,6 +67,61 @@
         <span class="help">🥉 Bronze: after that</span>
       </fieldset>
       <fieldset class="wide">
+        <legend>Throw difficulty</legend>
+        <p class="help">The guide line changes at once. Wind, power bar, throw timer and target: from the next battle.</p>
+        <div class="presets">
+          <span class="help">Presets:</span>
+          <button type="button" class="secondary small preset" data-preset="easy">😊 Easy</button>
+          <button type="button" class="secondary small preset" data-preset="normal">🙂 Normal</button>
+          <button type="button" class="secondary small preset" data-preset="challenge">😈 Challenge</button>
+        </div>
+        <label title="The dotted line that shows where the rock will go">Guide line
+          <select id="set-trajectory">
+            <option value="always">Always (whole path)</option>
+            <option value="gold">Gold only (Gold or Fast kids)</option>
+            <option value="first">First rounds only</option>
+            <option value="short">Short (only the start)</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label id="trajectory-rounds-label">rounds 1 to <input id="set-trajectory-rounds" type="number" min="1" max="20" step="1" /></label>
+        <label title="A new wind each battle: left or right, strength 0–3">Wind
+          <select id="set-wind">
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="strong">Strong</option>
+            <option value="random">Random</option>
+          </select>
+        </label>
+        <label title="The power goes up and down by itself: let go at the right moment. Slower for Gold, faster for Bronze.">
+          <input id="set-osc" type="checkbox" /> Moving power bar
+          <select id="set-osc-speed">
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </label>
+        <label title="Seconds a kid has to throw. Too slow = the rock goes by itself, weak.">Time to throw
+          <select id="set-throw-timer">
+            <option value="0">Off</option>
+            <option value="5">5 s</option>
+            <option value="6">6 s</option>
+            <option value="8">8 s</option>
+            <option value="10">10 s</option>
+            <option value="12">12 s</option>
+            <option value="15">15 s</option>
+          </select>
+        </label>
+        <label title="A small golden target on your castle. Hitting it adds bonus points.">🎯 Golden target
+          <select id="set-target">
+            <option value="off">Off</option>
+            <option value="static">Static (new place each battle)</option>
+            <option value="moving">Moving</option>
+          </select>
+          + <input id="set-target-points" type="number" min="0" max="50" step="1" />
+        </label>
+      </fieldset>
+      <fieldset class="wide">
         <legend>Rocks &amp; zones</legend>
         <p class="help">Points for each part of the castle. The rock (from the medal) multiplies them. Used from the next battle.</p>
         <div id="zone-points" class="zone-points"></div>
