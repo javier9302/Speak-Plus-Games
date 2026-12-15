@@ -2,9 +2,21 @@
 # mobile data or any Wi-Fi. Step-by-step instructions: lantern-island/docs/RENDER.md
 # and Commands/stealth-squad/docs/DEPLOY.md
 #
-# Three services: Lantern Island, Speak Plus City and Stealth Squad. The other
-# games of the hub are static pages and don't need a server.
+# Four services from one blueprint:
+#   - speak-plus-games: the hub menu and every plain-page game (Word Drop, City Run,
+#     Trade Gate, Speak Plus City without phones, Dress Up Buddy, Escape Room).
+#     A static site: free, never sleeps.
+#   - lantern-island, speak-plus-city, stealth-squad: the games that run their own
+#     server (phones join them). After the first deploy, copy their addresses into
+#     shared/online.js so the hub cards link to them.
+# A new game that needs a server gets one more entry here, not a new blueprint.
 services:
+  - type: web
+    name: speak-plus-games
+    runtime: static
+    buildCommand: echo "No build step, plain HTML"
+    staticPublishPath: .       # the repo root: index.html is the hub menu
+
   - type: web
     name: lantern-island
     runtime: node

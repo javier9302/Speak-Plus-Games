@@ -99,6 +99,7 @@
           <div class="game-actions">
             <a class="btn btn-primary" href="speak-plus-city/index.html">Play Speak Plus City</a>
             <a class="btn btn-ghost" href="speak-plus-city/editor.html">Content editor</a>
+            <a class="btn btn-ghost" data-online="speak-plus-city" data-path="/teacher.html" hidden>Play with phones</a>
           </div>
         </div>
       </article>
@@ -134,12 +135,66 @@
           <a class="btn btn-primary" href="escape-room/index.html">Play Escape Room</a>
         </div>
       </article>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
+          <svg class="li-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <path class="li-art-sea" d="M0 150q40-12 80 0t80 0 80 0 80 0V190H0z"/>
+            <ellipse class="li-art-land" cx="160" cy="146" rx="112" ry="26"/>
+            <g class="li-art-lantern"><rect x="146" y="70" width="28" height="40" rx="6"/><path d="M152 70v-10h16v10M160 60v-8"/><circle cx="160" cy="90" r="7"/></g>
+            <circle class="li-art-glow" cx="160" cy="90" r="34"/>
+            <rect class="li-art-p1" x="82" y="118" width="18" height="18" rx="4"/>
+            <rect class="li-art-p2" x="220" y="118" width="18" height="18" rx="4"/>
+            <rect class="li-art-p3" x="112" y="126" width="18" height="18" rx="4"/>
+            <g class="li-art-phone"><rect x="262" y="22" width="38" height="66" rx="8"/><rect class="li-art-scr" x="267" y="31" width="28" height="44" rx="3"/></g>
+          </svg>
+        </div>
+        <div class="game-body">
+          <h2>Lantern Island</h2>
+          <p>A shared island on the big screen, a character on every phone. Each student has abilities and clues the others need, so the team must talk to restore the island's lanterns.</p>
+          <div class="tags"><span class="tag">Speaking</span><span class="tag">Co-op</span><span class="tag">2 to 6 players</span><span class="tag">Phones</span></div>
+          <p class="tg-note" data-offline="lantern-island" hidden>Not online yet. Run <b>npm start</b> in the lantern-island folder, or put it on Render and add its address to <b>shared/online.js</b>.</p>
+          <div class="game-actions">
+            <a class="btn btn-primary" data-online="lantern-island" data-path="/host/" hidden>Open host screen</a>
+            <a class="btn btn-ghost" data-online="lantern-island" data-path="/teacher/" hidden>Teacher panel</a>
+          </div>
+        </div>
+      </article>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
+          <svg class="ss-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <path class="ss-art-wall" d="M0 40H320M0 160H320"/>
+            <path class="ss-art-cone" d="M206 92L120 52V132Z"/>
+            <circle class="ss-art-guard" cx="214" cy="92" r="16"/>
+            <path class="ss-art-route" d="M40 140H96V150H290"/>
+            <rect class="ss-art-p1" x="30" y="118" width="20" height="20" rx="5"/>
+            <rect class="ss-art-p2" x="60" y="118" width="20" height="20" rx="5"/>
+            <g class="ss-art-say"><rect x="18" y="56" width="84" height="34" rx="12"/><path d="M40 90l-6 12 16-12"/><text x="60" y="79">Wait!</text></g>
+          </svg>
+        </div>
+        <div class="game-body">
+          <h2>Stealth Squad</h2>
+          <p>Sneak a squad past the guards. Every student has a phone and a different skill, and only by talking can the team see the whole plan and reach the exit unseen.</p>
+          <div class="tags"><span class="tag">Speaking</span><span class="tag">Co-op</span><span class="tag">Up to 6 players</span><span class="tag">Phones</span></div>
+          <p class="tg-note" data-offline="stealth-squad" hidden>Not online yet. Run <b>npm run dev</b> in Commands/stealth-squad, or put it on Render and add its address to <b>shared/online.js</b>.</p>
+          <div class="game-actions">
+            <a class="btn btn-primary" data-online="stealth-squad" data-path="/host" hidden>Open host screen</a>
+          </div>
+        </div>
+      </article>
       <div class="soon">More games are on the way.</div>
     </div>
   </div>
 </section>
 
+<script src="shared/online.js"></script>
 <script>
+// Games with their own server: show their buttons only when shared/online.js has an address.
+for (const a of document.querySelectorAll('[data-online]')) {
+  const base = ((window.SP_ONLINE || {})[a.dataset.online] || '').trim().replace(/\/+$/, '');
+  if (base) { a.href = base + a.dataset.path; a.hidden = false; }
+}
+for (const n of document.querySelectorAll('[data-offline]'))
+  n.hidden = !!((window.SP_ONLINE || {})[n.dataset.offline] || '').trim();
 // Trade Gate and Speak Plus City load JSON and ES modules, so they need a server.
 if (location.protocol === 'file:') for (const id of ['#tg-file-note', '#spc-file-note']) document.querySelector(id).hidden = false;
 </script>

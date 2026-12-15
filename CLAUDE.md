@@ -105,6 +105,11 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Sin `alert/confirm/prompt` (bloqueados en navegadores de apps como LINE): se usan `askConfirm` y modales propios. Estado en `S`, guardado en localStorage con la clave `speakPlusEscape.v1`.
 - Tras cambiar datos o lógica: `node escape-room/tests/play.mjs` (juega las 5 partidas como A y B, comprueba pistas, guardado, Teacher mode, modo oscuro y que las respuestas no se repitan entre partidas).
 
+## En internet (`render.yaml`, `shared/online.js`)
+
+- Un solo blueprint de Render (`render.yaml`) con cuatro servicios: `speak-plus-games` (sitio estático con el hub y todos los juegos de páginas sueltas, nunca duerme) y los tres juegos con servidor (`lantern-island`, `speak-plus-city`, `stealth-squad`). Un juego nuevo con servidor = una entrada más en el mismo archivo.
+- Las direcciones de Render de los juegos con servidor van en `shared/online.js` (`window.SP_ONLINE`). Las tarjetas del hub usan `data-online` + `data-path` para los botones (ocultos si la dirección está vacía) y `data-offline` para el aviso "Not online yet". Lantern Island y Stealth Squad tienen tarjeta solo con estos botones; Speak Plus City añade "Play with phones".
+
 ## Al añadir juegos nuevos
 
 - Crear una carpeta en minúsculas con guiones (`mi-juego/`) con su `index.html`, su JS y su CSS. Enlazar `../shared/styles.css` y copiar la cabecera (fuentes y `<symbol id="plus">`) de `word-drop/index.html`.
