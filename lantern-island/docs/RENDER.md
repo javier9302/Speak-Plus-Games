@@ -28,7 +28,7 @@ The GitHub repository can be public: the fan-art characters are not in it any mo
 ## 2. Render: the game server
 
 1. Go to <https://render.com>, sign up **with GitHub**. When it asks, give it access to the `Speak-Plus-Games` repository.
-2. **New +** → **Blueprint** → choose `Speak-Plus-Games`. Render reads `render.yaml` from the repository and shows the services in `render.yaml` (the hub, **lantern-island**, **speak-plus-city**, **stealth-squad** and **beat-the-teacher**), in Singapore, on the free plan.
+2. **New +** → **Blueprint** → choose `Speak-Plus-Games`. Render reads `render.yaml` from the repository and shows the services in `render.yaml` (the hub, **lantern-island**, **speak-plus-city**, **stealth-squad** and **robot-run**, which is Beat the Teacher), in Singapore, on the free plan.
 3. It asks for three values:
 
    | Setting | What to type |
