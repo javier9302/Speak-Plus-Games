@@ -2,8 +2,8 @@
 # mobile data or any Wi-Fi. Step-by-step instructions: lantern-island/docs/RENDER.md
 # and Commands/stealth-squad/docs/DEPLOY.md
 #
-# Three services: Lantern Island, Speak Plus City and Stealth Squad. The other
-# games of the hub are static pages and don't need a server.
+# Four services: Lantern Island, Speak Plus City, Stealth Squad and Beat the Teacher.
+# The other games of the hub are static pages and don't need a server.
 services:
   - type: web
     name: lantern-island
@@ -57,4 +57,20 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Rooms live in memory: keep a single instance, never scale out.
+
+  - type: web
+    name: beat-the-teacher
+    runtime: node
+    region: singapore
+    plan: free                 # sleeps after 15 min; the teacher page sends the quiz again when it wakes
+    rootDir: beat-the-teacher
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Nothing secret and no disk: quizzes and pictures live in memory for the current game.
+      # PUBLIC_URL is not needed: the QR code uses Render's own address (RENDER_EXTERNAL_URL).
       # Rooms live in memory: keep a single instance, never scale out.

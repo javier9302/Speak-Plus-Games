@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher · Beat the Teacher – Robot Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="/shared/base.css">
+<link rel="stylesheet" href="/host/host.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="plus" viewBox="0 0 40 40"><g transform="rotate(12 20 20)"><line x1="20" y1="6" x2="20" y2="34" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/><line x1="6" y1="20" x2="34" y2="20" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="head">
+    <div>
+      <span class="eyebrow">Teacher page</span>
+      <h1>Beat the Teacher <span class="dash">–</span> Robot Run</h1>
+    </div>
+    <div class="head-right">
+      <div class="pin-chip" title="Game PIN">PIN <b id="pin">····</b></div>
+      <span class="logo" aria-label="Speak Plus">speak<svg><use href="#plus"/></svg></span>
+    </div>
+  </header>
+  <p class="conn" id="conn" hidden>Connecting to the game server…</p>
+
+  <!-- ================= SETUP ================= -->
+  <main class="grid" id="setup">
+    <div class="col">
+      <section class="panel" id="quiz-panel">
+        <div class="panel-head"><h2><span class="num">1</span> Quiz</h2><button class="chip-btn" id="sample" type="button">Try the sample quiz</button></div>
+        <div class="drop" id="drop" tabindex="0">
+          <div class="drop-icon emoji" aria-hidden="true">📂</div>
+          <p class="drop-title">Drop <b>quiz.json</b> and the pictures here</p>
+          <p class="hint">…or the whole folder. The picture names must match the names in the JSON (capital letters don't matter).</p>
+          <div class="drop-btns">
+            <button class="btn btn-ghost btn-sm" id="pick-files" type="button">Choose files</button>
+            <button class="btn btn-ghost btn-sm" id="pick-folder" type="button">Choose a folder</button>
+          </div>
+          <input type="file" id="files" multiple accept=".json,application/json,image/*" hidden>
+          <input type="file" id="folder" webkitdirectory multiple hidden>
+        </div>
+        <div class="report" id="report" hidden></div>
+        <div class="load-row" id="load-row" hidden>
+          <button class="btn btn-primary" id="load" type="button">Load quiz into the game</button>
+          <button class="btn btn-ghost btn-sm" id="clear" type="button">Clear</button>
+          <span class="progress" id="progress" aria-live="polite"></span>
+        </div>
+        <p class="loaded" id="loaded" hidden></p>
+      </section>
+
+      <section class="panel" id="settings-panel">
+        <div class="panel-head"><h2><span class="num">2</span> Mini-game</h2></div>
+        <div class="mg-pick" id="mg-pick"></div>
+        <p class="hint" id="mg-blurb"></p>
+        <div class="settings" id="mg-settings"></div>
+        <div class="settings" id="len-settings"></div>
+        <div class="settings">
+          <label class="switch"><input type="checkbox" id="tablet-voice" checked> Tablets read each question aloud</label>
+          <label class="switch"><input type="checkbox" id="auto-next" checked> Go to the next question by itself</label>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" id="join-panel">
+        <div class="panel-head"><h2><span class="num">3</span> Join</h2></div>
+        <div class="join-box">
+          <div class="qr" id="qr"></div>
+          <div>
+            <p class="join-url" id="join-url"></p>
+            <p class="hint" id="join-note"></p>
+            <label class="ip-pick" id="ip-pick" hidden>Network address: <select id="ip"></select></label>
+          </div>
+        </div>
+        <div class="screen-btns">
+          <button class="btn btn-primary btn-sm" id="open-screen" type="button">Open projector screen ↗</button>
+          <button class="btn btn-ghost btn-sm" id="proj-mode" type="button">Use this laptop as the projector</button>
+        </div>
+      </section>
+
+      <section class="panel" id="players-panel">
+        <div class="panel-head"><h2>Players <span class="count" id="pcount">0</span></h2></div>
+        <ul class="players" id="players"></ul>
+        <p class="hint" id="no-players">Nobody yet. Tablets scan the QR code or type the PIN.</p>
+      </section>
+
+      <div class="start-box">
+        <button class="btn btn-accent btn-big" id="start" type="button" disabled>Start the game ▶</button>
+        <p class="hint" id="start-hint">Load a quiz first.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= LIVE ================= -->
+  <main class="grid" id="live" hidden>
+    <div class="col">
+      <section class="panel live-panel">
+        <div class="status" id="status"></div>
+        <div class="now" id="now"></div>
+        <div class="controls">
+          <button class="btn btn-primary" id="pause" type="button">⏸ Pause</button>
+          <button class="btn btn-ghost" id="next" type="button">Next ▶</button>
+          <button class="btn btn-ghost" id="skip" type="button">Skip question</button>
+          <button class="btn btn-ghost" id="stop" type="button">■ Stop game</button>
+        </div>
+        <div class="end-box" id="end-box" hidden>
+          <p class="end-title" id="end-title"></p>
+          <div class="controls">
+            <button class="btn btn-accent btn-big" id="again" type="button">Try again?</button>
+            <button class="btn btn-ghost" id="to-setup" type="button">Back to setup</button>
+          </div>
+        </div>
+        <div class="screen-btns">
+          <button class="btn btn-ghost btn-sm" id="open-screen-2" type="button">Open projector screen ↗</button>
+          <button class="btn btn-ghost btn-sm" id="proj-mode-2" type="button">Use this laptop as the projector</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Settings</h2><span class="hint">Change them any time</span></div>
+        <div class="settings" id="live-settings"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel">
+        <div class="panel-head"><h2>Players <span class="count" id="pcount-2">0</span></h2><span class="hint">PIN <b id="pin-2"></b></span></div>
+        <ul class="players" id="players-2"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- This laptop as the projector: the screen page full-window, with the controls -->
+<div class="proj" id="proj" hidden>
+  <iframe id="proj-frame" title="Projector screen" allow="fullscreen; autoplay"></iframe>
+  <button class="proj-exit" id="proj-exit" type="button">✕ Back to the teacher page</button>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/host/host.js"></script>
+</body>
+</html>
