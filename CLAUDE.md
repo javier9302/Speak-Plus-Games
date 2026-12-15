@@ -76,7 +76,7 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Personajes: al unirse, el alumno elige uno en el móvil: el "Islander" y los originales de `public/shared/heroes.js` (Fox, Robo, Frog, Penguin, dibujados a 16×16). Los 16 personajes de anime y videojuegos son fan art solo para clase y están en `public/shared/heroes-local.js`, que está en `.gitignore`: nunca subirlo al repositorio ni publicarlo. `heroes.js` lo importa si existe y los marca `fanArt`. El servidor solo acepta ids de la lista (`cleanHero(id, config.fanArt)`), y el cambio (`hero {id}`) solo vale fuera de una misión.
 - Modo competitivo (`server/match.js`, números en `server/compete-config.js`, efectos en `server/sabotage.js`): una partida (match) son de 1 a 4 salas normales, una por equipo, con el mismo mapa y la misma misión pero estado totalmente separado. Solo `match.js` toca varias salas: lee sus contadores para puntuar y pone `room.effect` en la sala objetivo de un sabotaje (niebla). La pantalla grande nunca recibe el mapa de un equipo en una partida; el profesor ve todos los equipos en la tabla Teams de la pestaña Live. Una partida no se guarda en la isla del grupo. Pruebas: `test/compete.js`.
 - El servidor manda en todo (posiciones, y más adelante inventarios, habilidades, monstruo); los clientes solo envían entradas. La lista de mensajes está al principio de `server/rooms.js`.
-- No se abre con `file://` ni tiene tarjeta en el menú: se arranca con `npm start`. Pruebas: `npm test` (simula host y móviles).
+- No se abre con `file://`: se arranca con `npm start`. Su tarjeta del menú enlaza a la versión online (ver "En internet"). Pruebas: `npm test` (simula host y móviles).
 - En internet: Render + Supabase con `render.yaml` en la raíz (región Singapur, `rootDir: lantern-island`, `STORAGE=supabase`); pasos en `lantern-island/docs/RENDER.md`. En modo hosted (`PUBLIC_URL` o `RENDER_EXTERNAL_URL`) el fan art está apagado (`config.fanArt`, `FAN_ART=on|off`): `/shared/heroes-local.js` nunca se sirve y el servidor rechaza sus ids; los personajes originales siguen disponibles. El repositorio puede ser público porque el fan art no está en él.
 - Pixel art dibujado en código (`public/shared/pixel.js`), con paleta propia; la marca Speak Plus solo en el lobby y el panel del profesor.
 
@@ -92,7 +92,7 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 ## Stealth Squad (carpeta `Commands/stealth-squad/`)
 
 - Juego cooperativo de sigilo en pixel art: hasta 6 alumnos con su móvil y el profesor en `/host`. Monorepo TypeScript (`shared/`, `server/` con Colyseus 0.16, `client/` con Phaser + Vite). Instrucciones completas en `Commands/stealth-squad/CLAUDE.md`; el encargo original en `Commands/claude-code-prompt-stealth-squad.md`.
-- Necesita servidor y build: `npm install`, `npm run dev` en clase; `npm run build` + `npm start` en producción (un solo puerto sirve juego y página). No tiene tarjeta en el menú.
+- Necesita servidor y build: `npm install`, `npm run dev` en clase; `npm run build` + `npm start` en producción (un solo puerto sirve juego y página). Su tarjeta del menú enlaza a la versión online (ver "En internet").
 - En internet: servicio `stealth-squad` en `render.yaml` (región Singapur, `rootDir: Commands/stealth-squad`, sin variables). Las salas viven en memoria: una sola instancia. Pasos en `Commands/stealth-squad/docs/DEPLOY.md`.
 
 ## Escape Room (carpeta `escape-room/`)
@@ -114,6 +114,11 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Duración (`settings.mode`): `'all'` = cada pregunta una vez, en el orden del JSON; `'timed'` = jugar `settings.minutes` (2–15) minutos: `addDeck()` añade una ronda barajada cada vez que se acaban (nunca la misma pregunta dos veces seguidas; respuestas incorrectas nuevas y la correcta en otro botón que la vez anterior, `lastCorrect`). El reloj (`gameLeft`) corre solo en question/reveal/event y se para con la pausa; al llegar a 0 termina la pregunta en curso y gana el equipo si le queda un corazón.
 - Robot Run: combustible por respuesta; el robot solo atrapa avatares cansados (sin combustible), así los corazones dependen de las respuestas. Equilibrio por dificultad en `LEVELS`, comprobado con `node tools/tune-robot.mjs`. Láser cada N preguntas: zona segura y joystick en la tablet.
 - Tras cambiar reglas o el formato: `npm test` dentro de `beat-the-teacher/`; la partida completa en Chromium: `npm run test:browser`. En internet: servicio `beat-the-teacher` de `render.yaml` (una sola instancia).
+
+## En internet (`render.yaml`, `shared/online.js`)
+
+- Un solo blueprint de Render (`render.yaml`) con cinco servicios: `speak-plus-games` (sitio estático con el hub y todos los juegos de páginas sueltas, nunca duerme) y los cuatro juegos con servidor (`lantern-island`, `speak-plus-city`, `stealth-squad`, `beat-the-teacher`). Un juego nuevo con servidor = una entrada más en el mismo archivo.
+- Las direcciones de Render de los juegos con servidor van en `shared/online.js` (`window.SP_ONLINE`). Las tarjetas del hub usan `data-online` + `data-path` para los botones (ocultos si la dirección está vacía) y `data-offline` para el aviso "Not online yet". Lantern Island y Stealth Squad tienen tarjeta solo con estos botones; Speak Plus City añade "Play with phones" y Beat the Teacher "Play online" (su página de inicio también recuerda una dirección en localStorage).
 
 ## Al añadir juegos nuevos
 

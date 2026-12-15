@@ -65,6 +65,31 @@ a.btn{text-decoration:none}
 .er-art-say rect,.er-art-say path,.er-art-say2 rect,.er-art-say2 path{fill:var(--surface);stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}
 .er-art-say text,.er-art-say2 text{font-weight:700;font-size:16px;text-anchor:middle;fill:var(--fg)}
 
+/* Lantern Island */
+.li-art{position:absolute;inset:0;width:100%;height:100%}
+.li-art-sea{fill:var(--sky);opacity:.55}
+.li-art-land{fill:var(--surface);stroke:var(--field-line);stroke-width:3}
+.li-art-glow{fill:#FDD835;opacity:.22}
+.li-art-lantern rect{fill:var(--primary)}
+.li-art-lantern path{fill:none;stroke:var(--fg);stroke-width:4;stroke-linecap:round}
+.li-art-lantern circle{fill:#FDD835}
+.li-art-p1{fill:var(--accent)}
+.li-art-p2{fill:var(--sky)}
+.li-art-p3{fill:var(--primary)}
+.li-art-phone>rect:first-child{fill:var(--primary)}
+.li-art-scr{fill:var(--surface)}
+
+/* Stealth Squad */
+.ss-art{position:absolute;inset:0;width:100%;height:100%}
+.ss-art-wall{fill:none;stroke:var(--field-line);stroke-width:22}
+.ss-art-cone{fill:#FDD835;opacity:.45}
+.ss-art-guard{fill:var(--primary);stroke:var(--field);stroke-width:3}
+.ss-art-route{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 11}
+.ss-art-p1{fill:var(--accent)}
+.ss-art-p2{fill:var(--sky)}
+.ss-art-say rect,.ss-art-say path{fill:var(--surface);stroke:var(--fg);stroke-width:2.5;stroke-linejoin:round}
+.ss-art-say text{font-weight:700;font-size:16px;text-anchor:middle;fill:var(--fg)}
+
 /* Beat the Teacher */
 .btt-art{position:absolute;inset:0;width:100%;height:100%}
 .btt-art-zone{fill:color-mix(in srgb,var(--good) 25%,transparent);stroke:var(--good);stroke-width:3;stroke-dasharray:7 6}
