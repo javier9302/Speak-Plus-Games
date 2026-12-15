@@ -193,5 +193,74 @@ console.log('Engine: rules');
   check('stop → back to the lobby with the quiz still loaded', room.phase === 'lobby' && !!room.quiz);
 }
 
+console.log('Timed mode (play for N minutes)');
+{
+  const room = new Room({ pin: '7777', rnd: seeded(11) });
+  for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
+  room.loadQuiz(sample);
+  room.setSettings({ mode: 'timed', minutes: 3, mg: { hearts: 5, laserEvery: 0, robotSpeed: 'easy' } });
+  const k = room.addPlayer({ name: 'Ann', avatar: 'cat' }).player;
+  room.start();
+  room.markReady(k.id);
+  check('timed: the tablets load every picture (wrong answers change every round)', room.preloadList().length === sampleImages.length);
+  const shown = [];                 // { n, correct, options } in play order
+  let endedMidQuestion = false, pausedOk = null, upSeen = false;
+  for (let step = 0; step < 200000 && room.phase !== 'end'; step++) {
+    const before = room.phase;
+    room.tick(50);
+    if (before === 'question' && room.phase === 'end') endedMidQuestion = true;
+    if (room.gameClock()?.up && room.phase === 'question') upSeen = true;
+    if (room.phase === 'question' && !room.answers.has(k.id)) {
+      const r = room.round;
+      shown.push({ n: r.n, correct: r.correct, options: r.options.map(o => o.image || o.text) });
+      // Pause once in the middle: the game clock must stop too.
+      if (shown.length === 5 && pausedOk === null) {
+        room.pause(); const left = room.gameLeft;
+        for (let i = 0; i < 100; i++) room.tick(50);
+        pausedOk = room.gameLeft === left; room.resume();
+      }
+      room.answer(k.id, room.qi, r.correct);
+    }
+    if (room.phase === 'reveal') room.next();
+  }
+  const counts = {};
+  for (const q of shown) counts[q.n] = (counts[q.n] || 0) + 1;
+  check('timed: the game ends when the time is up, and the team wins', room.phase === 'end' && room.result === 'won');
+  check('timed: the questions repeat (more than the 10 in the quiz)', shown.length > 10, shown.length);
+  check('timed: every question comes once before any repeats', new Set(shown.slice(0, 10).map(q => q.n)).size === 10);
+  check('timed: the order is shuffled (not the quiz order)', shown.slice(0, 10).map(q => q.n).join() !== '1,2,3,4,5,6,7,8,9,10');
+  check('timed: the next round is in a different order', shown.length >= 20 && shown.slice(10, 20).map(q => q.n).join() !== shown.slice(0, 10).map(q => q.n).join());
+  check('timed: never the same question twice in a row', shown.every((q, i) => i === 0 || q.n !== shown[i - 1].n));
+  let samePos = 0, sameOptions = 0, repeats = 0;
+  const last = new Map();
+  for (const q of shown) {
+    const prev = last.get(q.n);
+    if (prev) { repeats++; if (prev.correct === q.correct) samePos++; if (prev.options.join() === q.options.join()) sameOptions++; }
+    last.set(q.n, q);
+  }
+  check('timed: a repeated question never has its answer on the same button', repeats > 0 && samePos === 0, `${samePos}/${repeats}`);
+  check('timed: repeated questions get new answers (order and wrong options)', sameOptions === 0, `${sameOptions}/${repeats}`);
+  const pic = shown.filter(q => q.n === 5).map(q => q.options.slice().sort().join());
+  check('timed: picture questions get different wrong pictures when they repeat', pic.length > 1 && new Set(pic).size > 1, pic.join(' | '));
+  check('timed: the game clock stops during a pause', pausedOk === true);
+  check('timed: when the time is up the last question still finishes', upSeen && !endedMidQuestion);
+  check('timed: "total" is not shown (no "3 / 10")', room.publicQuestion() === null || room.publicQuestion().total === null);
+}
+{
+  const room = new Room({ pin: '7778', rnd: seeded(3) });
+  for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
+  room.loadQuiz(sample);
+  room.setSettings({ mode: 'timed', minutes: 99 });
+  check('timed: only the listed lengths are accepted', room.settings.minutes === 5);
+  room.setSettings({ minutes: 2 });
+  room.start();
+  room.setSettings({ minutes: 10, mode: 'all' });
+  check('timed: the length can\'t change in the middle of a game', room.settings.minutes === 2 && room.settings.mode === 'timed');
+  room.toLobby();
+  room.setSettings({ mode: 'all' });
+  room.start();
+  check('"All questions once" still plays the quiz order, 10 questions', room.rounds.length === 10 && room.rounds.map(r => r.n).join() === '1,2,3,4,5,6,7,8,9,10' && room.gameClock() === null);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

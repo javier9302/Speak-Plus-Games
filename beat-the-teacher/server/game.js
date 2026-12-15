@@ -8,13 +8,16 @@
 // Everything lives in memory: nothing is ever written to disk.
 
 import crypto from 'node:crypto';
-import { validateQuiz, buildRounds } from '../public/shared/quiz.js';
+import { validateQuiz, buildRounds, shuffle } from '../public/shared/quiz.js';
 import { AVATARS, avatarById } from '../public/shared/avatars.js';
 import { getMinigame, cleanSettings } from '../minigames/index.js';
 
 export const MAX_PLAYERS = 40;
 export const TIMING = { readyMax: 20000, countdown: 3000, reveal: 6000, allAnswered: 900, lostDelay: 2600 };
-const DEFAULTS = { minigame: 'robot-run', autoNext: true, tabletVoice: true, mg: {} };
+const DEFAULTS = { minigame: 'robot-run', autoNext: true, tabletVoice: true, mode: 'all', minutes: 5, mg: {} };
+// Game length: 'all' = every question once, in the JSON's order. 'timed' = play for a number of
+// minutes: the questions come shuffled and repeat (with new wrong answers and new positions).
+export const MINUTES = [2, 3, 5, 7, 10, 15];
 
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
@@ -70,6 +73,8 @@ export class Room {
     if (s.minigame && !inGame && getMinigame(s.minigame).id !== this.settings.minigame) { this.settings.minigame = getMinigame(s.minigame).id; switched = true; }
     if (typeof s.autoNext === 'boolean') this.settings.autoNext = s.autoNext;
     if (typeof s.tabletVoice === 'boolean') this.settings.tabletVoice = s.tabletVoice;
+    if (!inGame && ['all', 'timed'].includes(s.mode)) this.settings.mode = s.mode;
+    if (!inGame && MINUTES.includes(Number(s.minutes))) this.settings.minutes = Number(s.minutes);
     const def = getMinigame(this.settings.minigame);
     const old = this.settings.mg || {};
     const next = cleanSettings(def, { ...old, ...(s.mg || {}) });
@@ -161,7 +166,13 @@ export class Room {
   start() {
     if (!this.quiz) return { error: 'Load a quiz first.' };
     if (!['lobby', 'end'].includes(this.phase)) return { error: 'The game is already running.' };
-    this.rounds = buildRounds(this.quiz, [...this.images.keys()], this.rnd);
+    this.timed = this.settings.mode === 'timed';
+    this.gameTotal = this.timed ? this.settings.minutes * 60000 : null;
+    this.gameLeft = this.gameTotal;
+    this.lastCorrect = new Map();      // question number → where its right answer was last time
+    this.rounds = [];
+    if (this.timed) this.addDeck();
+    else this.rounds = buildRounds(this.quiz, [...this.images.keys()], this.rnd);
     this.qi = -1;
     this.answers.clear();
     this.result = null; this.endAt = null; this.event = null; this.paused = false;
@@ -174,8 +185,31 @@ export class Room {
     return { ok: true };
   }
 
-  /** All the pictures of this game, for the tablets to load before the first question. */
+  /**
+   * Timed mode: every question once more, in a new random order, with new wrong answers
+   * (picked again) and new positions. The same question never comes twice in a row,
+   * and its right answer never stays on the same button as the last time it was shown.
+   */
+  addDeck() {
+    let deck = shuffle(buildRounds(this.quiz, [...this.images.keys()], this.rnd), this.rnd);
+    const prev = this.rounds[this.rounds.length - 1];
+    if (prev && deck.length > 1 && deck[0].n === prev.n) deck.push(deck.shift());
+    for (const r of deck) {
+      const was = this.lastCorrect.get(r.n);
+      if (was !== undefined && was === r.correct && r.options.length > 1) {
+        const to = (r.correct + 1 + Math.floor(this.rnd() * (r.options.length - 1))) % r.options.length;
+        [r.options[r.correct], r.options[to]] = [r.options[to], r.options[r.correct]];
+        r.correct = to;
+      }
+      this.lastCorrect.set(r.n, r.correct);
+    }
+    this.rounds.push(...deck);
+  }
+
+  /** The pictures of this game, for the tablets to load before the first question. */
   preloadList() {
+    // Timed games pick new wrong pictures every round: load them all.
+    if (this.timed) return [...this.images.keys()].map(k => this.imageUrl(k)).filter(Boolean);
     const keys = new Set();
     for (const r of this.rounds) {
       if (r.image) keys.add(r.image);
@@ -245,7 +279,8 @@ export class Room {
   }
 
   afterQuestion() {
-    const done = this.qi + 1, total = this.rounds.length;
+    if (this.timed && this.gameLeft <= 0) return this.finish(true);   // time's up: no laser now
+    const done = this.qi + 1, total = this.timed ? Infinity : this.rounds.length;
     const ev = this.mg.interlude(done, total);
     if (ev) {
       this.event = { kind: ev.kind, title: ev.title, stage: 'warn', times: { warn: ev.warn, active: ev.active, result: ev.result } };
@@ -258,7 +293,10 @@ export class Room {
 
   nextQuestion() {
     this.event = null;
-    if (this.qi + 1 >= this.rounds.length) return this.finish(true);
+    if (this.timed) {
+      if (this.gameLeft <= 0) return this.finish(true);
+      if (this.qi + 1 >= this.rounds.length) this.addDeck();
+    } else if (this.qi + 1 >= this.rounds.length) return this.finish(true);
     this.startQuestion(this.qi + 1);
   }
 
@@ -283,6 +321,12 @@ export class Room {
     if (this.paused) return;
     this.clock += dt;
     this.mg.onTick(dt / 1000, phase);
+    // The game clock runs during questions, answers and events (not during "Get ready").
+    // When it reaches 0 the current question still finishes, then the game ends.
+    if (this.timed && this.gameLeft > 0 && ['question', 'reveal', 'event'].includes(phase) && this.endAt === null) {
+      this.gameLeft = Math.max(0, this.gameLeft - dt);
+      if (this.gameLeft === 0) this.changed();
+    }
     if (['question', 'reveal', 'event'].includes(phase) && this.endAt === null && this.mg.status().lost) {
       this.endAt = this.clock + TIMING.lostDelay;
       this.changed();
@@ -318,18 +362,24 @@ export class Room {
   }
   toLobby() {
     this.phase = 'lobby'; this.paused = false; this.result = null; this.endAt = null; this.event = null;
-    this.qi = -1; this.rounds = []; this.answers.clear(); this.phaseEnd = Infinity; this.countdown = false;
+    this.qi = -1; this.rounds = []; this.answers.clear(); this.phaseEnd = Infinity; this.countdown = false; this.timed = false;
     this.newMinigame();
     this.changed();
   }
 
   // ---- what the clients see -----------------------------------------------
+  /** Timed games: { left, total, up } in ms (up = time is over, the last question finishes). */
+  gameClock() {
+    if (!this.timed || this.phase === 'lobby') return null;
+    return { left: Math.round(this.gameLeft), total: this.gameTotal, up: this.gameLeft <= 0, running: ['question', 'reveal', 'event'].includes(this.phase) && !this.paused };
+  }
+
   publicQuestion() {
     const r = this.round;
     if (!r) return null;
     const reveal = this.phase !== 'question';
     return {
-      qi: this.qi, n: this.qi + 1, total: this.rounds.length, type: r.type, time: r.time,
+      qi: this.qi, n: this.qi + 1, total: this.timed ? null : this.rounds.length, type: r.type, time: r.time,
       prompt: r.prompt, speak: r.speak, image: r.image ? this.imageUrl(r.image) : null,
       options: r.options.map(o => (o.image ? { image: this.imageUrl(o.image) } : { text: o.text })),
       correct: reveal ? r.correct : undefined,
@@ -348,7 +398,7 @@ export class Room {
     const st = this.mg.status();
     return {
       pin: this.pin, phase: this.phase, paused: this.paused, countdown: this.countdown, oh: this.endAt !== null,
-      timeLeft: this.timeLeft(), result: this.result,
+      timeLeft: this.timeLeft(), result: this.result, game: this.gameClock(),
       quiz: this.quiz ? { title: this.quiz.title, voice: this.quiz.voice, questions: this.quiz.questions.length, images: this.images.size } : null,
       question: q, counts,
       answered: this.phase === 'question' ? this.answers.size : null,
@@ -371,7 +421,7 @@ export class Room {
     const mine = this.answers.get(id);
     const out = {
       phase: this.phase, paused: this.paused, countdown: this.countdown, oh: this.endAt !== null,
-      timeLeft: this.timeLeft(), result: this.result,
+      timeLeft: this.timeLeft(), result: this.result, game: this.gameClock(),
       me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct },
       voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice,
       question: q, myChoice: mine ? mine.choice : null,

@@ -126,7 +126,7 @@ Paste this into a chat with Claude, with your topic and your list of pictures:
 Tips for good quizzes:
 
 - Start easy (listen-to-picture, word-to-picture), finish with `text` questions for the older children.
-- 8–15 questions is about 10 minutes with the laser events.
+- 8–15 questions is about 10 minutes with the laser events. For **Play for a time** games, even 6–10 questions work: they repeat with new wrong answers.
 - `text` answers: one right, the others clearly wrong or funny. Never trick questions.
 - Give `"time": 25`–`30` to long `text` questions.
 

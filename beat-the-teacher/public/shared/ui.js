@@ -74,3 +74,15 @@ export function preloadImages(urls, onProgress = () => {}) {
   })));
 }
 const keep = [];   // references, so the decoded pictures stay in memory
+
+/** "4:05" from milliseconds. */
+export const fmtClock = ms => { const s = Math.max(0, Math.ceil((ms || 0) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+/** Follows the timed game's clock ({ left, running } from the server) between updates. */
+export function gameClock() {
+  let left = null, at = 0, running = false;
+  return {
+    set(g) { if (!g) { left = null; return; } left = g.left; running = g.running; at = performance.now(); },
+    get() { if (left === null) return null; return running ? Math.max(0, left - (performance.now() - at)) : left; }
+  };
+}

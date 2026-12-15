@@ -2,7 +2,7 @@
 // the address, added by /host) it also shows a small control bar.
 
 import { avatarById } from '/shared/avatars.js';
-import { shapeSvg, $, esc, countdown } from '/shared/ui.js';
+import { shapeSvg, $, esc, countdown, fmtClock, gameClock } from '/shared/ui.js';
 import { speak, unlock, stopSpeaking } from '/shared/tts.js';
 import { SFX, unlockAudio } from '/shared/sound.js';
 import { getView } from '/minigames/index.js';
@@ -16,6 +16,12 @@ let view = null;              // the mini-game's drawing
 let shownQ = null, revealedQ = null, lastHearts = null, lastPhase = null, lastStage = null, endSpoken = null;
 let started = params.get('sound') === 'off';
 const clock = countdown(ms => drawClock(ms));
+const game = gameClock();           // timed games: the minutes left
+setInterval(() => { if (S && S.game && S.phase !== 'lobby' && S.phase !== 'end') $('#qcount').textContent = qcountText(S); }, 250);
+function qcountText(s) {
+  if (s.game) return `⏱ ${fmtClock(game.get())}${s.game.up ? ' · Last question!' : ''}${s.question ? ` · Question ${s.question.n}` : ''}`;
+  return s.question ? `Question ${s.question.n} / ${s.question.total}` : '';
+}
 
 // ---- start: one click for sound ------------------------------------------
 function begin() {
@@ -92,7 +98,8 @@ function render(s) {
   $('#quiz-title').textContent = s.quiz ? s.quiz.title : 'Beat the Teacher';
   const n = s.players.length;
   $('#players-count').textContent = n ? `${n} ${n === 1 ? 'player is' : 'players are'} in! 🎉` : 'Waiting for players…';
-  $('#qcount').textContent = s.question && grid !== 'ph-lobby' ? `Question ${s.question.n} / ${s.question.total}` : '';
+  game.set(s.game);
+  $('#qcount').textContent = grid === 'ph-lobby' || phase === 'end' ? '' : qcountText(s);
   drawHearts(s);
   clock.set(phase === 'question' ? s.timeLeft : null, s.paused);
   $('#clock').hidden = phase !== 'question';
@@ -228,7 +235,7 @@ function endView(s) {
   $('#end-title').textContent = won ? 'You beat the teacher!' : 'The robot wins!';
   const total = s.players.reduce((a, p) => a + p.correct, 0);
   $('#end-sub').textContent = won
-    ? `The team survived with ${s.hearts} ${s.hearts === 1 ? 'heart' : 'hearts'} left · ⭐ ${total} right answers`
+    ? `The team survived ${s.game ? `${Math.round(s.game.total / 60000)} minutes ` : ''}with ${s.hearts} ${s.hearts === 1 ? 'heart' : 'hearts'} left · ⭐ ${total} right answers`
     : `Try again? · ⭐ ${total} right answers`;
   $('#team').innerHTML = s.players.map(p => { const a = avatarById(p.avatar); return `<div class="kid"><div class="face emoji" style="--c:${a.color}">${a.emoji}</div><div class="kname">${esc(p.name)}</div><div class="stars">⭐ ${p.correct}</div></div>`; }).join('');
   if (endSpoken !== s.result) {

@@ -3,7 +3,7 @@
 // that sleeps, loses Wi-Fi or reloads the page comes back as the same player.
 
 import { AVATARS, avatarById } from '/shared/avatars.js';
-import { ANSWER, shapeSvg, $, $$, esc, store, countdown, keepAwake, preloadImages } from '/shared/ui.js';
+import { ANSWER, shapeSvg, $, $$, esc, store, countdown, keepAwake, preloadImages, fmtClock, gameClock } from '/shared/ui.js';
 import { speak, unlock, stopSpeaking } from '/shared/tts.js';
 import { SFX, unlockAudio } from '/shared/sound.js';
 import { getView } from '/minigames/index.js';
@@ -21,6 +21,8 @@ let readySent = null;
 let lastPhase = null;
 let eventStage = null;
 const timer = countdown(ms => drawTimer(ms));
+const clock = gameClock();          // timed games: the minutes left
+setInterval(() => { const ms = clock.get(); if (ms !== null && me?.question) $('#qnum').textContent = `⏱ ${fmtClock(ms)}`; }, 250);
 
 // ---- views ---------------------------------------------------------------
 function show(id) {
@@ -161,6 +163,7 @@ function render(m) {
   me = m;
   $('#paused').hidden = !m.paused;
   timer.set(m.timeLeft, m.paused);
+  clock.set(m.game);
   const av = avatarById(m.me.avatar);
   for (const el of $$('#wait-avatar,#ready-avatar,#knob')) { el.textContent = av.emoji; el.style.setProperty('--c', av.color); }
   $('#wait-name').textContent = m.me.name;
@@ -221,7 +224,7 @@ function optionHtml(o, i, tag = 'button') {
 function showQuestion(m) {
   const q = m.question;
   show('v-question');
-  $('#qnum').textContent = `${q.n} / ${q.total}`;
+  $('#qnum').textContent = q.total ? `${q.n} / ${q.total}` : `⏱ ${fmtClock(clock.get())}`;
   $('#q-hearts').innerHTML = heartsHtml(m.hearts, m.maxHearts);
   if (shownQ === q.qi) return;
   shownQ = q.qi;
@@ -371,7 +374,7 @@ function showEnd(m) {
   const won = m.result === 'won';
   $('#end-emoji').textContent = won ? '🏆' : '🤖';
   $('#end-title').textContent = won ? 'You beat the teacher!' : 'The robot won this time!';
-  $('#end-sub').textContent = won ? `Team work! ⭐ ${m.me.stars} right answers` : `Let's try again! ⭐ ${m.me.stars} right answers`;
+  $('#end-sub').textContent = won ? `${m.game ? 'You survived! ' : 'Team work! '}⭐ ${m.me.stars} right answers` : `Let's try again! ⭐ ${m.me.stars} right answers`;
   if (endShown !== m.result) { endShown = m.result; if (won) { SFX.win(); confetti(); setTimeout(confetti, 900); } else SFX.robotWin(); }
 }
 socket.on('me', m => { if (m.phase !== 'end') endShown = null; });

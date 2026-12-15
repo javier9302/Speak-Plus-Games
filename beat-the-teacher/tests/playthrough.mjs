@@ -281,6 +281,44 @@ try {
   await shot(screen.page, '17-screen-robot-wins');
   await host.page.waitForSelector('#end-box:not([hidden])');
   check('teacher page offers "Try again?"', await host.page.locator('#again').isVisible());
+
+  // Play for a time: the teacher picks 2 minutes; questions shuffle and repeat.
+  console.log('Play for a time');
+  await host.page.click('#to-setup');
+  await waitFor(() => app.rooms.get(pin).phase === 'lobby', 5000, 'lobby');
+  await host.page.click('#mg-settings .seg[data-key="hearts"] button:has-text("5")');
+  await host.page.click('#mg-settings .seg[data-key="robotSpeed"] button:has-text("Easy")');
+  await host.page.click('#mg-settings .seg[data-key="laserEvery"] button:has-text("Off")');
+  await host.page.click('#len-settings button:has-text("Play for a time")');
+  await host.page.click('#len-settings button:has-text("2 min")');
+  await sleep(200);
+  check('the teacher can choose "Play for a time" and the minutes', app.rooms.get(pin).settings.mode === 'timed' && app.rooms.get(pin).settings.minutes === 2);
+  await shot(host.page, '18-host-timed-setting');
+  await host.page.click('#start');
+  await waitFor(() => app.rooms.get(pin).phase === 'question', 20000, 'timed question');
+  await sleep(600);
+  check('screen shows the minutes left', /⏱ [12]:\d\d · Question 1/.test(await screen.page.textContent('#qcount')), await screen.page.textContent('#qcount'));
+  await kids[0].page.waitForSelector('#v-question:not([hidden])');
+  check('tablets show the minutes left', /⏱ [12]:\d\d/.test(await kids[0].page.textContent('#qnum')));
+  check('teacher page shows the minutes left', /left · Question 1/.test(await host.page.textContent('#status')));
+  await shot(screen.page, '19-screen-timed');
+  // Answer through the deck (fast) until questions repeat, then let the clock run out.
+  const seenN = [];
+  for (let guard = 0; guard < 4000 && app.rooms.get(pin).phase !== 'end'; guard++) {
+    const rr = app.rooms.get(pin);
+    if (rr.phase === 'question' && !rr.paused) {
+      if (seenN[seenN.length - 1] !== rr.qi) seenN.push(rr.qi);
+      if (seenN.length === 13) rr.gameLeft = 1500;           // jump to the end of the 2 minutes
+      for (const p of rr.players.values()) if (!rr.answers.has(p.id)) rr.answer(p.id, rr.qi, rr.round.correct);
+    }
+    if (rr.phase === 'reveal') rr.next();
+    await sleep(60);
+  }
+  const tr = app.rooms.get(pin);
+  check('timed game: questions repeated, then the time ran out and the team won', seenN.length > 10 && tr.result === 'won');
+  await screen.page.waitForSelector('#end.won:not([hidden])');
+  check('screen: "The team survived 2 minutes"', (await screen.page.textContent('#end-sub')).includes('survived 2 minutes'));
+  await shot(screen.page, '20-screen-timed-win');
 } catch (e) {
   failed++;
   console.log('  ✘', e.message);

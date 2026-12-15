@@ -168,8 +168,8 @@ export async function createServer({
     for (const p of room.players.values()) {
       if (!p.socket) continue;
       const me = room.playerState(p.id);
-      const { timeLeft, ...rest } = me;
-      const sig = JSON.stringify(rest);
+      const { timeLeft, game, ...rest } = me;
+      const sig = JSON.stringify(rest) + (game ? game.up : '');
       if (!force && room.lastSent.players.get(p.id) === sig) continue;
       room.lastSent.players.set(p.id, sig);
       io.to(p.socket).emit('me', me);

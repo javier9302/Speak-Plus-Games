@@ -69,12 +69,14 @@ Free-plan notes:
 ## How a game goes
 
 1. **Load a quiz** on `/host`: drop the folder (or pick `quiz.json` + the pictures). The panel shows ✅ OK, ❌ missing pictures, ⚠️ unused pictures and any JSON error with the question number. Press **Load quiz into the game**. The pictures are resized in the browser (600 px, WebP) before sending. Try it with **Try the sample quiz**. How to write quizzes (also with Claude): **[QUIZ_FORMAT.md](QUIZ_FORMAT.md)**.
-2. **Settings**: mini-game (Robot Run), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), tablets read aloud, go to the next question by itself.
+2. **Settings**: mini-game (Robot Run), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), **game length**, tablets read aloud, go to the next question by itself.
+   - **All questions once**: every question once, in the order of `quiz.json`.
+   - **Play for a time** (2, 3, 5, 7, 10 or 15 minutes): the questions come in a random order and repeat until the time is up. Every round is reshuffled, the same question never comes twice in a row, and a repeated question gets new wrong answers (new random pictures or words) and its right answer moves to a different button. The clock (⏱ on the projector, tablets and teacher page) runs only during questions, answers and lasers, and stops on Pause. When it reaches 0 the current question finishes, then the game ends: the team wins if it still has a heart.
 3. **Children join**: QR code or PIN → pick an animal (that's their name if they don't type one) → ▶ Play.
 4. **Start**: every tablet loads all the pictures first (no waiting mid-question), then 3-2-1.
 5. **Each question**: the projector and the tablets read it aloud (🔊 repeats it). Tap one of the 4 coloured shapes. When everybody has answered, or the time is up, the right answer shows: happy sounds and confetti, or a kind "Nice try! The answer is…". Never a ranking.
 6. **Laser** (every few questions): "LASER!", a green safe zone appears, the tablets become a joystick with a little map, and everybody has 8 seconds to run inside. Anyone outside when it fires = the team loses a heart.
-7. **The end**: all questions done with at least one heart → "You beat the teacher!". Hearts run out → the robot dances and the teacher page offers **Try again?**.
+7. **The end**: all questions done (or the time is up) with at least one heart → "You beat the teacher!". Hearts run out → the robot dances and the teacher page offers **Try again?**.
 
 ### Robot Run rules
 

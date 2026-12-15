@@ -3,7 +3,7 @@
 
 import { parseQuizText, validateQuiz, imageKey, IMAGE_EXT } from '/shared/quiz.js';
 import { avatarById } from '/shared/avatars.js';
-import { $, $$, esc, store, countdown } from '/shared/ui.js';
+import { $, $$, esc, store, countdown, fmtClock, gameClock } from '/shared/ui.js';
 
 const HOST_KEY = 'sp-btt-host-v1';          // { pin, key }: this laptop gets its room back after a reload
 const SETTINGS_KEY = 'sp-btt-settings-v1';   // the teacher's options
@@ -13,7 +13,8 @@ const socket = window.io({ transports: ['websocket', 'polling'] });
 let room = store.get(HOST_KEY);              // { pin, key }
 let S = null;                                // last state from the server
 let info = null;                             // /api/info: mini-games, limits
-let settings = Object.assign({ minigame: 'robot-run', autoNext: true, tabletVoice: true, mg: {} }, store.get(SETTINGS_KEY, {}));
+let settings = Object.assign({ minigame: 'robot-run', autoNext: true, tabletVoice: true, mode: 'all', minutes: 5, mg: {} }, store.get(SETTINGS_KEY, {}));
+const MINUTES = [2, 3, 5, 7, 10, 15];
 
 // The quiz being prepared in this page (kept so it can be sent again if the server restarts).
 const local = { quizName: null, quizText: null, json: null, files: new Map(), report: null, prepared: new Map(), loaded: false, bad: new Map() };
@@ -251,12 +252,24 @@ function drawSettings() {
     return `<div class="setting"><span class="legend">${esc(s.label)}</span><div class="seg" data-key="${s.key}">${s.options.map(o => `<button type="button" data-v='${JSON.stringify(o.value)}' aria-pressed="${o.value === cur}" ${inGame && !s.live ? 'disabled' : ''}>${esc(o.label)}</button>`).join('')}</div></div>`;
   }).join('');
   $('#mg-settings').innerHTML = html(false);
+  // Game length: every question once, or play for N minutes (shuffled, repeating).
+  const seg = (key, opts, cur) => `<div class="seg" data-len="${key}">${opts.map(([v, l]) => `<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${v === cur}" ${inGame ? 'disabled' : ''}>${esc(l)}</button>`).join('')}</div>`;
+  $('#len-settings').innerHTML = `<div class="setting"><span class="legend">Game length</span>${seg('mode', [['all', 'All questions once'], ['timed', 'Play for a time']], settings.mode)}</div>` +
+    (settings.mode === 'timed' ? `<div class="setting"><span class="legend">Minutes</span>${seg('minutes', MINUTES.map(m => [m, `${m} min`]), settings.minutes)}
+      <p class="hint">The questions come shuffled and repeat until the time is up, with new wrong answers and new positions each time. The team wins if it still has a heart when the time runs out.</p></div>`
+      : '<p class="hint">Every question once, in the order of quiz.json.</p>');
   $('#live-settings').innerHTML = html(true) +
     `<label class="switch"><input type="checkbox" data-flag="tabletVoice" ${settings.tabletVoice ? 'checked' : ''}> Tablets read each question aloud</label>
      <label class="switch"><input type="checkbox" data-flag="autoNext" ${settings.autoNext ? 'checked' : ''}> Go to the next question by itself</label>`;
   $('#tablet-voice').checked = settings.tabletVoice;
   $('#auto-next').checked = settings.autoNext;
 }
+$('#len-settings').addEventListener('click', e => {
+  const b = e.target.closest('.seg button');
+  if (!b || b.disabled) return;
+  settings[b.parentElement.dataset.len] = JSON.parse(b.dataset.v);
+  saveSettings(); drawSettings();
+});
 for (const box of ['#mg-settings', '#live-settings']) {
   $(box).addEventListener('click', e => {
     const b = e.target.closest('.seg button');
@@ -328,7 +341,9 @@ $('#proj-exit').addEventListener('click', () => {
 });
 
 // ---- render ------------------------------------------------------------------
-const clock = countdown(ms => { if (S?.phase === 'question' && ms !== null) $('#secs').textContent = Math.ceil(ms / 1000); });
+const clock = countdown(ms => { if (S?.phase === 'question' && ms !== null && $('#secs')) $('#secs').textContent = Math.ceil(ms / 1000); });
+const game = gameClock();
+setInterval(() => { const el = $('#game-left'); if (el && S?.game) el.textContent = S.game.up ? 'time is up, last question' : `${fmtClock(game.get())} left`; }, 250);
 
 function render(s) {
   const prev = S;
@@ -352,6 +367,7 @@ function render(s) {
 
   if (!inGame) return;
   clock.set(s.phase === 'question' ? s.timeLeft : null, s.paused);
+  game.set(s.game);
   const q = s.question;
   const hearts = '❤️'.repeat(Math.max(0, s.hearts)) + '🤍'.repeat(Math.max(0, s.maxHearts - s.hearts));
   let status = '', now = '';
@@ -361,7 +377,7 @@ function render(s) {
     now = s.countdown ? '' : '<p class="hint">The game starts when every tablet is ready. Press <b>Next ▶</b> to start now.</p>';
   } else if (q && (s.phase === 'question' || s.phase === 'reveal')) {
     const answerTxt = q.correct !== undefined ? fmtOption(q.options[q.correct]) : '';   // only after the reveal
-    status = `Question ${q.n} / ${q.total} · ${s.phase === 'question' ? `<span id="secs"></span> s · ${s.answered} / ${s.players.filter(p => p.on).length} answered` : 'showing the answer'}`;
+    status = `${s.game ? `⏱ <span id="game-left"></span> · Question ${q.n}` : `Question ${q.n} / ${q.total}`} · ${s.phase === 'question' ? `<span id="secs"></span> s · ${s.answered} / ${s.players.filter(p => p.on).length} answered` : 'showing the answer'}`;
     now = `<div class="qp">${q.type === 'listen-to-picture' ? `👂 (listen) “${esc(q.speak)}”` : esc(q.prompt || '')}</div>
       <div class="hint">${esc(q.type)}</div>
       ${answerTxt ? `<div class="ans-line">✓ ${answerTxt}</div>` : ''}
