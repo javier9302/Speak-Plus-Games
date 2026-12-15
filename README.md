@@ -102,5 +102,5 @@ Aventura cooperativa en pixel art: los alumnos entran desde el móvil con un có
 Quiz tipo concurso para niños de 4 a 10 años con tablets: toda la clase es un equipo contra el robot del profesor. Las respuestas correctas dan combustible para huir del robot; si atrapa a alguien, el equipo pierde un corazón, y cada pocas preguntas dispara un láser y todos corren a la zona segura con un joystick en la tablet. Tres páginas: `/host` (profesor), `/screen` (proyector) y `/play` (tablets, con QR o PIN de 4 cifras). El profesor sube un `quiz.json` y las imágenes (se pueden escribir con Claude: ver `beat-the-teacher/QUIZ_FORMAT.md`).
 
 - **En el Mac, con el Wi-Fi de clase**: doble clic en `beat-the-teacher/start.command` (necesita Node.js), o `npm install` y `npm start` dentro de `beat-the-teacher/`. El QR ya usa la IP del portátil.
-- **En internet**: servicio `beat-the-teacher` de `render.yaml` (plan gratuito, todo en memoria).
+- **En internet**: servicio `robot-run` de `render.yaml` (plan gratuito, todo en memoria).
 - Instrucciones, reglas y pruebas: `beat-the-teacher/README.md`.

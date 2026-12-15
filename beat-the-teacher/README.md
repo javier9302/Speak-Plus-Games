@@ -55,10 +55,10 @@ If tablets can't connect:
 
 Online, tablets can join from any connection (school Wi-Fi with isolation, mobile data…).
 
-1. The repository already has the service in `render.yaml` (root of the repo): **beat-the-teacher**, region Singapore, free plan, `rootDir: beat-the-teacher`, start command `npm start`, health check `/health`.
-2. On render.com: **New → Blueprint**, pick this repository, and create (or sync) the `beat-the-teacher` service. No environment variables or secrets are needed: Render sets `PORT` and `RENDER_EXTERNAL_URL`, and the QR code uses that address automatically.
+1. The repository already has the service in `render.yaml` (root of the repo): **robot-run**, region Singapore, free plan, `rootDir: beat-the-teacher`, start command `npm start`, health check `/health`.
+2. On render.com: **New → Blueprint**, pick this repository, and create (or sync) the `robot-run` service. No environment variables or secrets are needed: Render sets `PORT` and `RENDER_EXTERNAL_URL`, and the QR code uses that address automatically.
    - Without the blueprint: **New → Web Service**, this repository, Root Directory `beat-the-teacher`, Runtime Node, Build Command `npm ci --omit=dev`, Start Command `npm start`, Instance Type Free.
-3. Open `https://<your-service>.onrender.com/host`.
+3. Open `https://robot-run.onrender.com/host` (Render shows the exact address at the top of the service; it adds a few letters if the name is taken).
 
 Free-plan notes:
 
