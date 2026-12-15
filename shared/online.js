@@ -6,4 +6,5 @@ window.SP_ONLINE = {
   'lantern-island': '',
   'speak-plus-city': '',
   'stealth-squad': '',
+  'beat-the-teacher': '',
 };

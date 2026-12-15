@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1F2F5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Play · Beat the Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/shared/base.css">
+<link rel="stylesheet" href="/play/play.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- 1. PIN -->
+  <section class="view center" id="v-pin" hidden>
+    <div class="hero emoji" aria-hidden="true">🤖</div>
+    <h1 class="title">Beat the Teacher!</h1>
+    <form id="pin-form" class="pin-form" autocomplete="off">
+      <label for="pin" class="sr">Game number</label>
+      <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" aria-label="Game number">
+      <button class="btn btn-primary btn-big go" type="submit" aria-label="Go">▶</button>
+    </form>
+    <p class="err" id="pin-err" role="alert"></p>
+  </section>
+
+  <!-- 2. Animal -->
+  <section class="view" id="v-avatar" hidden>
+    <h1 class="pick-title"><span class="emoji">👇</span> Pick your animal!</h1>
+    <div class="avatars" id="avatars"></div>
+  </section>
+
+  <!-- 3. Name (optional) -->
+  <section class="view center" id="v-name" hidden>
+    <button class="back" id="name-back" type="button" aria-label="Back">◀</button>
+    <div class="me-big emoji" id="name-avatar"></div>
+    <form id="name-form" class="name-form" autocomplete="off">
+      <input id="name" maxlength="14" placeholder="Your name" aria-label="Your name (you can skip it)" enterkeyhint="go">
+      <button class="btn btn-accent btn-big go" type="submit" id="join-btn">▶ Play!</button>
+    </form>
+    <p class="err" id="name-err" role="alert"></p>
+  </section>
+
+  <!-- 4. Waiting in the lobby -->
+  <section class="view center" id="v-wait" hidden>
+    <div class="me-big emoji bounce" id="wait-avatar"></div>
+    <div class="me-name" id="wait-name"></div>
+    <p class="big-msg">You're in! <span class="emoji">👀</span></p>
+    <p class="muted">Look at the big screen.</p>
+    <button class="btn btn-ghost btn-sm leave" id="leave" type="button">Not me? Change</button>
+  </section>
+
+  <!-- 5. Get ready (loading pictures, 3-2-1) -->
+  <section class="view center" id="v-ready" hidden>
+    <div class="me-big emoji" id="ready-avatar"></div>
+    <p class="big-msg">Get ready!</p>
+    <div class="count" id="ready-count" hidden></div>
+    <div class="loadbar" id="loadbar"><span></span></div>
+  </section>
+
+  <!-- 6. Question -->
+  <section class="view" id="v-question" hidden>
+    <header class="qbar">
+      <button class="say-btn" id="say" type="button" aria-label="Listen again"><span class="emoji">🔊</span></button>
+      <span class="qnum" id="qnum"></span>
+      <span class="hearts" id="q-hearts"></span>
+    </header>
+    <div class="timer"><span id="timer-fill"></span></div>
+    <div class="qbody">
+      <div class="prompt" id="prompt"></div>
+      <div class="answers" id="answers"></div>
+    </div>
+  </section>
+
+  <!-- 7. Answer sent -->
+  <section class="view center" id="v-sent" hidden>
+    <div class="sent-tile" id="sent-tile"></div>
+    <p class="big-msg">Got it! <span class="emoji">👍</span></p>
+    <p class="muted">Wait for your friends…</p>
+  </section>
+
+  <!-- 8. Right / wrong -->
+  <section class="view center" id="v-reveal" hidden>
+    <div class="feedback-emoji emoji" id="fb-emoji"></div>
+    <p class="feedback" id="fb-text"></p>
+    <p class="fb-sub" id="fb-sub"></p>
+    <div class="right-answer" id="fb-answer"></div>
+  </section>
+
+  <!-- 9. Laser: move to the safe zone -->
+  <section class="view" id="v-event" hidden>
+    <header class="ev-head" id="ev-head"><span class="emoji">🚨</span> <span id="ev-title">LASER!</span></header>
+    <div class="ev-status" id="ev-status"></div>
+    <div class="ev-body">
+      <canvas id="minimap" aria-label="Map"></canvas>
+      <div class="pad" id="pad" aria-label="Move pad">
+        <span class="arrow up">▲</span><span class="arrow down">▼</span><span class="arrow left">◀</span><span class="arrow right">▶</span>
+        <div class="knob emoji" id="knob"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. The end -->
+  <section class="view center" id="v-end" hidden>
+    <div class="end-emoji emoji" id="end-emoji"></div>
+    <p class="end-title" id="end-title"></p>
+    <p class="fb-sub" id="end-sub"></p>
+  </section>
+
+  <!-- Removed by the teacher / game closed -->
+  <section class="view center" id="v-out" hidden>
+    <div class="hero emoji">👋</div>
+    <p class="big-msg" id="out-msg">See you next time!</p>
+    <button class="btn btn-primary btn-big" id="out-again" type="button">Join again</button>
+  </section>
+
+  <div class="paused" id="paused" hidden><div class="center"><div class="hero emoji">⏸️</div><p class="big-msg">Pause</p></div></div>
+  <div class="offline" id="offline" hidden><span class="emoji">📶</span> Connecting…</div>
+  <div class="toast" id="toast" hidden></div>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/play/play.js"></script>
+</body>
+</html>

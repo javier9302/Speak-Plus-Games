@@ -28,7 +28,7 @@ The GitHub repository can be public: the fan-art characters are not in it any mo
 ## 2. Render: the game server
 
 1. Go to <https://render.com>, sign up **with GitHub**. When it asks, give it access to the `Speak-Plus-Games` repository.
-2. **New +** → **Blueprint** → choose `Speak-Plus-Games`. Render reads `render.yaml` from the repository and shows the services in `render.yaml` (the hub, **lantern-island**, **speak-plus-city** and **stealth-squad**), in Singapore, on the free plan.
+2. **New +** → **Blueprint** → choose `Speak-Plus-Games`. Render reads `render.yaml` from the repository and shows the services in `render.yaml` (the hub, **lantern-island**, **speak-plus-city**, **stealth-squad** and **beat-the-teacher**), in Singapore, on the free plan.
 3. It asks for three values:
 
    | Setting | What to type |
@@ -78,7 +78,7 @@ You don't need to set `PUBLIC_URL`: the game uses Render's address by itself, an
 
 `render.yaml` also has **speak-plus-games**, a free static site with the hub menu and every game that doesn't need a server (Word Drop, City Run, Trade Gate, Speak Plus City without phones, Dress Up Buddy, Escape Room). It never sleeps. Its address is like `https://speak-plus-games-xxxx.onrender.com`. That address is the one to share or link from the school website.
 
-To make the hub cards for Lantern Island, Stealth Squad and Speak Plus City's **Play with phones** work, copy each server game's address from the Render dashboard into `shared/online.js` and push. A card with no address says "Not online yet" and shows no button.
+To make the hub cards for Lantern Island and Stealth Squad, Speak Plus City's **Play with phones** and Beat the Teacher's **Play online** work, copy each server game's address from the Render dashboard into `shared/online.js` and push. A card with no address says "Not online yet" and shows no button.
 
 ## Updating the game
 
