@@ -3,9 +3,9 @@
 // at the top (like https://lantern-island-xxxx.onrender.com) and paste it here.
 // Leave '' for a game that isn't online yet: its card says so instead of a broken link.
 window.SP_ONLINE = {
-  'lantern-island': '',
-  'speak-plus-city': '',
-  'stealth-squad': '',
-  'robot-run': '',          // Beat the Teacher – Robot Run
+  'lantern-island': 'https://lantern-island-flc3.onrender.com',
+  'speak-plus-city': 'https://speak-plus-city-flc3.onrender.com',
+  'stealth-squad': 'https://stealth-squad-flc3.onrender.com',
+  'robot-run': 'https://robot-run-flc3.onrender.com',          // Beat the Teacher – Robot Run
   'word-catapult': '',
 };
