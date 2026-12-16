@@ -7,4 +7,5 @@ window.SP_ONLINE = {
   'speak-plus-city': '',
   'stealth-squad': '',
   'robot-run': '',          // Beat the Teacher – Robot Run
+  'word-catapult': '',
 };

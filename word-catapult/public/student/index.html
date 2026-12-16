@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#fff8e7" />
+    <title>Word Catapult</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <link rel="stylesheet" href="/student/student.css" />
+  </head>
+  <body>
+    <div id="net" class="net off">Connecting…</div>
+
+    <!-- Turn the tablet -->
+    <div id="rotate" class="rotate">
+      <div class="rotate-icon">📱↻</div>
+      <p>Please turn your tablet sideways.</p>
+    </div>
+
+    <!-- 1. Write your name -->
+    <section id="s-join" class="screen hidden">
+      <h1 class="logo">Word <span>Catapult</span></h1>
+      <form id="join-form" class="join" autocomplete="off">
+        <label for="name">What's your name?</label>
+        <input id="name" maxlength="16" placeholder="Your name" autocapitalize="words" enterkeyhint="go" />
+        <button type="submit" class="good big">Let's go!</button>
+        <p id="join-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- 2. Waiting for the teacher -->
+    <section id="s-wait" class="screen hidden">
+      <div class="hello">Hi, <b id="wait-name"></b>!</div>
+      <div id="wait-msg" class="big-msg">Listen to your teacher 👂</div>
+      <ul id="wait-list" class="names"></ul>
+    </section>
+
+    <!-- 3. Spell the word -->
+    <section id="s-round" class="screen hidden">
+      <div class="timer"><div id="timer-bar"></div><span id="timer-num">30</span></div>
+      <div class="prompt-row">
+        <div id="prompt" class="prompt">Spell your word!</div>
+        <div id="sends" class="sends"></div>
+      </div>
+      <div id="slots" class="slots"></div>
+      <div class="kb-wrap">
+        <div id="keyboard" class="keyboard"></div>
+        <!-- After a send with mistakes the keyboard waits a moment: guessing at random does not pay. -->
+        <div id="wait" class="freeze hidden"><span>⏳ Think… <b id="wait-num"></b></span></div>
+      </div>
+      <div id="paused" class="overlay hidden"><div>⏸ Paused</div></div>
+    </section>
+
+    <!-- 4. Watching this round (no word) -->
+    <section id="s-sitout" class="screen hidden">
+      <div class="big-msg">This round, you watch 👀</div>
+      <p class="sub">Cheer for your friends!</p>
+    </section>
+
+    <!-- 5. Your result + team results -->
+    <section id="s-result" class="screen hidden">
+      <div id="res-title" class="res-title"></div>
+      <div id="res-medal" class="res-medal hidden"></div>
+      <div id="res-slots" class="slots small"></div>
+      <div id="res-team" class="team hidden">
+        <div class="score">
+          <div class="side team-side"><b id="res-team-n">0</b><span>Team throws</span></div>
+          <div class="vs">VS</div>
+          <div class="side teacher-side"><b id="res-teacher-n">0</b><span>Teacher throws</span></div>
+        </div>
+        <ul id="res-list" class="names"></ul>
+      </div>
+      <!-- Team streak: everybody spelled the word → vote for a prize -->
+      <div id="vote" class="vote hidden">
+        <div id="vote-title" class="vote-title"></div>
+        <div id="vote-btns" class="vote-btns">
+          <button class="vote-btn" data-prize="super">💥 Super shot<small>giant rock ×2</small><b class="n"></b></button>
+          <button class="vote-btn" data-prize="wall">🧱 Wall<small>stops 2 teacher rocks</small><b class="n"></b></button>
+        </div>
+      </div>
+      <button id="go-battle" class="big" disabled>Wait for your teacher…</button>
+    </section>
+
+    <!-- 6. Battle -->
+    <section id="s-battle" class="screen battle-screen hidden">
+      <div id="banner" class="banner"></div>
+      <div class="canvas-wrap">
+        <canvas id="canvas" class="battle"></canvas>
+        <!-- Interception: press while the teacher's rock is in the block zone (or tap the rock) -->
+        <button id="block" class="block-btn hidden">✋ Block!</button>
+        <!-- Your turn: choose what to do -->
+        <div id="choose" class="choose hidden">
+          <div class="choose-title">What do you do? <b id="choose-num"></b></div>
+          <div class="choose-btns">
+            <button class="act attack" data-kind="attack"><span class="ico">⚔️</span>Attack<small>Throw your rock</small></button>
+            <button class="act shield" data-kind="shield"><span class="ico">🛡️</span>Shield<small>Stop the next teacher rock</small></button>
+            <button class="act repair" data-kind="repair"><span class="ico">🔧</span>Repair<small></small></button>
+          </div>
+        </div>
+      </div>
+      <!-- End of the game: this kid's numbers and the class awards -->
+      <div id="over-card" class="over-card hidden">
+        <div class="over-box">
+          <div id="over-title" class="over-title"></div>
+          <div id="my-stats" class="my-stats"></div>
+          <div id="over-awards" class="awards"></div>
+          <p class="sub">Tap to see the castles</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="confetti" class="confetti"></div>
+
+    <script type="module" src="/student/student.js"></script>
+  </body>
+</html>

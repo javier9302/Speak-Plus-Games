@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Word Catapult · Teacher</title>
+    <link rel="stylesheet" href="/shared/base.css" />
+    <link rel="stylesheet" href="/teacher/teacher.css" />
+  </head>
+  <body>
+    <div id="net" class="net off">Connecting…</div>
+
+    <!-- Only online (when the server has a TEACHER_PIN) -->
+    <div id="pin-box" class="pin-box hidden">
+      <form id="pin-form" class="pin-card" autocomplete="off">
+        <h2>Teacher PIN</h2>
+        <input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="Teacher PIN" />
+        <button type="submit">Open the panel</button>
+        <p id="pin-error" class="pin-error" role="alert"></p>
+      </form>
+    </div>
+
+    <header class="top">
+      <h1>Word <span>Catapult</span> <small>Teacher</small></h1>
+      <div class="join-info">
+        Tablets: <b id="join-url">…</b>
+        <a href="/screen" target="_blank" class="btn small">📺 Projector screen</a>
+      </div>
+      <div class="status">
+        <span id="phase" class="phase">Lobby</span>
+        <span id="round-no"></span>
+        <span id="clock" class="clock hidden">30</span>
+      </div>
+    </header>
+
+    <nav class="controls">
+      <button id="btn-start" class="good">▶ Start round</button>
+      <button id="btn-pause" class="secondary">⏸ Pause</button>
+      <button id="btn-skip" class="secondary">⏭ Skip</button>
+      <button id="btn-battle">⚔️ Open battle</button>
+      <button id="btn-next" class="good">✏️ Next round</button>
+      <span class="spacer"></span>
+      <button id="btn-settings" class="secondary" aria-expanded="true">⚙️ Settings</button>
+      <button id="btn-reset" class="danger">↺ New game</button>
+    </nav>
+
+    <!-- Settings, in sections. Spelling and reward rules count from the next send / word. -->
+    <section id="settings" class="card settings">
+      <fieldset>
+        <legend>Round</legend>
+        <label>Time <input id="set-duration" type="number" min="10" max="180" step="5" /> s</label>
+        <label title="Sounds on the kids' tablets"><input id="set-tablet-sound" type="checkbox" /> Tablet sounds</label>
+        <label title="Sounds on this computer"><input id="set-my-sound" type="checkbox" /> My sounds</label>
+      </fieldset>
+      <fieldset>
+        <legend>Spelling</legend>
+        <p class="help">After a Send with mistakes, the keyboard waits. It waits longer after each wrong Send in a row. All 0 = no wait.</p>
+        <label>Wait <input id="set-wait-start" type="number" min="0" max="3" step="0.5" /> s</label>
+        <label>+ <input id="set-wait-step" type="number" min="0" max="2" step="0.5" /> s each time</label>
+        <label>up to <input id="set-wait-max" type="number" min="0" max="8" step="0.5" /> s</label>
+      </fieldset>
+      <fieldset class="rewards">
+        <legend>Rewards</legend>
+        <p class="help">Medal for a word, by the number of Sends. ⚡ Fast = Gold in less than half the time.</p>
+        <label>🥇 Gold up to Send <input id="set-gold" type="number" min="1" max="5" step="1" /></label>
+        <label>🥈 Silver up to Send <input id="set-silver" type="number" min="1" max="10" step="1" /></label>
+        <span class="help">🥉 Bronze: after that</span>
+        <p class="help">Word difficulty: choose Easy / Medium / Hard next to each word.</p>
+        <label title="What a kid gets for spelling a Hard word">🌶️ Hard word gives
+          <select id="set-hard-bonus">
+            <option value="tier">a better medal (Gold → Gold + Fast)</option>
+            <option value="shield">an extra shield</option>
+          </select>
+        </label>
+        <label title="An Easy word right at the first Send gives Silver, not Gold"><input id="set-easy-no-gold" type="checkbox" /> Easy word: no Gold at the first Send</label>
+      </fieldset>
+      <fieldset class="wide">
+        <legend>Throw difficulty</legend>
+        <p class="help">The guide line changes at once. Wind, power bar, throw timer and target: from the next battle.</p>
+        <div class="presets">
+          <span class="help">Presets:</span>
+          <button type="button" class="secondary small preset" data-preset="easy">😊 Easy</button>
+          <button type="button" class="secondary small preset" data-preset="normal">🙂 Normal</button>
+          <button type="button" class="secondary small preset" data-preset="challenge">😈 Challenge</button>
+        </div>
+        <label title="The dotted line that shows where the rock will go">Guide line
+          <select id="set-trajectory">
+            <option value="always">Always (whole path)</option>
+            <option value="gold">Gold only (Gold or Fast kids)</option>
+            <option value="first">First rounds only</option>
+            <option value="short">Short (only the start)</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label id="trajectory-rounds-label">rounds 1 to <input id="set-trajectory-rounds" type="number" min="1" max="20" step="1" /></label>
+        <label title="A new wind each battle: left or right, strength 0–3">Wind
+          <select id="set-wind">
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="strong">Strong</option>
+            <option value="random">Random</option>
+          </select>
+        </label>
+        <label title="The power goes up and down by itself: let go at the right moment. Slower for Gold, faster for Bronze.">
+          <input id="set-osc" type="checkbox" /> Moving power bar
+          <select id="set-osc-speed">
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </label>
+        <label title="Seconds a kid has to throw. Too slow = the rock goes by itself, weak.">Time to throw
+          <select id="set-throw-timer">
+            <option value="0">Off</option>
+            <option value="5">5 s</option>
+            <option value="6">6 s</option>
+            <option value="8">8 s</option>
+            <option value="10">10 s</option>
+            <option value="12">12 s</option>
+            <option value="15">15 s</option>
+          </select>
+        </label>
+        <label title="A small golden target on your castle. Hitting it adds bonus points.">🎯 Golden target
+          <select id="set-target">
+            <option value="off">Off</option>
+            <option value="static">Static (new place each battle)</option>
+            <option value="moving">Moving</option>
+          </select>
+          + <input id="set-target-points" type="number" min="0" max="50" step="1" />
+        </label>
+      </fieldset>
+      <fieldset class="wide">
+        <legend>Defense</legend>
+        <p class="help">On their turn a kid chooses ⚔️ Attack, 🛡️ Shield (Gold only) or 🔧 Repair (Gold or Silver): 8 s, then Attack. From the next turn.</p>
+        <label title="Stops the next teacher rock that hits the castle. Unused shields last until the end of the next battle.">
+          <input id="set-shield" type="checkbox" /> 🛡️ Shield blocks
+          <select id="set-shield-block">
+            <option value="100">all the damage</option>
+            <option value="75">75 %</option>
+            <option value="50">50 %</option>
+            <option value="25">25 %</option>
+          </select>
+        </label>
+        <label title="Shields the team can have at the same time">up to <input id="set-shield-max" type="number" min="1" max="3" step="1" /> shields</label>
+        <label title="Life the team castle gets back (never above the maximum)"><input id="set-repair" type="checkbox" /> 🔧 Repair + <input id="set-repair-points" type="number" min="1" max="30" step="1" /> life</label>
+        <label title="Everybody spells the word: the team votes for a Super shot (giant rock ×2) or a Wall (stops the next 2 teacher rocks). Everybody Gold: both.">
+          <input id="set-streak" type="checkbox" /> 🔥 Team streak prize
+        </label>
+        <label title="While your rock flies, Gold and Silver kids can press Block once, while the rock is in the block zone. The zone is wider on Easy.">✋ Block in the air
+          <select id="set-intercept">
+            <option value="off">Off</option>
+            <option value="easy">Easy (wide zone)</option>
+            <option value="normal">Normal</option>
+            <option value="hard">Hard (narrow zone)</option>
+          </select>
+        </label>
+        <label title="Damage stopped when one kid blocks / when two or more kids block">1 kid
+          <select id="set-intercept-one">
+            <option value="25">−25 %</option>
+            <option value="50">−50 %</option>
+            <option value="75">−75 %</option>
+            <option value="100">−100 %</option>
+          </select>
+          2+ kids
+          <select id="set-intercept-two">
+            <option value="50">−50 %</option>
+            <option value="75">−75 %</option>
+            <option value="100">−100 %</option>
+          </select>
+        </label>
+      </fieldset>
+      <fieldset class="wide">
+        <legend>Castle</legend>
+        <label title="Auto: worked out from the kids, the throw difficulty and the defense. Type a number to choose it yourself.">
+          Life
+          <select id="set-hp-mode">
+            <option value="auto">Auto</option>
+            <option value="fixed">Fixed</option>
+          </select>
+          <input id="set-hp" type="number" min="10" max="1000" step="5" />
+        </label>
+        <span id="auto-life" class="help"></span>
+        <p class="help">Rocks &amp; zones: points for each part of the castle. The rock (from the medal) multiplies them. Used from the next battle.</p>
+        <div id="zone-points" class="zone-points"></div>
+        <button id="btn-zones-default" class="secondary small" type="button">Reset to default</button>
+        <div class="rock-mults">
+          <label>🥇 Big rock × <input id="rm-gold" type="number" min="0" max="3" step="0.1" /></label>
+          <label>🥈 Normal × <input id="rm-silver" type="number" min="0" max="3" step="0.1" /></label>
+          <label>🥉 Small × <input id="rm-bronze" type="number" min="0" max="3" step="0.1" /></label>
+          <label>Teacher throws
+            <select id="set-teacher-rock">
+              <option value="gold">Big rock</option>
+              <option value="silver">Normal rock</option>
+              <option value="bronze">Small rock</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+    </section>
+
+    <p id="hint" class="hint"></p>
+
+    <main class="grid">
+      <section class="card players">
+        <div class="log-head">
+          <h2>Kids <small id="kid-count"></small></h2>
+          <span class="spacer"></span>
+          <button id="btn-bot" class="secondary small" title="A fake kid for testing: it types with mistakes, sends and throws. Remove it with ✕.">🤖 Add test bot</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Word <small>(Enter / Tab)</small></th>
+              <th>Live</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="no-kids" class="empty">Nobody here yet. Tablets open the address shown in the server window.</p>
+      </section>
+
+      <section id="battle-card" class="card battle-card">
+        <div class="battle-head">
+          <h2>Battle</h2>
+          <div id="turn" class="turn"></div>
+          <div class="battle-buttons">
+            <button id="btn-auto" class="secondary">🤖 Auto throw</button>
+            <button id="btn-skip-throw" class="secondary">Skip throw</button>
+          </div>
+        </div>
+        <canvas id="canvas" class="battle"></canvas>
+        <div id="results" class="results"></div>
+      </section>
+    </main>
+
+    <section class="card stats-card">
+      <div class="log-head">
+        <h2>Stats <small>this game</small></h2>
+        <a id="stats-csv" class="btn" href="/teacher/stats.csv" download>⬇ Stats CSV</a>
+      </div>
+      <div id="t-awards" class="awards"></div>
+      <div class="stats-grid">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Words</th>
+              <th>Medals</th>
+              <th>Avg sends</th>
+              <th>Right letters</th>
+              <th>Fastest</th>
+              <th>Hits</th>
+              <th>Damage</th>
+                <th>Defense</th>
+            </tr>
+          </thead>
+          <tbody id="t-stats"></tbody>
+        </table>
+        <div class="mixups">
+          <h3>Letters to practise</h3>
+          <p class="mix-help">Expected → typed</p>
+          <ul id="t-mixups"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card log">
+      <div class="log-head">
+        <h2>Record</h2>
+        <a id="csv" class="btn" href="/teacher/log.csv" download>⬇ Download CSV</a>
+        <button id="btn-clear-log" class="secondary">Clear</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Name</th>
+            <th>Word</th>
+            <th>Sends</th>
+            <th>Wrong letters <small>(send) pos: expected→typed</small></th>
+            <th>Keys</th>
+            <th>Time</th>
+            <th>Medal</th>
+            <th>Action</th>
+            <th>Throw <small>rock · zone · damage</small></th>
+          </tr>
+        </thead>
+        <tbody id="log-rows"></tbody>
+      </table>
+    </section>
+
+    <script type="module" src="/teacher/teacher.js"></script>
+  </body>
+</html>

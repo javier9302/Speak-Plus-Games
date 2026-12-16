@@ -105,3 +105,13 @@ a.btn{text-decoration:none}
 .btt-art-bot .btt-art-track{fill:var(--primary);stroke:none}
 .btt-art-bot circle:first-of-type{fill:var(--accent);stroke:none}
 .btt-art-hearts path{fill:var(--accent)}
+
+/* Word Catapult */
+.wc-art{position:absolute;inset:0;width:100%;height:100%}
+.wc-art-ground{fill:none;stroke:var(--field-line);stroke-width:6}
+.wc-art-castle{fill:var(--primary)}
+.wc-art-flag{fill:var(--accent);stroke:var(--primary);stroke-width:3;stroke-linejoin:round}
+.wc-art-arc{fill:none;stroke:var(--sky);stroke-width:4;stroke-linecap:round;stroke-dasharray:3 10}
+.wc-art-rock{fill:var(--accent);stroke:var(--fg);stroke-width:3}
+.wc-art-word rect{fill:var(--surface);stroke:var(--fg);stroke-width:2.5}
+.wc-art-word text{font-weight:700;font-size:18px;text-anchor:middle;fill:var(--fg)}
