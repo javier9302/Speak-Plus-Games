@@ -254,6 +254,8 @@ function drawSettings() {
   $('#mg-settings').innerHTML = html(false);
   // Game length: every question once, or play for N minutes (shuffled, repeating).
   const seg = (key, opts, cur) => `<div class="seg" data-len="${key}">${opts.map(([v, l]) => `<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${v === cur}" ${inGame ? 'disabled' : ''}>${esc(l)}</button>`).join('')}</div>`;
+  // Race: every child answers at their own pace; levels set the length, not "Game length".
+  $('#len-settings').hidden = mg.pace === 'own';
   $('#len-settings').innerHTML = `<div class="setting"><span class="legend">Game length</span>${seg('mode', [['all', 'All questions once'], ['timed', 'Play for a time']], settings.mode)}</div>` +
     (settings.mode === 'timed' ? `<div class="setting"><span class="legend">Minutes</span>${seg('minutes', MINUTES.map(m => [m, `${m} min`]), settings.minutes)}
       <p class="hint">The questions come shuffled and repeat until the time is up, with new wrong answers and new positions each time. The team wins if it still has a heart when the time runs out.</p></div>`
@@ -289,7 +291,8 @@ function drawPlayers(list, live) {
   ul.innerHTML = list.map(p => {
     const a = avatarById(p.avatar);
     return `<li class="${p.on ? '' : 'off'}"><span class="dot"></span><span class="face emoji" style="--c:${a.color}">${a.emoji}</span><span class="pname">${esc(p.name)}</span>
-      ${live ? `<span class="ans" title="Answered">${S.phase === 'question' && p.answered ? '✓' : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
+      ${live && S.race ? `<span class="meta" title="Questions done in this level">${p.done ? '✅' : `${p.levelDone} / ${p.target}`}</span><span class="meta">${p.boosts ? '🚀'.repeat(p.boosts) : ''}${p.helped ? ` 🤝${p.helped}` : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
+      ${live && !S.race ? `<span class="ans" title="Answered">${S.phase === 'question' && p.answered ? '✓' : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
       <button class="kick ${open === p.id ? 'sure' : ''}" type="button" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${open === p.id ? 'Remove?' : '✕'}</button></li>`;
   }).join('');
 }
@@ -382,6 +385,15 @@ function render(s) {
       <div class="hint">${esc(q.type)}</div>
       ${answerTxt ? `<div class="ans-line">✓ ${answerTxt}</div>` : ''}
       <div class="hearts-line">${hearts}</div>`;
+  } else if (s.phase === 'race') {
+    const r = s.race;
+    status = `🏁 Level ${r.level} / ${r.levels} · ${r.done} / ${r.total} questions done`;
+    now = `<div class="bar"><span style="width:${r.total ? Math.round(r.done / r.total * 100) : 0}%"></span></div>
+      <p class="hint">Each child answers ${r.perLevel} questions at their own pace. The level ends when everybody is done (a sleeping tablet doesn't hold it up). <b>End level ▶</b> ends it now.</p>
+      <div class="hearts-line">${hearts}</div>`;
+  } else if (s.phase === 'levelup') {
+    status = `🚀 Level ${s.race.level + 1} is coming: less time per question`;
+    now = `<div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'event') {
     status = { warn: '🚨 LASER! The safe zone appears…', active: '🏃 Everybody is running to the safe zone', result: '⚡ The laser fired' }[s.event?.stage] || 'Event';
     now = `<div class="hearts-line">${hearts}</div>`;
@@ -397,6 +409,8 @@ function render(s) {
   const playing = s.phase !== 'end';
   for (const id of ['#pause', '#next', '#skip', '#stop']) $(id).hidden = !playing;
   $('#skip').disabled = !['question', 'reveal', 'event'].includes(s.phase);
+  $('#skip').hidden = !playing || !!s.race;
+  $('#next').textContent = s.race && s.phase === 'race' ? 'End level ▶' : 'Next ▶';
   $('#end-box').hidden = playing;
   if (!playing) $('#end-title').textContent = s.result === 'won' ? '🏆 The class beat the teacher!' : '🤖 The robot (you!) won. Try again?';
 }

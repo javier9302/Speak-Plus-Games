@@ -19,6 +19,7 @@ const clock = countdown(ms => drawClock(ms));
 const game = gameClock();           // timed games: the minutes left
 setInterval(() => { if (S && S.game && S.phase !== 'lobby' && S.phase !== 'end') $('#qcount').textContent = qcountText(S); }, 250);
 function qcountText(s) {
+  if (s.race) return `Level ${Math.max(1, s.race.level)} / ${s.race.levels}${s.race.total ? ` · ⭐ Team ${s.race.done} / ${s.race.total}` : ''}`;
   if (s.game) return `⏱ ${fmtClock(game.get())}${s.game.up ? ' · Last question!' : ''}${s.question ? ` · Question ${s.question.n}` : ''}`;
   return s.question ? `Question ${s.question.n} / ${s.question.total}` : '';
 }
@@ -66,6 +67,15 @@ socket.on('fx', f => {
   else if (f.kind === 'wake') SFX.wake();
   else if (f.kind === 'results' && f.boost.length) SFX.boost();
   else if (f.kind === 'laser-warn') { SFX.alarm(); speak('Laser! Run to the safe zone!', voice()); }
+  else if (f.kind === 'help') SFX.safe();
+  else if (f.kind === 'boost') SFX.boost();
+  else if (f.kind === 'level') {
+    // Race: a new level starts.
+    banner(`🏁 Level ${f.level}: GO!`, 'good');
+    SFX.question();
+    speak(`Level ${f.level}. Go!`, voice());
+    setTimeout(() => { if (S?.phase === 'race' && !S.oh) banner(null); }, 2500);
+  }
   else if (f.kind === 'laser-fire') {
     SFX.zap();
     banner(f.lostHeart ? `⚡ Zap! ${f.hit.length === 1 ? 'One friend was' : f.hit.length + ' friends were'} outside!` : '⭐ Everybody is safe! ⭐', f.lostHeart ? '' : 'good');
@@ -74,8 +84,13 @@ socket.on('fx', f => {
 });
 
 const voice = () => S?.quiz?.voice || 'en-US';
+let viewId = null;
 function ensureView() {
-  if (!view) view = getView(S?.minigame || 'robot-run').createView($('#arena'));
+  const id = S?.minigame || 'robot-run';
+  if (view && viewId === id) return;
+  if (view) view.destroy();
+  viewId = id;
+  view = getView(id).createView($('#arena'));
 }
 function setJoin(j) {
   if (!j) return;
@@ -88,7 +103,8 @@ function render(s) {
   S = s;
   ensureView();
   const phase = s.phase;
-  const grid = phase === 'lobby' ? 'ph-lobby' : phase === 'event' ? 'ph-event' : phase === 'end' ? 'ph-end' : 'ph-game';
+  // Race: the questions are on the tablets, so the track fills the screen.
+  const grid = phase === 'lobby' ? 'ph-lobby' : phase === 'event' ? 'ph-event' : phase === 'end' ? 'ph-end' : s.race ? 'ph-event' : 'ph-game';
   $('#screen').className = grid;
   $('#join').hidden = phase !== 'lobby';
   $('#qpanel').hidden = grid !== 'ph-game';
@@ -100,6 +116,11 @@ function render(s) {
   $('#players-count').textContent = n ? `${n} ${n === 1 ? 'player is' : 'players are'} in! 🎉` : 'Waiting for players…';
   game.set(s.game);
   $('#qcount').textContent = grid === 'ph-lobby' || phase === 'end' ? '' : qcountText(s);
+  if (phase === 'levelup' && lastPhase !== 'levelup') {
+    banner(`🚀 Level ${s.race.level + 1}: less time! 🚀`, 'calm');
+    SFX.win();
+    speak(`Great! Level ${s.race.level + 1}. Faster!`, voice());
+  }
   drawHearts(s);
   clock.set(phase === 'question' ? s.timeLeft : null, s.paused);
   $('#clock').hidden = phase !== 'question';

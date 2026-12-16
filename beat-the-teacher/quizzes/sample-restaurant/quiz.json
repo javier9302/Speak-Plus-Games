@@ -13,7 +13,7 @@
     { "type": "picture-to-word", "prompt": "What do you want to drink?", "image": "milk.jpg", "answer": "milk" },
     { "type": "text", "prompt": "The waiter says: \"Anything else?\" You are full. What do you say?",
       "answers": ["No, thank you.", "Yes, ten pizzas!", "I am a banana."], "correct": "No, thank you.", "time": 25 },
-    { "type": "word-to-picture", "prompt": "Where are the chopsticks?", "say": "chopsticks", "answer": "chopsticks.jpg" },
+    { "type": "word-to-picture", "prompt": "Where are the chopsticks?", "say": "chopsticks", "answer": "chopsticks.jpg", "wrong": ["fork.jpg", "spoon.jpg", "pizza.jpg"] },
     { "type": "listen-to-picture", "say": "ice cream", "answer": "ice-cream.jpg", "time": 15 }
   ]
 }

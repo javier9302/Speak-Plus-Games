@@ -262,5 +262,91 @@ console.log('Timed mode (play for N minutes)');
   check('"All questions once" still plays the quiz order, 10 questions', room.rounds.length === 10 && room.rounds.map(r => r.n).join() === '1,2,3,4,5,6,7,8,9,10' && room.gameClock() === null);
 }
 
+console.log('Race (Robot Race: own questions, levels, boosts)');
+{
+  const room = new Room({ pin: '8888', rnd: seeded(21) });
+  const fx = [];
+  room.listeners.fx = f => fx.push(f);
+  for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
+  room.loadQuiz(sample);
+  room.setSettings({ minigame: 'robot-race', mg: { perLevel: 5, levels: 2, laser: 'on', hearts: 5, robotSpeed: 'easy' } });
+  const ks = ['cat', 'dog', 'panda'].map(a => room.addPlayer({ name: a, avatar: a }).player);
+  room.start();
+  check('race: tablets load every picture', room.preloadList().length === sampleImages.length);
+  for (const k of ks) room.markReady(k.id);
+  for (let i = 0; i < 70; i++) room.tick(50);
+  check('race: after 3-2-1, level 1 starts', room.phase === 'race' && room.level === 1);
+  const firsts = ks.map(k => room.playerState(k.id).question);
+  check('race: every child has their own question', firsts.every(q => q && q.options.length >= 2));
+  check('race: children get different question orders', new Set(ks.map(k => k.deck.map(r => r.n).join())).size > 1);
+  check('race: the tablet never gets the answer before answering', firsts.every(q => q.correct === undefined) && !JSON.stringify(room.playerState(ks[0].id).question).includes('correct'));
+  check('race: the projector gets no question', room.publicState().question === null);
+  const t1 = firsts[0].time;
+  // Kid 0 answers right 3 times in a row → a boost.
+  const answerRight = k => { const ps = room.playerState(k.id); room.answer(k.id, ps.question.qi, k.q.correct); };
+  const answerWrong = k => { const ps = room.playerState(k.id); room.answer(k.id, ps.question.qi, (k.q.correct + 1) % k.q.options.length); };
+  const waitFb = () => { for (let i = 0; i < 35; i++) room.tick(50); };
+  answerRight(ks[0]);
+  const fb = room.playerState(ks[0].id).feedback;
+  check('race: right answer → feedback on the tablet', fb && fb.correct === true);
+  check('race: no second answer during the feedback', room.answer(ks[0].id, room.playerState(ks[0].id).question.qi, 0) === false);
+  waitFb();
+  check('race: then the next question comes by itself', room.playerState(ks[0].id).question.n === 2 && !room.playerState(ks[0].id).feedback);
+  answerRight(ks[0]); waitFb(); answerRight(ks[0]); waitFb();
+  check('race: 3 right in a row = 1 boost', ks[0].boosts === 1 && fx.some(f => f.kind === 'got-boost' && f.id === ks[0].id));
+  // The closest to the robot is the one who gets help.
+  const snap = room.mg.snapshot();
+  const closest = snap.kids.filter(k => k.id !== ks[0].id).sort((a, b) => a.gap - b.gap)[0];
+  const r = room.useBoost(ks[0].id, true);
+  check('race: "Help a friend" gives the boost to the runner closest to the robot', r.ok && r.to === closest.id && ks[0].helped === 1 && ks[0].boosts === 0);
+  check('race: no boost left → nothing happens', room.useBoost(ks[0].id, false).ok === false);
+  // Kid 1 answers wrong; kid 2 lets the time run out.
+  answerWrong(ks[1]);
+  check('race: wrong → kind feedback with the right answer', room.playerState(ks[1].id).feedback.correct === false && room.playerState(ks[1].id).feedback.right === ks[1].q.correct);
+  for (let i = 0; i < (t1 * 1000) / 50 + 5; i++) room.tick(50);
+  check('race: time\'s up counts as a wrong answer', ks[2].answered >= 1 && ks[2].correct === 0);
+  // Finish level 1: everybody answers until done.
+  for (let g = 0; g < 400 && room.phase === 'race'; g++) {
+    for (const k of ks) if (k.q && !k.fb && !k.done) answerRight(k);
+    room.tick(50);
+  }
+  check('race: kids who finish wait for the others, then the level ends', ks.every(k => k.levelDone >= 5));
+  check('race: between levels comes the laser', room.phase === 'event' && room.event.kind === 'laser');
+  for (let i = 0; i < 400 && room.phase === 'event'; i++) room.tick(50);
+  check('race: then "Level 2"', room.phase === 'levelup');
+  for (let i = 0; i < 100 && room.phase === 'levelup'; i++) room.tick(50);
+  check('race: level 2 starts', room.phase === 'race' && room.level === 2);
+  const t2 = room.playerState(ks[0].id).question.time;
+  check('race: less time per question in level 2', t2 < room.players.get(ks[0].id).q.time || t2 === 6 || t2 < t1, `${t1} → ${t2}`);
+  // A late joiner only needs as many questions as the slowest friend has left.
+  for (let k = 0; k < 2; k++) { answerRight(ks[0]); waitFb(); }
+  const late = room.addPlayer({ name: 'Late', avatar: 'fox' }).player;
+  check('race: a late joiner gets questions right away, and only what the others have left', room.playerState(late.id).question && late.target === 5);
+  // A sleeping tablet doesn't hold up the level.
+  room.setConnected(late.id, false);
+  for (let g = 0; g < 600 && room.phase === 'race'; g++) {
+    for (const k of ks) if (k.q && !k.fb && !k.done) answerRight(k);
+    room.tick(50);
+  }
+  check('race: the last level done with hearts left → the team wins', room.phase === 'end' && room.result === 'won');
+  // The teacher can end a level early.
+  room.toLobby(); room.start();
+  for (const k of ks) room.markReady(k.id);
+  room.setConnected(late.id, true); room.markReady(late.id);
+  for (let i = 0; i < 70; i++) room.tick(50);
+  room.next();
+  check('race: Next ends the level now', room.phase === 'event' || room.phase === 'levelup');
+  // A class that is always wrong loses to the robot.
+  room.toLobby();
+  room.setSettings({ mg: { hearts: 1, robotSpeed: 'hard', laser: 'off', perLevel: 15, levels: 5 } });
+  room.start();
+  for (const p of room.players.values()) room.markReady(p.id);
+  for (let g = 0; g < 20000 && room.phase !== 'end'; g++) {
+    for (const p of room.players.values()) if (p.on && p.q && !p.fb && !p.done) answerWrong(p);
+    room.tick(50);
+  }
+  check('race: the robot catches the closest runner and the team can lose', room.result === 'lost' && fx.some(f => f.kind === 'catch'));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

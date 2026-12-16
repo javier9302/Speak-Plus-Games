@@ -69,6 +69,11 @@
       <span class="hearts" id="q-hearts"></span>
     </header>
     <div class="timer"><span id="timer-fill"></span></div>
+    <div class="boostbar" id="boostbar" hidden>
+      <button class="boost-btn use" type="button" data-give="0"><span class="emoji">🚀</span> Use it</button>
+      <button class="boost-btn give" type="button" data-give="1"><span class="emoji">🤝</span> Help a friend</button>
+      <span class="boost-count emoji" id="boost-count"></span>
+    </div>
     <div class="qbody">
       <div class="prompt" id="prompt"></div>
       <div class="answers" id="answers"></div>
@@ -88,6 +93,24 @@
     <p class="feedback" id="fb-text"></p>
     <p class="fb-sub" id="fb-sub"></p>
     <div class="right-answer" id="fb-answer"></div>
+  </section>
+
+  <!-- Race: my questions for this level are done -->
+  <section class="view center" id="v-done" hidden>
+    <div class="me-big emoji bounce" id="done-avatar"></div>
+    <p class="big-msg">Level done! <span class="emoji">⭐</span></p>
+    <p class="fb-sub">Wait for your friends…</p>
+    <div class="boostbar big" id="boostbar-done" hidden>
+      <button class="boost-btn give" type="button" data-give="1"><span class="emoji">🤝</span> Help a friend</button>
+      <span class="boost-count emoji" id="boost-count-done"></span>
+    </div>
+  </section>
+
+  <!-- Race: next level -->
+  <section class="view center" id="v-level" hidden>
+    <div class="hero emoji">🚀</div>
+    <p class="end-title" id="level-title">Level 2!</p>
+    <p class="fb-sub">Less time! Get ready…</p>
   </section>
 
   <!-- 9. Laser: move to the safe zone -->

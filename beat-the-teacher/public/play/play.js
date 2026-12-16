@@ -146,6 +146,9 @@ socket.on('fx', f => {
   if (!me) return;
   if (f.kind === 'catch' && f.id === me.me.id) toast('🤖 The robot caught you! New fuel — keep going! 💪', 3200);
   if (f.kind === 'laser-warn') SFX.alarm();
+  if (f.kind === 'got-boost' && f.id === me.me.id) { SFX.join(); toast('🚀 You got a boost! Use it, or help a friend!', 2600); }
+  if (f.kind === 'help' && f.to === me.me.id) { SFX.right(); toast('💖 A friend gave you a boost!', 2600); }
+  if (f.kind === 'level') SFX.question();
   if (f.kind === 'laser-fire') {
     const hit = f.hit.includes(me.me.id);
     hit ? SFX.zap() : SFX.safe();
@@ -165,7 +168,7 @@ function render(m) {
   timer.set(m.timeLeft, m.paused);
   clock.set(m.game);
   const av = avatarById(m.me.avatar);
-  for (const el of $$('#wait-avatar,#ready-avatar,#knob')) { el.textContent = av.emoji; el.style.setProperty('--c', av.color); }
+  for (const el of $$('#wait-avatar,#ready-avatar,#knob,#done-avatar')) { el.textContent = av.emoji; el.style.setProperty('--c', av.color); }
   $('#wait-name').textContent = m.me.name;
 
   // Load the pictures as soon as the game starts (also for late joiners).
@@ -187,9 +190,18 @@ function render(m) {
   } else if (phase === 'question') {
     if (m.myChoice === null || m.myChoice === undefined) showQuestion(m);
     else showSent(m.myChoice);
+  } else if (phase === 'race') {
+    // Race: my own questions, one after another.
+    if (m.me.done) show('v-done');
+    else if (m.feedback) showRaceFeedback(m);
+    else if (m.question) showQuestion(m);
+  } else if (phase === 'levelup') {
+    $('#level-title').textContent = `Level ${(m.race?.level || 1) + 1}!`;
+    show('v-level');
   } else if (phase === 'reveal') showReveal(m);
   else if (phase === 'event') showEvent(m);
   else if (phase === 'end') showEnd(m);
+  drawBoosts(m);
   lastPhase = phase;
 }
 
@@ -224,7 +236,7 @@ function optionHtml(o, i, tag = 'button') {
 function showQuestion(m) {
   const q = m.question;
   show('v-question');
-  $('#qnum').textContent = q.total ? `${q.n} / ${q.total}` : `⏱ ${fmtClock(clock.get())}`;
+  $('#qnum').textContent = m.race ? `Level ${m.race.level} · ${q.n} / ${q.total}` : q.total ? `${q.n} / ${q.total}` : `⏱ ${fmtClock(clock.get())}`;
   $('#q-hearts').innerHTML = heartsHtml(m.hearts, m.maxHearts);
   if (shownQ === q.qi) return;
   shownQ = q.qi;
@@ -253,7 +265,7 @@ $('#prompt').addEventListener('click', e => { if (e.target.closest('.listen')) s
 
 $('#answers').addEventListener('click', e => {
   const b = e.target.closest('.ans');
-  if (!b || !me || me.phase !== 'question' || $('#answers').classList.contains('locked')) return;
+  if (!b || !me || (me.phase !== 'question' && me.phase !== 'race') || $('#answers').classList.contains('locked')) return;
   const choice = Number(b.dataset.i);
   b.classList.add('chosen');
   $('#answers').classList.add('locked');
@@ -261,6 +273,7 @@ $('#answers').addEventListener('click', e => {
   stopSpeaking();
   if (navigator.vibrate) try { navigator.vibrate(30); } catch { /* ignore */ }
   socket.emit('player:answer', { qi: me.question.qi, choice }, res => {
+    if (res?.ok && me.phase === 'race') return;      // the right / wrong comes in the next 'me'
     if (res?.ok) showSent(choice);
     else { $('#answers').classList.remove('locked'); b.classList.remove('chosen'); }
   });
@@ -274,11 +287,46 @@ function showSent(choice) {
 }
 
 function drawTimer(ms) {
-  if (!me || me.phase !== 'question' || !timer.total) return;
+  if (!me || (me.phase !== 'question' && me.phase !== 'race') || !timer.total) return;
   const f = Math.max(0, Math.min(1, (ms ?? 0) / timer.total));
   $('#timer-fill').style.transform = `scaleX(${f})`;
   $('.timer').classList.toggle('low', f < 0.25);
 }
+
+/** Race: a quick right / wrong between my questions (never shaming). */
+let fbShown = null;
+function showRaceFeedback(m) {
+  const f = m.feedback, q = m.question;
+  show('v-reveal');
+  const v = $('#v-reveal');
+  v.className = `view center quick ${f.correct ? 'right' : f.timeout ? 'none' : 'wrong'}`;
+  if (fbShown === q.qi) return;
+  fbShown = q.qi;
+  const cheers = ['Great!', 'Yes!', 'Super!', 'Zoom!', 'Awesome!'];
+  $('#fb-emoji').textContent = f.correct ? ['🎉', '🌟', '⚡', '🥳'][q.qi % 4] : f.timeout ? '⏰' : '💪';
+  $('#fb-text').textContent = f.correct ? cheers[q.qi % cheers.length] : f.timeout ? 'Time\'s up!' : 'Nice try!';
+  $('#fb-sub').textContent = f.correct ? (m.me.streak % 3 === 0 && m.me.streak ? '🚀 3 in a row: a boost!' : `${3 - (m.me.streak % 3)} more for a boost 🚀`) : 'The answer is:';
+  $('#fb-answer').innerHTML = f.correct ? '' : optionHtml(q.options[f.right], f.right, 'div');
+  if (f.correct) SFX.right(); else SFX.wrong();
+}
+
+function drawBoosts(m) {
+  const n = m.me?.boosts || 0;
+  const on = m.phase === 'race' && n > 0 && !m.paused;
+  $('#boostbar').hidden = !on || !!m.me.done;
+  $('#boostbar-done').hidden = !on || !m.me.done;
+  $('#boost-count').textContent = $('#boost-count-done').textContent = '🚀'.repeat(n);
+}
+for (const b of $$('.boost-btn')) b.addEventListener('click', () => {
+  if (!me || me.phase !== 'race') return;
+  const give = b.dataset.give === '1';
+  SFX.tap();
+  socket.emit('player:boost', { give }, res => {
+    if (!res?.ok) return;
+    if (give) { const a = avatarById(res.toAvatar); toast(`💖 You helped ${a ? a.emoji : ''} ${res.toName || 'a friend'}!`, 2600); SFX.safe(); }
+    else { toast('🚀 Zoom!', 1400); SFX.boost(); }
+  });
+});
 
 function showReveal(m) {
   const q = m.question;
