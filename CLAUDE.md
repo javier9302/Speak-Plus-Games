@@ -138,7 +138,7 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 ## En internet (`render.yaml`, `shared/online.js`)
 
 - Un solo blueprint de Render (`render.yaml`) con seis servicios: `speak-plus-games` (sitio estático con el hub y todos los juegos de páginas sueltas, nunca duerme) y los cinco juegos con servidor (`lantern-island`, `speak-plus-city`, `stealth-squad`, `robot-run` = Beat the Teacher, `word-catapult`). Un juego nuevo con servidor = una entrada más en el mismo archivo.
-- Las direcciones de Render de los juegos con servidor van en `shared/online.js` (`window.SP_ONLINE`). Las tarjetas del hub usan `data-online` + `data-path` para los botones (ocultos si la dirección está vacía) y `data-offline` para el aviso "Not online yet". Lantern Island, Stealth Squad y Word Catapult tienen tarjeta solo con estos botones; Speak Plus City añade "Play with phones" y Beat the Teacher "Play online" (su página de inicio también recuerda una dirección en localStorage).
+- Las direcciones de Render de los juegos con servidor van en `shared/online.js` (`window.SP_ONLINE`). Las tarjetas del hub usan `data-online` + `data-path` para los botones (ocultos si la dirección está vacía) y `data-offline` para el aviso "Not online yet". Lantern Island, Stealth Squad y Word Catapult tienen tarjeta solo con estos botones; Speak Plus City añade "Play with phones" y Beat the Teacher "Play online". En la web (no `file://` ni red local), el botón principal de Beat the Teacher va directo a la versión online y `beat-the-teacher/index.html` redirige solo a ella; en el portátil sigue mostrando las dos opciones (con la dirección de `online.js` ya escrita; también recuerda otra en localStorage).
 
 ## Al añadir juegos nuevos
 
