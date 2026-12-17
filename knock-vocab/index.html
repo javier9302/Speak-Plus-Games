@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <?!= include('css') ?>
+</head>
+<body>
+  <!-- Top bar: on every screen -->
+  <header class="bar">
+    <div class="brand"><span class="dot" aria-hidden="true"></span>Knock Vocab</div>
+    <div class="bar-right">
+      <span id="sync" class="sync" role="status" aria-live="polite"></span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="ja">日本語</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Login -->
+    <section id="screen-login" class="screen" hidden>
+      <form id="login-form" class="panel login" autocomplete="off">
+        <h1 data-t="loginTitle"></h1>
+        <label><span data-t="code"></span>
+          <input id="login-code" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        </label>
+        <label><span data-t="pin"></span>
+          <input id="login-pin" type="password" inputmode="numeric" required>
+        </label>
+        <p id="login-error" class="error" role="alert"></p>
+        <button class="btn primary" type="submit" data-t="start"></button>
+      </form>
+    </section>
+
+    <!-- Loading -->
+    <section id="screen-loading" class="screen center" hidden>
+      <p class="big-note" data-t="loading"></p>
+    </section>
+
+    <!-- One word card -->
+    <section id="screen-card" class="screen card-screen" hidden>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <p id="progress-text" class="progress-text"></p>
+      <div class="word-wrap">
+        <p id="word" class="word" lang="en"></p>
+        <p id="meaning" class="meaning" lang="ja" hidden></p>
+        <p id="cheer" class="cheer" hidden></p>
+      </div>
+
+      <div id="step-read" class="answers">
+        <button class="btn ans green" data-answer="green"><span class="icon" aria-hidden="true">✓</span><span data-t="canRead"></span></button>
+        <button class="btn ans yellow" data-answer="yellow"><span class="icon" aria-hidden="true">~</span><span data-t="almost"></span></button>
+        <button class="btn ans coral" data-answer="coral"><span class="icon" aria-hidden="true">✗</span><span data-t="notYet"></span></button>
+      </div>
+
+      <div id="step-meaning" hidden>
+        <button id="play" class="btn play" type="button"><span aria-hidden="true">▶</span> <span data-t="play"></span></button>
+        <div class="answers">
+          <button class="btn ans green" data-answer="green"><span class="icon" aria-hidden="true">✓</span><span data-t="knowIt"></span></button>
+          <button class="btn ans yellow" data-answer="yellow"><span class="icon" aria-hidden="true">~</span><span data-t="aLittle"></span></button>
+          <button class="btn ans coral" data-answer="coral"><span class="icon" aria-hidden="true">✗</span><span data-t="newWord"></span></button>
+        </div>
+      </div>
+
+      <div id="step-next" class="next-row" hidden>
+        <button id="next" class="btn primary" type="button" data-t="next"></button>
+      </div>
+
+      <button id="parents-link" class="parents-link" type="button" data-t="parents"></button>
+    </section>
+
+    <!-- Finished -->
+    <section id="screen-done" class="screen center" hidden>
+      <div class="panel done">
+        <div class="star" aria-hidden="true">★</div>
+        <h1 data-t="doneTitle"></h1>
+        <p id="done-text" class="big-note"></p>
+      </div>
+      <button class="parents-link" type="button" data-parents data-t="parents"></button>
+    </section>
+
+    <!-- Parents -->
+    <section id="screen-parent" class="screen" hidden>
+      <div class="panel parent">
+        <div class="parent-head">
+          <h1 data-t="parentTitle"></h1>
+          <button id="parent-back" class="btn secondary" type="button" data-t="back"></button>
+        </div>
+        <p id="parent-user" class="muted"></p>
+        <div id="parent-body"><p data-t="loading"></p></div>
+
+        <h2 data-t="settings"></h2>
+        <label class="toggle">
+          <input id="set-ja" type="checkbox">
+          <span data-t="showJa"></span>
+        </label>
+        <div class="parent-actions">
+          <button id="restart" class="btn secondary" type="button" data-t="restart"></button>
+          <button id="logout" class="btn danger" type="button" data-t="logout"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <?!= include('js') ?>
+</body>
+</html>

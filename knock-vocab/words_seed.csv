@@ -1,0 +1,1456 @@
+word_id,word,level,part_of_speech,japanese,phonics_pattern,active
+e5-0001,I,5,pronoun,わたしは,sight,TRUE
+e5-0002,you,5,pronoun,あなた（たち）,sight,TRUE
+e5-0003,it,5,pronoun,それは,short_i,TRUE
+e5-0004,he,5,pronoun,かれは,sight,TRUE
+e5-0005,she,5,pronoun,かのじょは,sight,TRUE
+e5-0006,we,5,pronoun,わたしたちは,sight,TRUE
+e5-0007,they,5,pronoun,かれらは,sight,TRUE
+e5-0008,is,5,verb,〜です・〜にいる,sight,TRUE
+e5-0009,am,5,verb,〜です,sight,TRUE
+e5-0010,are,5,verb,〜です・〜にいる,sight,TRUE
+e5-0011,a,5,determiner,ひとつの,sight,TRUE
+e5-0012,the,5,determiner,その,sight,TRUE
+e5-0013,yes,5,interjection,はい,short_e,TRUE
+e5-0014,no,5,interjection,いいえ,open_o,TRUE
+e5-0015,cat,5,noun,ねこ,short_a,TRUE
+e5-0016,dog,5,noun,いぬ,short_o,TRUE
+e5-0017,pen,5,noun,ペン,short_e,TRUE
+e5-0018,cup,5,noun,カップ,short_u,TRUE
+e5-0019,bag,5,noun,かばん,short_a,TRUE
+e5-0020,box,5,noun,はこ,short_o,TRUE
+e5-0021,bed,5,noun,ベッド,short_e,TRUE
+e5-0022,hat,5,noun,ぼうし,short_a,TRUE
+e5-0023,sun,5,noun,たいよう,short_u,TRUE
+e5-0024,bus,5,noun,バス,short_u,TRUE
+e5-0025,egg,5,noun,たまご,short_e,TRUE
+e5-0026,map,5,noun,ちず,short_a,TRUE
+e5-0027,red,5,adjective,あかい,short_e,TRUE
+e5-0028,big,5,adjective,おおきい,short_i,TRUE
+e5-0029,hot,5,adjective,あつい,short_o,TRUE
+e5-0030,sad,5,adjective,かなしい,short_a,TRUE
+e5-0031,wet,5,adjective,ぬれた,short_e,TRUE
+e5-0032,run,5,verb,はしる,short_u,TRUE
+e5-0033,sit,5,verb,すわる,short_i,TRUE
+e5-0034,get,5,verb,てにいれる・もらう,short_e,TRUE
+e5-0035,let's,5,phrase,〜しましょう,phrase,TRUE
+e5-0036,my,5,pronoun,わたしの,sight,TRUE
+e5-0037,me,5,pronoun,わたしを・わたしに,sight,TRUE
+e5-0038,your,5,pronoun,あなたの,sight,TRUE
+e5-0039,his,5,pronoun,かれの,sight,TRUE
+e5-0040,her,5,pronoun,かのじょの・かのじょを,sight,TRUE
+e5-0041,our,5,pronoun,わたしたちの,sight,TRUE
+e5-0042,their,5,pronoun,かれらの,sight,TRUE
+e5-0043,him,5,pronoun,かれを・かれに,sight,TRUE
+e5-0044,us,5,pronoun,わたしたちを,sight,TRUE
+e5-0045,them,5,pronoun,かれらを・それらを,sight,TRUE
+e5-0046,this,5,pronoun,これ・この,sight,TRUE
+e5-0047,that,5,pronoun,あれ・あの・それ,sight,TRUE
+e5-0048,these,5,pronoun,これら,sight,TRUE
+e5-0049,those,5,pronoun,あれら,sight,TRUE
+e5-0050,an,5,determiner,ひとつの,sight,TRUE
+e5-0051,and,5,conjunction,〜と・そして,short_a,TRUE
+e5-0052,or,5,conjunction,または,or,TRUE
+e5-0053,but,5,conjunction,でも・しかし,short_u,TRUE
+e5-0054,not,5,adverb,〜ない,short_o,TRUE
+e5-0055,do,5,verb,する,sight,TRUE
+e5-0056,go,5,verb,いく,open_o,TRUE
+e5-0057,come,5,verb,くる,sight,TRUE
+e5-0058,like,5,verb,すき,i_e,TRUE
+e5-0059,have,5,verb,もっている,sight,TRUE
+e5-0060,want,5,verb,ほしい,short_a,TRUE
+e5-0061,play,5,verb,あそぶ・（スポーツを）する,ay,TRUE
+e5-0062,eat,5,verb,たべる,ea,TRUE
+e5-0063,drink,5,verb,のむ,short_i,TRUE
+e5-0064,see,5,verb,みる・みえる,ee,TRUE
+e5-0065,look,5,verb,みる,oo,TRUE
+e5-0066,watch,5,verb,（じっと）みる,tch,TRUE
+e5-0067,read,5,verb,よむ,ea,TRUE
+e5-0068,write,5,verb,かく,wr,TRUE
+e5-0069,sing,5,verb,うたう,ng,TRUE
+e5-0070,swim,5,verb,およぐ,short_i,TRUE
+e5-0071,walk,5,verb,あるく,al,TRUE
+e5-0072,jump,5,verb,とぶ・ジャンプする,short_u,TRUE
+e5-0073,cook,5,verb,りょうりする,oo,TRUE
+e5-0074,make,5,verb,つくる,a_e,TRUE
+e5-0075,help,5,verb,てつだう・たすける,short_e,TRUE
+e5-0076,open,5,verb,あける,multi,TRUE
+e5-0077,close,5,verb,しめる,o_e,TRUE
+e5-0078,stand,5,verb,たつ,short_a,TRUE
+e5-0079,sleep,5,verb,ねむる,ee,TRUE
+e5-0080,study,5,verb,べんきょうする,y=ee,TRUE
+e5-0081,live,5,verb,すむ,sight,TRUE
+e5-0082,know,5,verb,しっている,sight,TRUE
+e5-0083,speak,5,verb,はなす,ea,TRUE
+e5-0084,listen,5,verb,きく,sight,TRUE
+e5-0085,talk,5,verb,はなす・しゃべる,al,TRUE
+e5-0086,use,5,verb,つかう,u_e,TRUE
+e5-0087,wash,5,verb,あらう,sh,TRUE
+e5-0088,clean,5,verb,そうじする・きれいにする,ea,TRUE
+e5-0089,love,5,verb,だいすき・あいする,sight,TRUE
+e5-0090,need,5,verb,ひつようとする,ee,TRUE
+e5-0091,draw,5,verb,（えを）かく,aw,TRUE
+e5-0092,dance,5,verb,おどる,short_a,TRUE
+e5-0093,fly,5,verb,とぶ,y=igh,TRUE
+e5-0094,buy,5,verb,かう,sight,TRUE
+e5-0095,take,5,verb,とる・もっていく,a_e,TRUE
+e5-0096,put,5,verb,おく,short_u,TRUE
+e5-0097,give,5,verb,あたえる・あげる,sight,TRUE
+e5-0098,say,5,verb,いう,ay,TRUE
+e5-0099,think,5,verb,おもう・かんがえる,th,TRUE
+e5-0100,call,5,verb,よぶ・でんわする,all,TRUE
+e5-0101,teach,5,verb,おしえる,ea,TRUE
+e5-0102,start,5,verb,はじめる,ar,TRUE
+e5-0103,stop,5,verb,とまる・やめる,short_o,TRUE
+e5-0104,work,5,verb,はたらく,sight,TRUE
+e5-0105,practice,5,verb,れんしゅうする,multi,TRUE
+e5-0106,enjoy,5,verb,たのしむ,multi,TRUE
+e5-0107,wait,5,verb,まつ,ai,TRUE
+e5-0108,leave,5,verb,でかける・さる,ea,TRUE
+e5-0109,arrive,5,verb,つく,ar,TRUE
+e5-0110,ride,5,verb,のる,i_e,TRUE
+e5-0111,visit,5,verb,たずねる,multi,TRUE
+e5-0112,one,5,number,1・ひとつ,sight,TRUE
+e5-0113,two,5,number,2・ふたつ,sight,TRUE
+e5-0114,three,5,number,3・みっつ,ee,TRUE
+e5-0115,four,5,number,4・よっつ,sight,TRUE
+e5-0116,five,5,number,5・いつつ,i_e,TRUE
+e5-0117,six,5,number,6・むっつ,short_i,TRUE
+e5-0118,seven,5,number,7・ななつ,multi,TRUE
+e5-0119,eight,5,number,8・やっつ,sight,TRUE
+e5-0120,nine,5,number,9・ここのつ,i_e,TRUE
+e5-0121,ten,5,number,10・とお,short_e,TRUE
+e5-0122,eleven,5,number,11,sight,TRUE
+e5-0123,twelve,5,number,12,short_e,TRUE
+e5-0124,thirteen,5,number,13,ee,TRUE
+e5-0125,fourteen,5,number,14,ee,TRUE
+e5-0126,fifteen,5,number,15,ee,TRUE
+e5-0127,sixteen,5,number,16,ee,TRUE
+e5-0128,seventeen,5,number,17,multi,TRUE
+e5-0129,eighteen,5,number,18,igh,TRUE
+e5-0130,nineteen,5,number,19,multi,TRUE
+e5-0131,twenty,5,number,20,y=ee,TRUE
+e5-0132,thirty,5,number,30,ir,TRUE
+e5-0133,forty,5,number,40,or,TRUE
+e5-0134,fifty,5,number,50,y=ee,TRUE
+e5-0135,sixty,5,number,60,y=ee,TRUE
+e5-0136,seventy,5,number,70,multi,TRUE
+e5-0137,eighty,5,number,80,igh,TRUE
+e5-0138,ninety,5,number,90,multi,TRUE
+e5-0139,hundred,5,number,100,short_u,TRUE
+e5-0140,thousand,5,number,1000,ou,TRUE
+e5-0141,zero,5,number,0・ゼロ,er,TRUE
+e5-0142,first,5,number,1ばんめの・さいしょの,ir,TRUE
+e5-0143,second,5,number,2ばんめの,multi,TRUE
+e5-0144,third,5,number,3ばんめの,ir,TRUE
+e5-0145,blue,5,adjective,あおい,ue,TRUE
+e5-0146,yellow,5,adjective,きいろい,ow,TRUE
+e5-0147,green,5,adjective,みどりの,ee,TRUE
+e5-0148,white,5,adjective,しろい,wh,TRUE
+e5-0149,black,5,adjective,くろい,ck,TRUE
+e5-0150,pink,5,adjective,ピンクの,short_i,TRUE
+e5-0151,orange,5,noun,オレンジ（いろ・くだもの）,or,TRUE
+e5-0152,brown,5,adjective,ちゃいろの,ow,TRUE
+e5-0153,purple,5,adjective,むらさきの,ur,TRUE
+e5-0154,gray,5,adjective,はいいろの,ay,TRUE
+e5-0155,color,5,noun,いろ,sight,TRUE
+e5-0156,mother,5,noun,おかあさん,sight,TRUE
+e5-0157,father,5,noun,おとうさん,sight,TRUE
+e5-0158,mom,5,noun,ママ・おかあさん,short_o,TRUE
+e5-0159,dad,5,noun,パパ・おとうさん,short_a,TRUE
+e5-0160,sister,5,noun,しまい（あね・いもうと）,er,TRUE
+e5-0161,brother,5,noun,きょうだい（あに・おとうと）,sight,TRUE
+e5-0162,grandmother,5,noun,おばあさん,multi,TRUE
+e5-0163,grandfather,5,noun,おじいさん,multi,TRUE
+e5-0164,grandma,5,noun,おばあちゃん,multi,TRUE
+e5-0165,grandpa,5,noun,おじいちゃん,multi,TRUE
+e5-0166,family,5,noun,かぞく,multi,TRUE
+e5-0167,baby,5,noun,あかちゃん,y=ee,TRUE
+e5-0168,boy,5,noun,おとこのこ,oy,TRUE
+e5-0169,girl,5,noun,おんなのこ,ir,TRUE
+e5-0170,man,5,noun,おとこのひと,short_a,TRUE
+e5-0171,woman,5,noun,おんなのひと,sight,TRUE
+e5-0172,friend,5,noun,ともだち,sight,TRUE
+e5-0173,teacher,5,noun,せんせい,ea,TRUE
+e5-0174,student,5,noun,せいと・がくせい,multi,TRUE
+e5-0175,people,5,noun,ひとびと,sight,TRUE
+e5-0176,name,5,noun,なまえ,a_e,TRUE
+e5-0177,Mr.,5,noun,〜さん（だんせい）,phrase,TRUE
+e5-0178,Ms.,5,noun,〜さん（じょせい）,phrase,TRUE
+e5-0179,head,5,noun,あたま,sight,TRUE
+e5-0180,face,5,noun,かお,a_e,TRUE
+e5-0181,eye,5,noun,め,sight,TRUE
+e5-0182,ear,5,noun,みみ,ear,TRUE
+e5-0183,nose,5,noun,はな,o_e,TRUE
+e5-0184,mouth,5,noun,くち,ou,TRUE
+e5-0185,hand,5,noun,て,short_a,TRUE
+e5-0186,arm,5,noun,うで,ar,TRUE
+e5-0187,leg,5,noun,あし（あしぜんたい）,short_e,TRUE
+e5-0188,foot,5,noun,あし（くるぶしからした）,oo,TRUE
+e5-0189,hair,5,noun,かみのけ,ai,TRUE
+e5-0190,tooth,5,noun,は,oo,TRUE
+e5-0191,body,5,noun,からだ,y=ee,TRUE
+e5-0192,apple,5,noun,りんご,short_a,TRUE
+e5-0193,banana,5,noun,バナナ,multi,TRUE
+e5-0194,grape,5,noun,ぶどう,a_e,TRUE
+e5-0195,lemon,5,noun,レモン,multi,TRUE
+e5-0196,melon,5,noun,メロン,multi,TRUE
+e5-0197,peach,5,noun,もも,ea,TRUE
+e5-0198,strawberry,5,noun,いちご,multi,TRUE
+e5-0199,cherry,5,noun,さくらんぼ,er,TRUE
+e5-0200,fruit,5,noun,くだもの,short_u,TRUE
+e5-0201,tomato,5,noun,トマト,multi,TRUE
+e5-0202,potato,5,noun,じゃがいも,multi,TRUE
+e5-0203,carrot,5,noun,にんじん,ar,TRUE
+e5-0204,onion,5,noun,たまねぎ,multi,TRUE
+e5-0205,corn,5,noun,とうもろこし,or,TRUE
+e5-0206,vegetable,5,noun,やさい,multi,TRUE
+e5-0207,bread,5,noun,パン,sight,TRUE
+e5-0208,rice,5,noun,ごはん・おこめ,i_e,TRUE
+e5-0209,milk,5,noun,ぎゅうにゅう,short_i,TRUE
+e5-0210,water,5,noun,みず,sight,TRUE
+e5-0211,juice,5,noun,ジュース,short_u,TRUE
+e5-0212,tea,5,noun,おちゃ・こうちゃ,ea,TRUE
+e5-0213,coffee,5,noun,コーヒー,ee,TRUE
+e5-0214,cake,5,noun,ケーキ,a_e,TRUE
+e5-0215,cookie,5,noun,クッキー,oo,TRUE
+e5-0216,candy,5,noun,あめ・おかし,y=ee,TRUE
+e5-0217,ice cream,5,noun,アイスクリーム,phrase,TRUE
+e5-0218,pizza,5,noun,ピザ,multi,TRUE
+e5-0219,sandwich,5,noun,サンドイッチ,ch,TRUE
+e5-0220,hamburger,5,noun,ハンバーガー,multi,TRUE
+e5-0221,salad,5,noun,サラダ,multi,TRUE
+e5-0222,soup,5,noun,スープ,ou_oo,TRUE
+e5-0223,fish,5,noun,さかな,sh,TRUE
+e5-0224,meat,5,noun,にく,ea,TRUE
+e5-0225,chicken,5,noun,とりにく・にわとり,ch,TRUE
+e5-0226,food,5,noun,たべもの,oo,TRUE
+e5-0227,breakfast,5,noun,あさごはん,sight,TRUE
+e5-0228,lunch,5,noun,ひるごはん,ch,TRUE
+e5-0229,dinner,5,noun,ばんごはん,er,TRUE
+e5-0230,pie,5,noun,パイ,ie,TRUE
+e5-0231,chocolate,5,noun,チョコレート,multi,TRUE
+e5-0232,spaghetti,5,noun,スパゲッティ,multi,TRUE
+e5-0233,curry,5,noun,カレー,ur,TRUE
+e5-0234,dish,5,noun,さら・りょうり,sh,TRUE
+e5-0235,animal,5,noun,どうぶつ,multi,TRUE
+e5-0236,bird,5,noun,とり,ir,TRUE
+e5-0237,rabbit,5,noun,うさぎ,multi,TRUE
+e5-0238,bear,5,noun,くま,sight,TRUE
+e5-0239,lion,5,noun,ライオン,sight,TRUE
+e5-0240,tiger,5,noun,トラ,er,TRUE
+e5-0241,elephant,5,noun,ぞう,multi,TRUE
+e5-0242,monkey,5,noun,さる,multi,TRUE
+e5-0243,horse,5,noun,うま,or,TRUE
+e5-0244,cow,5,noun,うし,ow,TRUE
+e5-0245,pig,5,noun,ぶた,short_i,TRUE
+e5-0246,sheep,5,noun,ひつじ,ee,TRUE
+e5-0247,mouse,5,noun,ねずみ,ou,TRUE
+e5-0248,panda,5,noun,パンダ,multi,TRUE
+e5-0249,koala,5,noun,コアラ,oa,TRUE
+e5-0250,giraffe,5,noun,キリン,ir,TRUE
+e5-0251,zebra,5,noun,シマウマ,multi,TRUE
+e5-0252,duck,5,noun,アヒル,ck,TRUE
+e5-0253,frog,5,noun,かえる,short_o,TRUE
+e5-0254,snake,5,noun,へび,a_e,TRUE
+e5-0255,penguin,5,noun,ペンギン,ng,TRUE
+e5-0256,dolphin,5,noun,イルカ,ph,TRUE
+e5-0257,whale,5,noun,クジラ,wh,TRUE
+e5-0258,insect,5,noun,むし,multi,TRUE
+e5-0259,pet,5,noun,ペット,short_e,TRUE
+e5-0260,school,5,noun,がっこう,sight,TRUE
+e5-0261,class,5,noun,クラス・じゅぎょう,short_a,TRUE
+e5-0262,classroom,5,noun,きょうしつ,oo,TRUE
+e5-0263,desk,5,noun,つくえ,short_e,TRUE
+e5-0264,chair,5,noun,いす,ai,TRUE
+e5-0265,book,5,noun,ほん,oo,TRUE
+e5-0266,notebook,5,noun,ノート,multi,TRUE
+e5-0267,pencil,5,noun,えんぴつ,multi,TRUE
+e5-0268,eraser,5,noun,けしゴム,multi,TRUE
+e5-0269,ruler,5,noun,じょうぎ,er,TRUE
+e5-0270,paper,5,noun,かみ,er,TRUE
+e5-0271,picture,5,noun,え・しゃしん,ture,TRUE
+e5-0272,homework,5,noun,しゅくだい,multi,TRUE
+e5-0273,test,5,noun,テスト,short_e,TRUE
+e5-0274,English,5,noun,えいご,sight,TRUE
+e5-0275,Japanese,5,noun,にほんご・にほんの,sight,TRUE
+e5-0276,math,5,noun,さんすう,th,TRUE
+e5-0277,science,5,noun,りか,ie,TRUE
+e5-0278,music,5,noun,おんがく,multi,TRUE
+e5-0279,art,5,noun,びじゅつ・ずこう,ar,TRUE
+e5-0280,P.E.,5,noun,たいいく,phrase,TRUE
+e5-0281,history,5,noun,れきし,multi,TRUE
+e5-0282,subject,5,noun,きょうか,multi,TRUE
+e5-0283,library,5,noun,としょかん,multi,TRUE
+e5-0284,gym,5,noun,たいいくかん,sight,TRUE
+e5-0285,lesson,5,noun,じゅぎょう・レッスン,multi,TRUE
+e5-0286,question,5,noun,しつもん,tion,TRUE
+e5-0287,answer,5,noun,こたえ,sight,TRUE
+e5-0288,word,5,noun,たんご・ことば,sight,TRUE
+e5-0289,letter,5,noun,てがみ・もじ,er,TRUE
+e5-0290,club,5,noun,クラブ・ぶかつ,short_u,TRUE
+e5-0291,team,5,noun,チーム,ea,TRUE
+e5-0292,house,5,noun,いえ,ou,TRUE
+e5-0293,home,5,noun,いえ・うち,o_e,TRUE
+e5-0294,room,5,noun,へや,oo,TRUE
+e5-0295,kitchen,5,noun,だいどころ,tch,TRUE
+e5-0296,bathroom,5,noun,ふろば・トイレ,oo,TRUE
+e5-0297,door,5,noun,ドア,oo,TRUE
+e5-0298,window,5,noun,まど,ow,TRUE
+e5-0299,table,5,noun,テーブル,short_a,TRUE
+e5-0300,clock,5,noun,とけい（おきどけい）,ck,TRUE
+e5-0301,watch,5,noun,うでどけい,tch,TRUE
+e5-0302,TV,5,noun,テレビ,sight,TRUE
+e5-0303,computer,5,noun,コンピューター,multi,TRUE
+e5-0304,phone,5,noun,でんわ,ph,TRUE
+e5-0305,camera,5,noun,カメラ,multi,TRUE
+e5-0306,piano,5,noun,ピアノ,sight,TRUE
+e5-0307,guitar,5,noun,ギター,ar,TRUE
+e5-0308,violin,5,noun,バイオリン,multi,TRUE
+e5-0309,flute,5,noun,フルート,u_e,TRUE
+e5-0310,drum,5,noun,たいこ,short_u,TRUE
+e5-0311,umbrella,5,noun,かさ,multi,TRUE
+e5-0312,key,5,noun,かぎ,sight,TRUE
+e5-0313,ball,5,noun,ボール,all,TRUE
+e5-0314,bike,5,noun,じてんしゃ,i_e,TRUE
+e5-0315,car,5,noun,くるま,ar,TRUE
+e5-0316,train,5,noun,でんしゃ,ai,TRUE
+e5-0317,plane,5,noun,ひこうき,a_e,TRUE
+e5-0318,boat,5,noun,ボート・ふね,oa,TRUE
+e5-0319,ship,5,noun,ふね,sh,TRUE
+e5-0320,taxi,5,noun,タクシー,multi,TRUE
+e5-0321,toy,5,noun,おもちゃ,oy,TRUE
+e5-0322,doll,5,noun,にんぎょう,short_o,TRUE
+e5-0323,game,5,noun,ゲーム・しあい,a_e,TRUE
+e5-0324,card,5,noun,カード,ar,TRUE
+e5-0325,cap,5,noun,ぼうし（つばのある）,short_a,TRUE
+e5-0326,shirt,5,noun,シャツ,ir,TRUE
+e5-0327,T-shirt,5,noun,Tシャツ,sight,TRUE
+e5-0328,dress,5,noun,ワンピース・ドレス,short_e,TRUE
+e5-0329,skirt,5,noun,スカート,ir,TRUE
+e5-0330,pants,5,noun,ズボン,short_a,TRUE
+e5-0331,shoes,5,noun,くつ,sight,TRUE
+e5-0332,socks,5,noun,くつした,ck,TRUE
+e5-0333,jacket,5,noun,ジャケット・うわぎ,ck,TRUE
+e5-0334,coat,5,noun,コート,oa,TRUE
+e5-0335,sweater,5,noun,セーター,ea_short,TRUE
+e5-0336,uniform,5,noun,せいふく,multi,TRUE
+e5-0337,glove,5,noun,てぶくろ,sight,TRUE
+e5-0338,tennis,5,noun,テニス,multi,TRUE
+e5-0339,soccer,5,noun,サッカー,er,TRUE
+e5-0340,baseball,5,noun,やきゅう,multi,TRUE
+e5-0341,basketball,5,noun,バスケットボール,multi,TRUE
+e5-0342,volleyball,5,noun,バレーボール,multi,TRUE
+e5-0343,softball,5,noun,ソフトボール,all,TRUE
+e5-0344,badminton,5,noun,バドミントン,multi,TRUE
+e5-0345,table tennis,5,noun,たっきゅう,phrase,TRUE
+e5-0346,swimming,5,noun,すいえい,ng,TRUE
+e5-0347,skiing,5,noun,スキー,ng,TRUE
+e5-0348,sport,5,noun,スポーツ,or,TRUE
+e5-0349,park,5,noun,こうえん,ar,TRUE
+e5-0350,zoo,5,noun,どうぶつえん,sight,TRUE
+e5-0351,station,5,noun,えき,tion,TRUE
+e5-0352,store,5,noun,みせ,or,TRUE
+e5-0353,shop,5,noun,みせ,sh,TRUE
+e5-0354,hospital,5,noun,びょういん,multi,TRUE
+e5-0355,restaurant,5,noun,レストラン,multi,TRUE
+e5-0356,city,5,noun,まち・とし,y=ee,TRUE
+e5-0357,town,5,noun,まち,ow,TRUE
+e5-0358,country,5,noun,くに,sight,TRUE
+e5-0359,street,5,noun,とおり,ee,TRUE
+e5-0360,bridge,5,noun,はし,dge,TRUE
+e5-0361,river,5,noun,かわ,er,TRUE
+e5-0362,sea,5,noun,うみ,ea,TRUE
+e5-0363,beach,5,noun,すなはま・ビーチ,ea,TRUE
+e5-0364,mountain,5,noun,やま,ai,TRUE
+e5-0365,lake,5,noun,みずうみ,a_e,TRUE
+e5-0366,pool,5,noun,プール,oo,TRUE
+e5-0367,garden,5,noun,にわ,ar,TRUE
+e5-0368,farm,5,noun,のうじょう,ar,TRUE
+e5-0369,tree,5,noun,き,ee,TRUE
+e5-0370,flower,5,noun,はな,ow,TRUE
+e5-0371,sky,5,noun,そら,y=igh,TRUE
+e5-0372,star,5,noun,ほし,ar,TRUE
+e5-0373,moon,5,noun,つき,oo,TRUE
+e5-0374,rain,5,noun,あめ,ai,TRUE
+e5-0375,snow,5,noun,ゆき,ow,TRUE
+e5-0376,wind,5,noun,かぜ,short_i,TRUE
+e5-0377,cloud,5,noun,くも,ou,TRUE
+e5-0378,morning,5,noun,あさ,or,TRUE
+e5-0379,afternoon,5,noun,ごご,multi,TRUE
+e5-0380,evening,5,noun,ゆうがた,multi,TRUE
+e5-0381,night,5,noun,よる,igh,TRUE
+e5-0382,day,5,noun,ひ・いちにち,ay,TRUE
+e5-0383,week,5,noun,しゅう,ee,TRUE
+e5-0384,month,5,noun,つき（ひとつき）,sight,TRUE
+e5-0385,year,5,noun,とし・ねん,ear,TRUE
+e5-0386,today,5,adverb,きょう,sight,TRUE
+e5-0387,tomorrow,5,adverb,あした,sight,TRUE
+e5-0388,yesterday,5,adverb,きのう,sight,TRUE
+e5-0389,now,5,adverb,いま,ow,TRUE
+e5-0390,time,5,noun,じかん・〜かい,i_e,TRUE
+e5-0391,o'clock,5,adverb,〜じ,phrase,TRUE
+e5-0392,hour,5,noun,1じかん,sight,TRUE
+e5-0393,minute,5,noun,ふん,multi,TRUE
+e5-0394,weekend,5,noun,しゅうまつ,ee,TRUE
+e5-0395,birthday,5,noun,たんじょうび,multi,TRUE
+e5-0396,holiday,5,noun,きゅうじつ,multi,TRUE
+e5-0397,vacation,5,noun,やすみ（ながいやすみ）,tion,TRUE
+e5-0398,party,5,noun,パーティー,ar,TRUE
+e5-0399,Sunday,5,noun,にちようび,multi,TRUE
+e5-0400,Monday,5,noun,げつようび,sight,TRUE
+e5-0401,Tuesday,5,noun,かようび,multi,TRUE
+e5-0402,Wednesday,5,noun,すいようび,sight,TRUE
+e5-0403,Thursday,5,noun,もくようび,multi,TRUE
+e5-0404,Friday,5,noun,きんようび,multi,TRUE
+e5-0405,Saturday,5,noun,どようび,multi,TRUE
+e5-0406,January,5,noun,1がつ,multi,TRUE
+e5-0407,February,5,noun,2がつ,multi,TRUE
+e5-0408,March,5,noun,3がつ,ar,TRUE
+e5-0409,April,5,noun,4がつ,multi,TRUE
+e5-0410,May,5,noun,5がつ,ay,TRUE
+e5-0411,June,5,noun,6がつ,u_e,TRUE
+e5-0412,July,5,noun,7がつ,y=igh,TRUE
+e5-0413,August,5,noun,8がつ,au,TRUE
+e5-0414,September,5,noun,9がつ,multi,TRUE
+e5-0415,October,5,noun,10がつ,multi,TRUE
+e5-0416,November,5,noun,11がつ,multi,TRUE
+e5-0417,December,5,noun,12がつ,multi,TRUE
+e5-0418,spring,5,noun,はる,ng,TRUE
+e5-0419,summer,5,noun,なつ,er,TRUE
+e5-0420,fall,5,noun,あき,all,TRUE
+e5-0421,winter,5,noun,ふゆ,er,TRUE
+e5-0422,season,5,noun,きせつ,ea,TRUE
+e5-0423,good,5,adjective,よい,oo,TRUE
+e5-0424,bad,5,adjective,わるい,short_a,TRUE
+e5-0425,small,5,adjective,ちいさい,all,TRUE
+e5-0426,little,5,adjective,ちいさい・すこし,short_i,TRUE
+e5-0427,long,5,adjective,ながい,ng,TRUE
+e5-0428,short,5,adjective,みじかい・せがひくい,or,TRUE
+e5-0429,tall,5,adjective,せがたかい,all,TRUE
+e5-0430,new,5,adjective,あたらしい,ew,TRUE
+e5-0431,old,5,adjective,ふるい・としをとった,old,TRUE
+e5-0432,young,5,adjective,わかい,sight,TRUE
+e5-0433,cold,5,adjective,さむい・つめたい,old,TRUE
+e5-0434,warm,5,adjective,あたたかい,ar,TRUE
+e5-0435,cool,5,adjective,すずしい・かっこいい,oo,TRUE
+e5-0436,happy,5,adjective,しあわせな・うれしい,y=ee,TRUE
+e5-0437,hungry,5,adjective,おなかがすいた,ng,TRUE
+e5-0438,thirsty,5,adjective,のどがかわいた,ir,TRUE
+e5-0439,tired,5,adjective,つかれた,i_e,TRUE
+e5-0440,sleepy,5,adjective,ねむい,ee,TRUE
+e5-0441,fine,5,adjective,げんきな・はれた,i_e,TRUE
+e5-0442,nice,5,adjective,すてきな,i_e,TRUE
+e5-0443,pretty,5,adjective,かわいい,sight,TRUE
+e5-0444,cute,5,adjective,かわいい,u_e,TRUE
+e5-0445,beautiful,5,adjective,うつくしい,multi,TRUE
+e5-0446,great,5,adjective,すばらしい,sight,TRUE
+e5-0447,fun,5,adjective,たのしい,short_u,TRUE
+e5-0448,easy,5,adjective,かんたんな,ea,TRUE
+e5-0449,difficult,5,adjective,むずかしい,multi,TRUE
+e5-0450,fast,5,adjective,はやい,short_a,TRUE
+e5-0451,slow,5,adjective,おそい,ow,TRUE
+e5-0452,busy,5,adjective,いそがしい,sight,TRUE
+e5-0453,free,5,adjective,ひまな・むりょうの,ee,TRUE
+e5-0454,favorite,5,adjective,いちばんすきな,multi,TRUE
+e5-0455,delicious,5,adjective,おいしい,multi,TRUE
+e5-0456,sunny,5,adjective,はれた,y=ee,TRUE
+e5-0457,rainy,5,adjective,あめの,ai,TRUE
+e5-0458,cloudy,5,adjective,くもった,ou,TRUE
+e5-0459,snowy,5,adjective,ゆきの,ow,TRUE
+e5-0460,windy,5,adjective,かぜのつよい,y=ee,TRUE
+e5-0461,popular,5,adjective,にんきのある,multi,TRUE
+e5-0462,famous,5,adjective,ゆうめいな,ou,TRUE
+e5-0463,kind,5,adjective,やさしい・しんせつな,short_i,TRUE
+e5-0464,strong,5,adjective,つよい,ng,TRUE
+e5-0465,right,5,adjective,ただしい・みぎの,igh,TRUE
+e5-0466,left,5,noun,ひだり,short_e,TRUE
+e5-0467,all,5,determiner,すべての,all,TRUE
+e5-0468,many,5,determiner,たくさんの（かぞえられる）,sight,TRUE
+e5-0469,much,5,determiner,たくさんの（かぞえられない）,ch,TRUE
+e5-0470,some,5,determiner,いくつかの,sight,TRUE
+e5-0471,any,5,determiner,なにか・どれでも,sight,TRUE
+e5-0472,every,5,determiner,まいー・すべての,multi,TRUE
+e5-0473,other,5,adjective,ほかの,sight,TRUE
+e5-0474,very,5,adverb,とても,sight,TRUE
+e5-0475,too,5,adverb,〜も・あまりに,oo,TRUE
+e5-0476,also,5,adverb,〜もまた,sight,TRUE
+e5-0477,well,5,adverb,じょうずに,short_e,TRUE
+e5-0478,here,5,adverb,ここに,sight,TRUE
+e5-0479,there,5,adverb,そこに,sight,TRUE
+e5-0480,often,5,adverb,よく・しばしば,sight,TRUE
+e5-0481,usually,5,adverb,ふつう・たいてい,multi,TRUE
+e5-0482,always,5,adverb,いつも,multi,TRUE
+e5-0483,sometimes,5,adverb,ときどき,multi,TRUE
+e5-0484,again,5,adverb,もういちど,sight,TRUE
+e5-0485,together,5,adverb,いっしょに,multi,TRUE
+e5-0486,really,5,adverb,ほんとうに,all,TRUE
+e5-0487,only,5,adverb,〜だけ,sight,TRUE
+e5-0488,home,5,adverb,いえへ,o_e,TRUE
+e5-0489,what,5,pronoun,なに,sight,TRUE
+e5-0490,who,5,pronoun,だれ,sight,TRUE
+e5-0491,where,5,adverb,どこ,sight,TRUE
+e5-0492,when,5,adverb,いつ,sight,TRUE
+e5-0493,why,5,adverb,なぜ,sight,TRUE
+e5-0494,how,5,adverb,どうやって・どう,sight,TRUE
+e5-0495,which,5,pronoun,どちら,sight,TRUE
+e5-0496,whose,5,pronoun,だれの,sight,TRUE
+e5-0497,how many,5,phrase,いくつ,phrase,TRUE
+e5-0498,how much,5,phrase,いくら,phrase,TRUE
+e5-0499,how old,5,phrase,なんさい,phrase,TRUE
+e5-0500,in,5,preposition,〜のなかに,short_i,TRUE
+e5-0501,on,5,preposition,〜のうえに,short_o,TRUE
+e5-0502,under,5,preposition,〜のしたに,er,TRUE
+e5-0503,at,5,preposition,〜で・〜に,short_a,TRUE
+e5-0504,to,5,preposition,〜へ,sight,TRUE
+e5-0505,from,5,preposition,〜から,sight,TRUE
+e5-0506,for,5,preposition,〜のために,sight,TRUE
+e5-0507,with,5,preposition,〜といっしょに,th,TRUE
+e5-0508,by,5,preposition,〜のそばに・〜で,y=igh,TRUE
+e5-0509,of,5,preposition,〜の,sight,TRUE
+e5-0510,about,5,preposition,〜について,ou,TRUE
+e5-0511,near,5,preposition,〜のちかくに,ear,TRUE
+e5-0512,after,5,preposition,〜のあとに,er,TRUE
+e5-0513,before,5,preposition,〜のまえに,or,TRUE
+e5-0514,up,5,adverb,うえへ,short_u,TRUE
+e5-0515,down,5,adverb,したへ,ow,TRUE
+e5-0516,hello,5,interjection,こんにちは,multi,TRUE
+e5-0517,hi,5,interjection,やあ,short_i,TRUE
+e5-0518,goodbye,5,interjection,さようなら,oo,TRUE
+e5-0519,bye,5,interjection,バイバイ,sight,TRUE
+e5-0520,please,5,adverb,どうぞ・おねがいします,ea,TRUE
+e5-0521,thank,5,verb,かんしゃする,th,TRUE
+e5-0522,thanks,5,interjection,ありがとう,th,TRUE
+e5-0523,sorry,5,adjective,ごめんなさい,or,TRUE
+e5-0524,OK,5,interjection,いいよ・オーケー,sight,TRUE
+e5-0525,excuse me,5,phrase,すみません,phrase,TRUE
+e5-0526,good morning,5,phrase,おはよう,phrase,TRUE
+e5-0527,good night,5,phrase,おやすみ,phrase,TRUE
+e5-0528,thank you,5,phrase,ありがとう,phrase,TRUE
+e5-0529,see you,5,phrase,またね,phrase,TRUE
+e5-0530,welcome,5,interjection,ようこそ,multi,TRUE
+e5-0531,oh,5,interjection,おお・ああ,short_o,TRUE
+e5-0532,wow,5,interjection,わあ,ow,TRUE
+e5-0533,can,5,verb,〜できる,short_a,TRUE
+e5-0534,don't,5,verb,〜しない,phrase,TRUE
+e5-0535,doesn't,5,verb,〜しない,phrase,TRUE
+e5-0536,isn't,5,verb,〜ではない,phrase,TRUE
+e5-0537,aren't,5,verb,〜ではない,phrase,TRUE
+e5-0538,I'm,5,phrase,わたしは〜です,phrase,TRUE
+e5-0539,it's,5,phrase,それは〜です,phrase,TRUE
+e5-0540,what's,5,phrase,〜はなんですか,phrase,TRUE
+e5-0541,very much,5,phrase,とても,phrase,TRUE
+e5-0542,lot,5,noun,たくさん,short_o,TRUE
+e5-0543,thing,5,noun,もの・こと,th,TRUE
+e5-0544,money,5,noun,おかね,sight,TRUE
+e5-0545,present,5,noun,プレゼント,multi,TRUE
+e5-0546,movie,5,noun,えいが,ie,TRUE
+e5-0547,song,5,noun,うた,ng,TRUE
+e5-0548,story,5,noun,ものがたり,or,TRUE
+e5-0549,comic,5,noun,まんが,multi,TRUE
+e5-0550,newspaper,5,noun,しんぶん,multi,TRUE
+e5-0551,magazine,5,noun,ざっし,multi,TRUE
+e5-0552,photo,5,noun,しゃしん,ph,TRUE
+e5-0553,idea,5,noun,かんがえ・アイデア,sight,TRUE
+e5-0554,world,5,noun,せかい,sight,TRUE
+e5-0555,Japan,5,noun,にほん,sight,TRUE
+e5-0556,America,5,noun,アメリカ,sight,TRUE
+e5-0557,Canada,5,noun,カナダ,sight,TRUE
+e5-0558,Australia,5,noun,オーストラリア,sight,TRUE
+e5-0559,China,5,noun,ちゅうごく,sight,TRUE
+e5-0560,Korea,5,noun,かんこく,sight,TRUE
+e5-0561,France,5,noun,フランス,sight,TRUE
+e5-0562,Italy,5,noun,イタリア,sight,TRUE
+e5-0563,London,5,noun,ロンドン,sight,TRUE
+e5-0564,Tokyo,5,noun,とうきょう,sight,TRUE
+e5-0565,blackboard,5,noun,こくばん,oa,TRUE
+e5-0566,cafeteria,5,noun,しょくどう,multi,TRUE
+e5-0567,bookstore,5,noun,ほんや,oo,TRUE
+e5-0568,supermarket,5,noun,スーパー,multi,TRUE
+e5-0569,post office,5,noun,ゆうびんきょく,phrase,TRUE
+e5-0570,bakery,5,noun,パンや,multi,TRUE
+e5-0571,flower shop,5,noun,はなや,phrase,TRUE
+e5-0572,museum,5,noun,はくぶつかん,multi,TRUE
+e5-0573,aquarium,5,noun,すいぞくかん,multi,TRUE
+e5-0574,festival,5,noun,おまつり,multi,TRUE
+e5-0575,concert,5,noun,コンサート,er,TRUE
+e5-0576,picnic,5,noun,ピクニック,multi,TRUE
+e5-0577,trip,5,noun,りょこう,short_i,TRUE
+e5-0578,camp,5,noun,キャンプ,short_a,TRUE
+e5-0579,fishing,5,noun,つり,sh,TRUE
+e5-0580,shopping,5,noun,かいもの,sh,TRUE
+e5-0581,hiking,5,noun,ハイキング,ng,TRUE
+e5-0582,cooking,5,noun,りょうり,oo,TRUE
+e5-0583,reading,5,noun,どくしょ,ea,TRUE
+e5-0584,dancing,5,noun,ダンス,ng,TRUE
+e5-0585,singing,5,noun,うたうこと,ng,TRUE
+e5-0586,painting,5,noun,え（をかくこと）,ai,TRUE
+e5-0587,grass,5,noun,しば・くさ,short_a,TRUE
+e5-0588,leaf,5,noun,は（きのは）,ea,TRUE
+e5-0589,rock,5,noun,いわ,ck,TRUE
+e5-0590,island,5,noun,しま,sight,TRUE
+e5-0591,ocean,5,noun,うみ・たいよう,sight,TRUE
+e5-0592,snowman,5,noun,ゆきだるま,ow,TRUE
+e5-0593,dream,5,noun,ゆめ,ea,TRUE
+e5-0594,fan,5,noun,ファン・せんぷうき,short_a,TRUE
+e5-0595,racket,5,noun,ラケット,ck,TRUE
+e5-0596,bat,5,noun,バット・コウモリ,short_a,TRUE
+e5-0597,glass,5,noun,コップ・ガラス,short_a,TRUE
+e5-0598,bottle,5,noun,びん,short_o,TRUE
+e5-0599,spoon,5,noun,スプーン,oo,TRUE
+e5-0600,fork,5,noun,フォーク,or,TRUE
+e5-0601,knife,5,noun,ナイフ,sight,TRUE
+e5-0602,chopsticks,5,noun,はし（たべるもの）,ch,TRUE
+e5-0603,plate,5,noun,さら,a_e,TRUE
+e5-0604,bowl,5,noun,おわん・ボウル,ow,TRUE
+e5-0605,sugar,5,noun,さとう,sight,TRUE
+e5-0606,salt,5,noun,しお,al,TRUE
+e5-0607,butter,5,noun,バター,er,TRUE
+e5-0608,cheese,5,noun,チーズ,ee,TRUE
+e5-0609,jam,5,noun,ジャム,short_a,TRUE
+e5-0610,honey,5,noun,はちみつ,multi,TRUE
+e5-0611,yogurt,5,noun,ヨーグルト,ur,TRUE
+e5-0612,pancake,5,noun,ホットケーキ,multi,TRUE
+e5-0613,donut,5,noun,ドーナツ,multi,TRUE
+e5-0614,popcorn,5,noun,ポップコーン,or,TRUE
+e5-0615,noodles,5,noun,めん,oo,TRUE
+e5-0616,steak,5,noun,ステーキ,sight,TRUE
+e5-0617,pineapple,5,noun,パイナップル,ea,TRUE
+e5-0618,watermelon,5,noun,すいか,multi,TRUE
+e5-0619,kiwi,5,noun,キウイ,multi,TRUE
+e5-0620,cabbage,5,noun,キャベツ,multi,TRUE
+e5-0621,mushroom,5,noun,きのこ,oo,TRUE
+e5-0622,pumpkin,5,noun,かぼちゃ,multi,TRUE
+e5-0623,cucumber,5,noun,きゅうり,multi,TRUE
+e5-0624,cry,5,verb,なく,y=igh,TRUE
+e5-0625,laugh,5,verb,わらう,sight,TRUE
+e5-0626,smile,5,verb,ほほえむ,i_e,TRUE
+e5-0627,catch,5,verb,つかまえる・とる,tch,TRUE
+e5-0628,throw,5,verb,なげる,ow,TRUE
+e5-0629,kick,5,verb,ける,ck,TRUE
+e5-0630,hit,5,verb,うつ,short_i,TRUE
+e5-0631,climb,5,verb,のぼる,short_i,TRUE
+e5-0632,skate,5,verb,スケートをする,a_e,TRUE
+e5-0633,ski,5,verb,スキーをする,short_i,TRUE
+e5-0634,camp,5,verb,キャンプをする,short_a,TRUE
+e5-0635,shop,5,verb,かいものをする,sh,TRUE
+e5-0636,paint,5,verb,（えのぐで）かく,ai,TRUE
+e5-0637,plant,5,verb,うえる,short_a,TRUE
+e5-0638,feel,5,verb,かんじる,ee,TRUE
+e5-0639,hear,5,verb,きこえる,ear,TRUE
+e5-0640,touch,5,verb,さわる,sight,TRUE
+e5-0641,show,5,verb,みせる,ow,TRUE
+e5-0642,tell,5,verb,つたえる・いう,short_e,TRUE
+e5-0643,ask,5,verb,たずねる,short_a,TRUE
+e5-0644,finish,5,verb,おえる,sh,TRUE
+e5-0645,begin,5,verb,はじめる,multi,TRUE
+e5-0646,try,5,verb,やってみる,y=igh,TRUE
+e5-0647,move,5,verb,うごく・ひっこす,sight,TRUE
+e5-0648,turn,5,verb,まがる,ur,TRUE
+e5-0649,send,5,verb,おくる,short_e,TRUE
+e5-0650,bring,5,verb,もってくる,ng,TRUE
+e5-0651,carry,5,verb,はこぶ,ar,TRUE
+e5-0652,find,5,verb,みつける,short_i,TRUE
+e5-0653,lose,5,verb,なくす・まける,sight,TRUE
+e5-0654,win,5,verb,かつ,short_i,TRUE
+e5-0655,meet,5,verb,あう,ee,TRUE
+e5-0656,join,5,verb,さんかする,oi,TRUE
+e5-0657,become,5,verb,〜になる,multi,TRUE
+e5-0658,brush,5,verb,みがく,sh,TRUE
+e5-0659,check,5,verb,たしかめる,ch,TRUE
+e5-0660,count,5,verb,かぞえる,ou,TRUE
+e5-0661,pass,5,verb,わたす・ごうかくする,short_a,TRUE
+e5-0662,spell,5,verb,つづりをいう,short_e,TRUE
+e5-0663,wear,5,verb,きている,sight,TRUE
+e5-0664,want to,5,phrase,〜したい,phrase,TRUE
+e5-0665,like to,5,phrase,〜するのがすき,phrase,TRUE
+e5-0666,get up,5,phrase,おきる,phrase,TRUE
+e5-0667,go to bed,5,phrase,ねる,phrase,TRUE
+e5-0668,sit down,5,phrase,すわる,phrase,TRUE
+e5-0669,stand up,5,phrase,たつ,phrase,TRUE
+e5-0670,come in,5,phrase,はいる,phrase,TRUE
+e5-0671,look at,5,phrase,〜をみる,phrase,TRUE
+e5-0672,listen to,5,phrase,〜をきく,phrase,TRUE
+e5-0673,go home,5,phrase,かえる,phrase,TRUE
+e5-0674,have fun,5,phrase,たのしむ,phrase,TRUE
+e5-0675,at home,5,phrase,いえで,phrase,TRUE
+e5-0676,every day,5,phrase,まいにち,phrase,TRUE
+e5-0677,a lot of,5,phrase,たくさんの,phrase,TRUE
+e5-0678,of course,5,phrase,もちろん,phrase,TRUE
+e5-0679,over there,5,phrase,あそこに,phrase,TRUE
+e5-0680,right now,5,phrase,いますぐ,phrase,TRUE
+e5-0681,just a minute,5,phrase,ちょっとまって,phrase,TRUE
+e5-0682,on foot,5,phrase,あるいて,phrase,TRUE
+e5-0683,by bus,5,phrase,バスで,phrase,TRUE
+e5-0684,after school,5,phrase,ほうかご,phrase,TRUE
+e5-0685,How are you?,5,phrase,げんき？,phrase,TRUE
+e5-0686,Nice to meet you.,5,phrase,はじめまして,phrase,TRUE
+e5-0687,Here you are.,5,phrase,はい、どうぞ,phrase,TRUE
+e5-0688,You're welcome.,5,phrase,どういたしまして,phrase,TRUE
+e5-0689,"Me, too.",5,phrase,わたしも,phrase,TRUE
+e5-0690,That's right.,5,phrase,そのとおり,phrase,TRUE
+e5-0691,I see.,5,phrase,なるほど,phrase,TRUE
+e5-0692,Good job!,5,phrase,よくできました,phrase,TRUE
+e4-0001,was,4,verb (past),〜だった（is/amのかこ）,sight,TRUE
+e4-0002,were,4,verb (past),〜だった（areのかこ）,sight,TRUE
+e4-0003,did,4,verb (past),した（doのかこ）,sight,TRUE
+e4-0004,went,4,verb (past),いった（goのかこ）,short_e,TRUE
+e4-0005,came,4,verb (past),きた（comeのかこ）,a_e,TRUE
+e4-0006,had,4,verb (past),もっていた・たべた（haveのかこ）,short_a,TRUE
+e4-0007,got,4,verb (past),てにいれた（getのかこ）,short_o,TRUE
+e4-0008,saw,4,verb (past),みた（seeのかこ）,aw,TRUE
+e4-0009,ate,4,verb (past),たべた（eatのかこ）,a_e,TRUE
+e4-0010,made,4,verb (past),つくった（makeのかこ）,a_e,TRUE
+e4-0011,said,4,verb (past),いった（sayのかこ）,sight,TRUE
+e4-0012,took,4,verb (past),とった（takeのかこ）,oo,TRUE
+e4-0013,gave,4,verb (past),あげた（giveのかこ）,a_e,TRUE
+e4-0014,ran,4,verb (past),はしった（runのかこ）,short_a,TRUE
+e4-0015,sat,4,verb (past),すわった（sitのかこ）,short_a,TRUE
+e4-0016,met,4,verb (past),あった（meetのかこ）,short_e,TRUE
+e4-0017,read,4,verb (past),よんだ（readのかこ）,sight,TRUE
+e4-0018,wrote,4,verb (past),かいた（writeのかこ）,wr,TRUE
+e4-0019,sang,4,verb (past),うたった（singのかこ）,ng,TRUE
+e4-0020,swam,4,verb (past),およいだ（swimのかこ）,short_a,TRUE
+e4-0021,drank,4,verb (past),のんだ（drinkのかこ）,short_a,TRUE
+e4-0022,bought,4,verb (past),かった（buyのかこ）,sight,TRUE
+e4-0023,brought,4,verb (past),もってきた（bringのかこ）,sight,TRUE
+e4-0024,thought,4,verb (past),おもった（thinkのかこ）,sight,TRUE
+e4-0025,taught,4,verb (past),おしえた（teachのかこ）,sight,TRUE
+e4-0026,caught,4,verb (past),つかまえた（catchのかこ）,sight,TRUE
+e4-0027,found,4,verb (past),みつけた（findのかこ）,ou,TRUE
+e4-0028,lost,4,verb (past),なくした・まけた（loseのかこ）,old,TRUE
+e4-0029,won,4,verb (past),かった（winのかこ）,sight,TRUE
+e4-0030,left,4,verb (past),でかけた（leaveのかこ）,short_e,TRUE
+e4-0031,felt,4,verb (past),かんじた（feelのかこ）,short_e,TRUE
+e4-0032,heard,4,verb (past),きいた（hearのかこ）,sight,TRUE
+e4-0033,knew,4,verb (past),しっていた（knowのかこ）,sight,TRUE
+e4-0034,told,4,verb (past),いった・つたえた（tellのかこ）,old,TRUE
+e4-0035,sent,4,verb (past),おくった（sendのかこ）,short_e,TRUE
+e4-0036,slept,4,verb (past),ねむった（sleepのかこ）,short_e,TRUE
+e4-0037,stood,4,verb (past),たった（standのかこ）,oo,TRUE
+e4-0038,spoke,4,verb (past),はなした（speakのかこ）,o_e,TRUE
+e4-0039,woke,4,verb (past),めをさました（wakeのかこ）,o_e,TRUE
+e4-0040,wore,4,verb (past),きていた（wearのかこ）,or,TRUE
+e4-0041,rode,4,verb (past),のった（rideのかこ）,o_e,TRUE
+e4-0042,flew,4,verb (past),とんだ（flyのかこ）,ew,TRUE
+e4-0043,drew,4,verb (past),かいた（drawのかこ）,ew,TRUE
+e4-0044,grew,4,verb (past),そだった（growのかこ）,ew,TRUE
+e4-0045,threw,4,verb (past),なげた（throwのかこ）,ew,TRUE
+e4-0046,began,4,verb (past),はじめた（beginのかこ）,multi,TRUE
+e4-0047,became,4,verb (past),〜になった（becomeのかこ）,multi,TRUE
+e4-0048,forgot,4,verb (past),わすれた（forgetのかこ）,or,TRUE
+e4-0049,put,4,verb (past),おいた（putのかこ）,short_u,TRUE
+e4-0050,cut,4,verb (past),きった（cutのかこ）,short_u,TRUE
+e4-0051,hit,4,verb (past),うった（hitのかこ）,short_i,TRUE
+e4-0052,paid,4,verb (past),はらった（payのかこ）,ai,TRUE
+e4-0053,sold,4,verb (past),うった（sellのかこ）,old,TRUE
+e4-0054,understood,4,verb (past),りかいした（understandのかこ）,multi,TRUE
+e4-0055,kept,4,verb (past),たもった（keepのかこ）,short_e,TRUE
+e4-0056,spent,4,verb (past),すごした・つかった（spendのかこ）,short_e,TRUE
+e4-0057,built,4,verb (past),たてた（buildのかこ）,sight,TRUE
+e4-0058,fell,4,verb (past),おちた・ころんだ（fallのかこ）,short_e,TRUE
+e4-0059,broke,4,verb (past),こわした（breakのかこ）,o_e,TRUE
+e4-0060,hurt,4,verb,けがをした・いたむ,ur,TRUE
+e4-0061,played,4,verb (past),あそんだ（playのかこ）,ay,TRUE
+e4-0062,watched,4,verb (past),みた（watchのかこ）,tch,TRUE
+e4-0063,studied,4,verb (past),べんきょうした（studyのかこ）,ie,TRUE
+e4-0064,lived,4,verb (past),すんでいた（liveのかこ）,sight,TRUE
+e4-0065,liked,4,verb (past),すきだった（likeのかこ）,i_e,TRUE
+e4-0066,wanted,4,verb (past),ほしかった（wantのかこ）,short_a,TRUE
+e4-0067,visited,4,verb (past),たずねた（visitのかこ）,multi,TRUE
+e4-0068,walked,4,verb (past),あるいた（walkのかこ）,al,TRUE
+e4-0069,cooked,4,verb (past),りょうりした（cookのかこ）,oo,TRUE
+e4-0070,helped,4,verb (past),てつだった（helpのかこ）,short_e,TRUE
+e4-0071,cleaned,4,verb (past),そうじした（cleanのかこ）,ea,TRUE
+e4-0072,stayed,4,verb (past),とまった・いた（stayのかこ）,ay,TRUE
+e4-0073,enjoyed,4,verb (past),たのしんだ（enjoyのかこ）,multi,TRUE
+e4-0074,started,4,verb (past),はじめた（startのかこ）,ar,TRUE
+e4-0075,finished,4,verb (past),おえた（finishのかこ）,sh,TRUE
+e4-0076,talked,4,verb (past),はなした（talkのかこ）,al,TRUE
+e4-0077,listened,4,verb (past),きいた（listenのかこ）,multi,TRUE
+e4-0078,arrived,4,verb (past),ついた（arriveのかこ）,ar,TRUE
+e4-0079,tried,4,verb (past),やってみた（tryのかこ）,ie,TRUE
+e4-0080,cried,4,verb (past),ないた（cryのかこ）,ie,TRUE
+e4-0081,stopped,4,verb (past),とまった（stopのかこ）,short_o,TRUE
+e4-0082,danced,4,verb (past),おどった（danceのかこ）,short_a,TRUE
+e4-0083,called,4,verb (past),でんわした・よんだ（callのかこ）,all,TRUE
+e4-0084,opened,4,verb (past),あけた（openのかこ）,multi,TRUE
+e4-0085,closed,4,verb (past),しめた（closeのかこ）,o_e,TRUE
+e4-0086,used,4,verb (past),つかった（useのかこ）,u_e,TRUE
+e4-0087,moved,4,verb (past),ひっこした（moveのかこ）,sight,TRUE
+e4-0088,practiced,4,verb (past),れんしゅうした（practiceのかこ）,multi,TRUE
+e4-0089,worked,4,verb (past),はたらいた（workのかこ）,or,TRUE
+e4-0090,traveled,4,verb (past),りょこうした（travelのかこ）,multi,TRUE
+e4-0091,asked,4,verb (past),たずねた（askのかこ）,short_a,TRUE
+e4-0092,answered,4,verb (past),こたえた（answerのかこ）,er,TRUE
+e4-0093,looked,4,verb (past),みた（lookのかこ）,oo,TRUE
+e4-0094,needed,4,verb (past),ひつようだった（needのかこ）,ee,TRUE
+e4-0095,showed,4,verb (past),みせた（showのかこ）,ow,TRUE
+e4-0096,smiled,4,verb (past),ほほえんだ（smileのかこ）,i_e,TRUE
+e4-0097,laughed,4,verb (past),わらった（laughのかこ）,au,TRUE
+e4-0098,climbed,4,verb (past),のぼった（climbのかこ）,short_i,TRUE
+e4-0099,carried,4,verb (past),はこんだ（carryのかこ）,ie,TRUE
+e4-0100,decided,4,verb (past),きめた（decideのかこ）,multi,TRUE
+e4-0101,happened,4,verb (past),おこった（happenのかこ）,multi,TRUE
+e4-0102,rained,4,verb (past),あめがふった（rainのかこ）,ai,TRUE
+e4-0103,snowed,4,verb (past),ゆきがふった（snowのかこ）,ow,TRUE
+e4-0104,stay,4,verb,とまる・いる,ay,TRUE
+e4-0105,travel,4,verb,りょこうする,multi,TRUE
+e4-0106,wake,4,verb,めをさます,a_e,TRUE
+e4-0107,grow,4,verb,そだつ・そだてる,ow,TRUE
+e4-0108,forget,4,verb,わすれる,or,TRUE
+e4-0109,remember,4,verb,おぼえている・おもいだす,multi,TRUE
+e4-0110,understand,4,verb,りかいする,multi,TRUE
+e4-0111,learn,4,verb,まなぶ,sight,TRUE
+e4-0112,keep,4,verb,たもつ・かう,ee,TRUE
+e4-0113,spend,4,verb,すごす・つかう,short_e,TRUE
+e4-0114,build,4,verb,たてる,sight,TRUE
+e4-0115,break,4,verb,こわす,sight,TRUE
+e4-0116,fall,4,verb,おちる・ころぶ,all,TRUE
+e4-0117,pay,4,verb,はらう,ay,TRUE
+e4-0118,sell,4,verb,うる,short_e,TRUE
+e4-0119,cut,4,verb,きる,short_u,TRUE
+e4-0120,decide,4,verb,きめる,multi,TRUE
+e4-0121,happen,4,verb,おこる,multi,TRUE
+e4-0122,borrow,4,verb,かりる,ow,TRUE
+e4-0123,lend,4,verb,かす,short_e,TRUE
+e4-0124,return,4,verb,かえる・かえす,ur,TRUE
+e4-0125,change,4,verb,かえる・のりかえる,ch,TRUE
+e4-0126,choose,4,verb,えらぶ,oo,TRUE
+e4-0127,collect,4,verb,あつめる,multi,TRUE
+e4-0128,drive,4,verb,うんてんする,i_e,TRUE
+e4-0129,fix,4,verb,なおす,short_i,TRUE
+e4-0130,hope,4,verb,のぞむ,o_e,TRUE
+e4-0131,invite,4,verb,まねく,multi,TRUE
+e4-0132,miss,4,verb,のがす・さびしくおもう,short_i,TRUE
+e4-0133,order,4,verb,ちゅうもんする,or,TRUE
+e4-0134,plan,4,verb,けいかくする,short_a,TRUE
+e4-0135,rest,4,verb,やすむ,short_e,TRUE
+e4-0136,save,4,verb,たすける・ためる,a_e,TRUE
+e4-0137,share,4,verb,わけあう,are,TRUE
+e4-0138,shout,4,verb,さけぶ,ou,TRUE
+e4-0139,smell,4,verb,においがする,short_e,TRUE
+e4-0140,taste,4,verb,あじがする,short_a,TRUE
+e4-0141,believe,4,verb,しんじる,ie,TRUE
+e4-0142,agree,4,verb,さんせいする,ee,TRUE
+e4-0143,answer,4,verb,こたえる,sight,TRUE
+e4-0144,explain,4,verb,せつめいする,ai,TRUE
+e4-0145,hurry,4,verb,いそぐ,ur,TRUE
+e4-0146,worry,4,verb,しんぱいする,or,TRUE
+e4-0147,cross,4,verb,わたる,short_o,TRUE
+e4-0148,follow,4,verb,ついていく,ow,TRUE
+e4-0149,guess,4,verb,あてる・すいそくする,sight,TRUE
+e4-0150,pick,4,verb,つむ・えらぶ,ck,TRUE
+e4-0151,pull,4,verb,ひく,short_u,TRUE
+e4-0152,push,4,verb,おす,sh,TRUE
+e4-0153,drop,4,verb,おとす,short_o,TRUE
+e4-0154,hold,4,verb,もつ・にぎる,old,TRUE
+e4-0155,introduce,4,verb,しょうかいする,multi,TRUE
+e4-0156,prepare,4,verb,じゅんびする,are,TRUE
+e4-0157,protect,4,verb,まもる,multi,TRUE
+e4-0158,relax,4,verb,くつろぐ,multi,TRUE
+e4-0159,report,4,verb,ほうこくする,or,TRUE
+e4-0160,sound,4,verb,〜にきこえる,ou,TRUE
+e4-0161,look like,4,phrase,〜のようにみえる,phrase,TRUE
+e4-0162,be going to,4,phrase,〜するつもり,phrase,TRUE
+e4-0163,will,4,verb,〜するだろう・〜します,short_i,TRUE
+e4-0164,could,4,verb,〜できた,sight,TRUE
+e4-0165,would,4,verb,〜だろう,sight,TRUE
+e4-0166,should,4,verb,〜すべき,sight,TRUE
+e4-0167,must,4,verb,〜しなければならない,short_u,TRUE
+e4-0168,may,4,verb,〜してもよい・〜かもしれない,ay,TRUE
+e4-0169,shall,4,verb,〜しましょうか,all,TRUE
+e4-0170,have to,4,phrase,〜しなければならない,phrase,TRUE
+e4-0171,has to,4,phrase,〜しなければならない,phrase,TRUE
+e4-0172,want to be,4,phrase,〜になりたい,phrase,TRUE
+e4-0173,would like,4,phrase,〜がほしい（ていねい）,phrase,TRUE
+e4-0174,Would you like ~?,4,phrase,〜はいかがですか,phrase,TRUE
+e4-0175,Shall we ~?,4,phrase,〜しましょうか,phrase,TRUE
+e4-0176,Can I ~?,4,phrase,〜してもいいですか,phrase,TRUE
+e4-0177,Could you ~?,4,phrase,〜していただけますか,phrase,TRUE
+e4-0178,won't,4,verb,〜しないだろう,phrase,TRUE
+e4-0179,didn't,4,verb,〜しなかった,phrase,TRUE
+e4-0180,wasn't,4,verb,〜ではなかった,phrase,TRUE
+e4-0181,weren't,4,verb,〜ではなかった,phrase,TRUE
+e4-0182,can't,4,verb,〜できない,phrase,TRUE
+e4-0183,I'll,4,phrase,わたしは〜するつもり,phrase,TRUE
+e4-0184,job,4,noun,しごと,short_o,TRUE
+e4-0185,doctor,4,noun,いしゃ,or,TRUE
+e4-0186,nurse,4,noun,かんごし,ur,TRUE
+e4-0187,police officer,4,noun,けいさつかん,phrase,TRUE
+e4-0188,firefighter,4,noun,しょうぼうし,multi,TRUE
+e4-0189,pilot,4,noun,パイロット,multi,TRUE
+e4-0190,farmer,4,noun,のうか,ar,TRUE
+e4-0191,cook,4,noun,りょうりにん・コック,oo,TRUE
+e4-0192,chef,4,noun,シェフ,ch,TRUE
+e4-0193,baker,4,noun,パンや（ひと）,er,TRUE
+e4-0194,dentist,4,noun,はいしゃ,multi,TRUE
+e4-0195,singer,4,noun,かしゅ,er,TRUE
+e4-0196,artist,4,noun,がか・げいじゅつか,ar,TRUE
+e4-0197,writer,4,noun,さっか,wr,TRUE
+e4-0198,scientist,4,noun,かがくしゃ,ie,TRUE
+e4-0199,engineer,4,noun,エンジニア・ぎし,multi,TRUE
+e4-0200,driver,4,noun,うんてんしゅ,er,TRUE
+e4-0201,player,4,noun,せんしゅ,ay,TRUE
+e4-0202,vet,4,noun,じゅうい,short_e,TRUE
+e4-0203,astronaut,4,noun,うちゅうひこうし,multi,TRUE
+e4-0204,actor,4,noun,はいゆう,or,TRUE
+e4-0205,musician,4,noun,おんがくか,multi,TRUE
+e4-0206,clerk,4,noun,てんいん,er,TRUE
+e4-0207,office,4,noun,じむしょ,multi,TRUE
+e4-0208,company,4,noun,かいしゃ,multi,TRUE
+e4-0209,factory,4,noun,こうじょう,multi,TRUE
+e4-0210,bank,4,noun,ぎんこう,short_a,TRUE
+e4-0211,hotel,4,noun,ホテル,multi,TRUE
+e4-0212,airport,4,noun,くうこう,ai,TRUE
+e4-0213,theater,4,noun,げきじょう,ea,TRUE
+e4-0214,stadium,4,noun,スタジアム,multi,TRUE
+e4-0215,church,4,noun,きょうかい,ur,TRUE
+e4-0216,temple,4,noun,おてら,short_e,TRUE
+e4-0217,shrine,4,noun,じんじゃ,i_e,TRUE
+e4-0218,castle,4,noun,しろ,short_a,TRUE
+e4-0219,tower,4,noun,タワー・とう,ow,TRUE
+e4-0220,building,4,noun,たてもの,ng,TRUE
+e4-0221,stairs,4,noun,かいだん,ai,TRUE
+e4-0222,floor,4,noun,ゆか・〜かい,oo,TRUE
+e4-0223,wall,4,noun,かべ,all,TRUE
+e4-0224,roof,4,noun,やね,oo,TRUE
+e4-0225,gate,4,noun,もん,a_e,TRUE
+e4-0226,corner,4,noun,かど,or,TRUE
+e4-0227,village,4,noun,むら,multi,TRUE
+e4-0228,area,4,noun,ちいき,ea,TRUE
+e4-0229,place,4,noun,ばしょ,a_e,TRUE
+e4-0230,side,4,noun,がわ,i_e,TRUE
+e4-0231,front,4,noun,まえ,sight,TRUE
+e4-0232,back,4,noun,うしろ・せなか,ck,TRUE
+e4-0233,middle,4,noun,まんなか,short_i,TRUE
+e4-0234,top,4,noun,いちばんうえ,short_o,TRUE
+e4-0235,bottom,4,noun,いちばんした,multi,TRUE
+e4-0236,outside,4,adverb,そとで,ou,TRUE
+e4-0237,inside,4,adverb,なかで,multi,TRUE
+e4-0238,upstairs,4,adverb,2かいで・うえのかいへ,ai,TRUE
+e4-0239,downstairs,4,adverb,したのかいで,ai,TRUE
+e4-0240,abroad,4,adverb,かいがいに,oa,TRUE
+e4-0241,everywhere,4,adverb,どこでも,multi,TRUE
+e4-0242,somewhere,4,adverb,どこかに,multi,TRUE
+e4-0243,north,4,noun,きた,or,TRUE
+e4-0244,south,4,noun,みなみ,ou,TRUE
+e4-0245,east,4,noun,ひがし,ea,TRUE
+e4-0246,west,4,noun,にし,short_e,TRUE
+e4-0247,road,4,noun,みち,oa,TRUE
+e4-0248,way,4,noun,みち・ほうほう,ay,TRUE
+e4-0249,traffic light,4,noun,しんごう,phrase,TRUE
+e4-0250,bus stop,4,noun,バスてい,phrase,TRUE
+e4-0251,ticket,4,noun,きっぷ・チケット,ck,TRUE
+e4-0252,seat,4,noun,せき,ea,TRUE
+e4-0253,line,4,noun,せん・れつ,i_e,TRUE
+e4-0254,plan,4,noun,けいかく,short_a,TRUE
+e4-0255,travel,4,noun,りょこう,multi,TRUE
+e4-0256,tour,4,noun,ツアー,ou_oo,TRUE
+e4-0257,guide,4,noun,あんないにん,short_u,TRUE
+e4-0258,passport,4,noun,パスポート,or,TRUE
+e4-0259,suitcase,4,noun,スーツケース,multi,TRUE
+e4-0260,souvenir,4,noun,おみやげ,ou_oo,TRUE
+e4-0261,postcard,4,noun,はがき,ar,TRUE
+e4-0262,stamp,4,noun,きって,short_a,TRUE
+e4-0263,address,4,noun,じゅうしょ,multi,TRUE
+e4-0264,e-mail,4,noun,Eメール,sight,TRUE
+e4-0265,message,4,noun,メッセージ,multi,TRUE
+e4-0266,Internet,4,noun,インターネット,multi,TRUE
+e4-0267,website,4,noun,ウェブサイト,multi,TRUE
+e4-0268,video,4,noun,どうが・ビデオ,multi,TRUE
+e4-0269,radio,4,noun,ラジオ,multi,TRUE
+e4-0270,program,4,noun,ばんぐみ・プログラム,multi,TRUE
+e4-0271,news,4,noun,ニュース,ew,TRUE
+e4-0272,contest,4,noun,コンテスト,multi,TRUE
+e4-0273,speech,4,noun,スピーチ,ee,TRUE
+e4-0274,event,4,noun,イベント・もよおし,multi,TRUE
+e4-0275,member,4,noun,メンバー・かいいん,er,TRUE
+e4-0276,group,4,noun,グループ,ou_oo,TRUE
+e4-0277,captain,4,noun,キャプテン,ai,TRUE
+e4-0278,coach,4,noun,コーチ,oa,TRUE
+e4-0279,match,4,noun,しあい,tch,TRUE
+e4-0280,race,4,noun,きょうそう,a_e,TRUE
+e4-0281,marathon,4,noun,マラソン,multi,TRUE
+e4-0282,goal,4,noun,ゴール・もくひょう,oa,TRUE
+e4-0283,point,4,noun,てん・ポイント,oi,TRUE
+e4-0284,prize,4,noun,しょう,i_e,TRUE
+e4-0285,winner,4,noun,しょうしゃ,er,TRUE
+e4-0286,practice,4,noun,れんしゅう,multi,TRUE
+e4-0287,volunteer,4,noun,ボランティア,multi,TRUE
+e4-0288,grade,4,noun,がくねん・せいせき,a_e,TRUE
+e4-0289,junior high school,4,noun,ちゅうがっこう,phrase,TRUE
+e4-0290,high school,4,noun,こうこう,phrase,TRUE
+e4-0291,elementary school,4,noun,しょうがっこう,phrase,TRUE
+e4-0292,college,4,noun,だいがく,multi,TRUE
+e4-0293,university,4,noun,だいがく,multi,TRUE
+e4-0294,classmate,4,noun,クラスメート,multi,TRUE
+e4-0295,principal,4,noun,こうちょう,multi,TRUE
+e4-0296,textbook,4,noun,きょうかしょ,oo,TRUE
+e4-0297,dictionary,4,noun,じしょ,tion,TRUE
+e4-0298,report,4,noun,レポート,or,TRUE
+e4-0299,exam,4,noun,しけん,multi,TRUE
+e4-0300,problem,4,noun,もんだい,multi,TRUE
+e4-0301,example,4,noun,れい,multi,TRUE
+e4-0302,language,4,noun,げんご,ng,TRUE
+e4-0303,culture,4,noun,ぶんか,ture,TRUE
+e4-0304,fact,4,noun,じじつ,short_a,TRUE
+e4-0305,information,4,noun,じょうほう,tion,TRUE
+e4-0306,experience,4,noun,けいけん,multi,TRUE
+e4-0307,future,4,noun,みらい,ture,TRUE
+e4-0308,past,4,noun,かこ,short_a,TRUE
+e4-0309,life,4,noun,いのち・せいかつ,i_e,TRUE
+e4-0310,health,4,noun,けんこう,ea_short,TRUE
+e4-0311,nature,4,noun,しぜん,ture,TRUE
+e4-0312,environment,4,noun,かんきょう,multi,TRUE
+e4-0313,earth,4,noun,ちきゅう,sight,TRUE
+e4-0314,space,4,noun,うちゅう,a_e,TRUE
+e4-0315,air,4,noun,くうき,ai,TRUE
+e4-0316,fire,4,noun,ひ・かじ,i_e,TRUE
+e4-0317,forest,4,noun,もり,or,TRUE
+e4-0318,hill,4,noun,おか,short_i,TRUE
+e4-0319,field,4,noun,のはら・グラウンド,ie,TRUE
+e4-0320,desert,4,noun,さばく,er,TRUE
+e4-0321,sand,4,noun,すな,short_a,TRUE
+e4-0322,stone,4,noun,いし,o_e,TRUE
+e4-0323,wave,4,noun,なみ,a_e,TRUE
+e4-0324,weather,4,noun,てんき,ea_short,TRUE
+e4-0325,temperature,4,noun,おんど,ture,TRUE
+e4-0326,storm,4,noun,あらし,or,TRUE
+e4-0327,typhoon,4,noun,たいふう,ph,TRUE
+e4-0328,rainbow,4,noun,にじ,ai,TRUE
+e4-0329,sunshine,4,noun,ひざし,sh,TRUE
+e4-0330,dark,4,adjective,くらい,ar,TRUE
+e4-0331,light,4,noun,ひかり・でんき,igh,TRUE
+e4-0332,plant,4,noun,しょくぶつ,short_a,TRUE
+e4-0333,seed,4,noun,たね,ee,TRUE
+e4-0334,butterfly,4,noun,ちょう,multi,TRUE
+e4-0335,bee,4,noun,はち,ee,TRUE
+e4-0336,ant,4,noun,あり,short_a,TRUE
+e4-0337,spider,4,noun,くも（むし）,er,TRUE
+e4-0338,turtle,4,noun,カメ,ur,TRUE
+e4-0339,shark,4,noun,サメ,ar,TRUE
+e4-0340,owl,4,noun,フクロウ,ow,TRUE
+e4-0341,fox,4,noun,キツネ,short_o,TRUE
+e4-0342,wolf,4,noun,オオカミ,sight,TRUE
+e4-0343,deer,4,noun,シカ,ee,TRUE
+e4-0344,squirrel,4,noun,リス,qu,TRUE
+e4-0345,kangaroo,4,noun,カンガルー,multi,TRUE
+e4-0346,camel,4,noun,ラクダ,multi,TRUE
+e4-0347,goat,4,noun,ヤギ,oa,TRUE
+e4-0348,puppy,4,noun,こいぬ,y=ee,TRUE
+e4-0349,kitten,4,noun,こねこ,multi,TRUE
+e4-0350,dinosaur,4,noun,きょうりゅう,multi,TRUE
+e4-0351,finger,4,noun,ゆび,er,TRUE
+e4-0352,shoulder,4,noun,かた,ou,TRUE
+e4-0353,knee,4,noun,ひざ,sight,TRUE
+e4-0354,neck,4,noun,くび,ck,TRUE
+e4-0355,stomach,4,noun,おなか・い,ch,TRUE
+e4-0356,heart,4,noun,しんぞう・こころ,sight,TRUE
+e4-0357,voice,4,noun,こえ,oi,TRUE
+e4-0358,cold,4,noun,かぜ（びょうき）,old,TRUE
+e4-0359,fever,4,noun,ねつ,er,TRUE
+e4-0360,headache,4,noun,ずつう,ea_short,TRUE
+e4-0361,stomachache,4,noun,ふくつう,multi,TRUE
+e4-0362,toothache,4,noun,はいた,oo,TRUE
+e4-0363,medicine,4,noun,くすり,multi,TRUE
+e4-0364,sick,4,adjective,びょうきの,ck,TRUE
+e4-0365,ill,4,adjective,びょうきの,short_i,TRUE
+e4-0366,well,4,adjective,げんきな,short_e,TRUE
+e4-0367,sore,4,adjective,いたい,or,TRUE
+e4-0368,clothes,4,noun,ふく,th,TRUE
+e4-0369,pajamas,4,noun,パジャマ,multi,TRUE
+e4-0370,boots,4,noun,ブーツ,oo,TRUE
+e4-0371,scarf,4,noun,マフラー,ar,TRUE
+e4-0372,glasses,4,noun,めがね,short_a,TRUE
+e4-0373,ring,4,noun,ゆびわ,ng,TRUE
+e4-0374,wallet,4,noun,さいふ,all,TRUE
+e4-0375,purse,4,noun,さいふ（じょせいよう）,ur,TRUE
+e4-0376,size,4,noun,サイズ,i_e,TRUE
+e4-0377,price,4,noun,ねだん,i_e,TRUE
+e4-0378,yen,4,noun,えん,sight,TRUE
+e4-0379,dollar,4,noun,ドル,ar,TRUE
+e4-0380,cent,4,noun,セント,short_e,TRUE
+e4-0381,sale,4,noun,セール,a_e,TRUE
+e4-0382,customer,4,noun,おきゃくさん,multi,TRUE
+e4-0383,menu,4,noun,メニュー,multi,TRUE
+e4-0384,dessert,4,noun,デザート,er,TRUE
+e4-0385,snack,4,noun,おやつ,ck,TRUE
+e4-0386,drink,4,noun,のみもの,short_i,TRUE
+e4-0387,meal,4,noun,しょくじ,ea,TRUE
+e4-0388,pasta,4,noun,パスタ,multi,TRUE
+e4-0389,beef,4,noun,ぎゅうにく,ee,TRUE
+e4-0390,pork,4,noun,ぶたにく,or,TRUE
+e4-0391,bean,4,noun,まめ,ea,TRUE
+e4-0392,tofu,4,noun,とうふ,multi,TRUE
+e4-0393,sausage,4,noun,ソーセージ,au,TRUE
+e4-0394,toast,4,noun,トースト,oa,TRUE
+e4-0395,cereal,4,noun,シリアル,ea,TRUE
+e4-0396,ham,4,noun,ハム,short_a,TRUE
+e4-0397,sauce,4,noun,ソース,au,TRUE
+e4-0398,oil,4,noun,あぶら,oi,TRUE
+e4-0399,recipe,4,noun,レシピ,multi,TRUE
+e4-0400,living room,4,noun,いま・リビング,phrase,TRUE
+e4-0401,bedroom,4,noun,しんしつ,oo,TRUE
+e4-0402,garage,4,noun,ガレージ,ar,TRUE
+e4-0403,yard,4,noun,にわ,ar,TRUE
+e4-0404,sofa,4,noun,ソファー,multi,TRUE
+e4-0405,shelf,4,noun,たな,sh,TRUE
+e4-0406,bookshelf,4,noun,ほんだな,oo,TRUE
+e4-0407,calendar,4,noun,カレンダー,multi,TRUE
+e4-0408,mirror,4,noun,かがみ,or,TRUE
+e4-0409,blanket,4,noun,もうふ,multi,TRUE
+e4-0410,pillow,4,noun,まくら,ow,TRUE
+e4-0411,towel,4,noun,タオル,ow,TRUE
+e4-0412,soap,4,noun,せっけん,oa,TRUE
+e4-0413,toothbrush,4,noun,はブラシ,oo,TRUE
+e4-0414,trash,4,noun,ごみ,sh,TRUE
+e4-0415,can,4,noun,かん,short_a,TRUE
+e4-0416,paper bag,4,noun,かみぶくろ,phrase,TRUE
+e4-0417,box lunch,4,noun,おべんとう,phrase,TRUE
+e4-0418,lunch box,4,noun,べんとうばこ,phrase,TRUE
+e4-0419,gift,4,noun,おくりもの,short_i,TRUE
+e4-0420,diary,4,noun,にっき,ar,TRUE
+e4-0421,photo album,4,noun,アルバム,phrase,TRUE
+e4-0422,hobby,4,noun,しゅみ,y=ee,TRUE
+e4-0423,interest,4,noun,きょうみ,multi,TRUE
+e4-0424,collection,4,noun,コレクション,tion,TRUE
+e4-0425,puzzle,4,noun,パズル,short_u,TRUE
+e4-0426,quiz,4,noun,クイズ,qu,TRUE
+e4-0427,magic,4,noun,てじな・まほう,multi,TRUE
+e4-0428,robot,4,noun,ロボット,multi,TRUE
+e4-0429,machine,4,noun,きかい,ch,TRUE
+e4-0430,smartphone,4,noun,スマートフォン,ph,TRUE
+e4-0431,tablet,4,noun,タブレット,multi,TRUE
+e4-0432,battery,4,noun,でんち,multi,TRUE
+e4-0433,noon,4,noun,しょうご,oo,TRUE
+e4-0434,midnight,4,noun,まよなか,igh,TRUE
+e4-0435,moment,4,noun,しゅんかん,multi,TRUE
+e4-0436,century,4,noun,せいき,multi,TRUE
+e4-0437,date,4,noun,ひづけ,a_e,TRUE
+e4-0438,anniversary,4,noun,きねんび,multi,TRUE
+e4-0439,Christmas,4,noun,クリスマス,ch,TRUE
+e4-0440,Halloween,4,noun,ハロウィン,multi,TRUE
+e4-0441,New Year's Day,4,noun,がんじつ,phrase,TRUE
+e4-0442,Children's Day,4,noun,こどものひ,phrase,TRUE
+e4-0443,summer vacation,4,noun,なつやすみ,phrase,TRUE
+e4-0444,spring vacation,4,noun,はるやすみ,phrase,TRUE
+e4-0445,winter vacation,4,noun,ふゆやすみ,phrase,TRUE
+e4-0446,Golden Week,4,noun,ゴールデンウィーク,phrase,TRUE
+e4-0447,tonight,4,adverb,こんや,igh,TRUE
+e4-0448,later,4,adverb,あとで,er,TRUE
+e4-0449,soon,4,adverb,すぐに,oo,TRUE
+e4-0450,early,4,adverb,はやく,sight,TRUE
+e4-0451,late,4,adjective,おそい・ちこくした,a_e,TRUE
+e4-0452,ago,4,adverb,〜まえに,sight,TRUE
+e4-0453,once,4,adverb,1かい・かつて,sight,TRUE
+e4-0454,twice,4,adverb,2かい,i_e,TRUE
+e4-0455,ever,4,adverb,いままでに,er,TRUE
+e4-0456,never,4,adverb,いちども〜ない,er,TRUE
+e4-0457,already,4,adverb,もう・すでに,ea_short,TRUE
+e4-0458,yet,4,adverb,まだ・もう,short_e,TRUE
+e4-0459,still,4,adverb,まだ,short_i,TRUE
+e4-0460,just,4,adverb,ちょうど・〜だけ,short_u,TRUE
+e4-0461,then,4,adverb,そのとき・それから,th,TRUE
+e4-0462,first,4,adverb,まず・さいしょに,ir,TRUE
+e4-0463,next,4,adverb,つぎに,short_e,TRUE
+e4-0464,last,4,adjective,このまえの・さいごの,short_a,TRUE
+e4-0465,next,4,adjective,つぎの,short_e,TRUE
+e4-0466,last night,4,phrase,ゆうべ,phrase,TRUE
+e4-0467,last week,4,phrase,せんしゅう,phrase,TRUE
+e4-0468,next week,4,phrase,らいしゅう,phrase,TRUE
+e4-0469,next year,4,phrase,らいねん,phrase,TRUE
+e4-0470,this morning,4,phrase,けさ,phrase,TRUE
+e4-0471,these days,4,phrase,さいきん,phrase,TRUE
+e4-0472,a little,4,phrase,すこし,phrase,TRUE
+e4-0473,a few,4,phrase,いくつかの,phrase,TRUE
+e4-0474,each,4,determiner,それぞれの,ea,TRUE
+e4-0475,both,4,determiner,りょうほうの,sight,TRUE
+e4-0476,another,4,determiner,もうひとつの,multi,TRUE
+e4-0477,someone,4,pronoun,だれか,sight,TRUE
+e4-0478,something,4,pronoun,なにか,sight,TRUE
+e4-0479,anything,4,pronoun,なにか（ぎもん・ひてい）,sight,TRUE
+e4-0480,nothing,4,pronoun,なにも〜ない,sight,TRUE
+e4-0481,everyone,4,pronoun,みんな,sight,TRUE
+e4-0482,everything,4,pronoun,すべて,sight,TRUE
+e4-0483,somebody,4,pronoun,だれか,multi,TRUE
+e4-0484,nobody,4,pronoun,だれも〜ない,multi,TRUE
+e4-0485,mine,4,pronoun,わたしのもの,i_e,TRUE
+e4-0486,yours,4,pronoun,あなたのもの,ou,TRUE
+e4-0487,hers,4,pronoun,かのじょのもの,er,TRUE
+e4-0488,ours,4,pronoun,わたしたちのもの,ou,TRUE
+e4-0489,theirs,4,pronoun,かれらのもの,ir,TRUE
+e4-0490,myself,4,pronoun,わたしじしん,multi,TRUE
+e4-0491,yourself,4,pronoun,あなたじしん,ou,TRUE
+e4-0492,if,4,conjunction,もし〜なら,short_i,TRUE
+e4-0493,because,4,conjunction,なぜなら・〜なので,au,TRUE
+e4-0494,so,4,conjunction,だから,open_o,TRUE
+e4-0495,when,4,conjunction,〜するとき,sight,TRUE
+e4-0496,while,4,conjunction,〜しているあいだ,wh,TRUE
+e4-0497,than,4,conjunction,〜よりも,th,TRUE
+e4-0498,until,4,preposition,〜まで,multi,TRUE
+e4-0499,during,4,preposition,〜のあいだ,ur,TRUE
+e4-0500,behind,4,preposition,〜のうしろに,multi,TRUE
+e4-0501,between,4,preposition,〜のあいだに,ee,TRUE
+e4-0502,around,4,preposition,〜のまわりに,ou,TRUE
+e4-0503,across,4,preposition,〜をよこぎって,multi,TRUE
+e4-0504,along,4,preposition,〜にそって,ng,TRUE
+e4-0505,into,4,preposition,〜のなかへ,multi,TRUE
+e4-0506,over,4,preposition,〜のうえに・〜をこえて,er,TRUE
+e4-0507,through,4,preposition,〜をとおって,sight,TRUE
+e4-0508,without,4,preposition,〜なしで,ou,TRUE
+e4-0509,like,4,preposition,〜のような,i_e,TRUE
+e4-0510,next to,4,phrase,〜のとなりに,phrase,TRUE
+e4-0511,in front of,4,phrase,〜のまえに,phrase,TRUE
+e4-0512,far,4,adjective,とおい,ar,TRUE
+e4-0513,close,4,adjective,ちかい,o_e,TRUE
+e4-0514,hard,4,adjective,かたい・むずかしい,ar,TRUE
+e4-0515,soft,4,adjective,やわらかい,short_o,TRUE
+e4-0516,heavy,4,adjective,おもい,ea_short,TRUE
+e4-0517,light,4,adjective,かるい,igh,TRUE
+e4-0518,high,4,adjective,たかい,igh,TRUE
+e4-0519,low,4,adjective,ひくい,ow,TRUE
+e4-0520,wide,4,adjective,はばのひろい,i_e,TRUE
+e4-0521,deep,4,adjective,ふかい,ee,TRUE
+e4-0522,clean,4,adjective,きれいな・せいけつな,ea,TRUE
+e4-0523,dirty,4,adjective,きたない,ir,TRUE
+e4-0524,full,4,adjective,いっぱいの・おなかいっぱいの,short_u,TRUE
+e4-0525,empty,4,adjective,からの,y=ee,TRUE
+e4-0526,rich,4,adjective,かねもちの,ch,TRUE
+e4-0527,poor,4,adjective,まずしい・かわいそうな,oo,TRUE
+e4-0528,expensive,4,adjective,たかい（ねだんが）,multi,TRUE
+e4-0529,cheap,4,adjective,やすい,ea,TRUE
+e4-0530,quiet,4,adjective,しずかな,qu,TRUE
+e4-0531,noisy,4,adjective,うるさい,oi,TRUE
+e4-0532,loud,4,adjective,おおきい（おとが）,ou,TRUE
+e4-0533,bright,4,adjective,あかるい,igh,TRUE
+e4-0534,sweet,4,adjective,あまい,ee,TRUE
+e4-0535,salty,4,adjective,しょっぱい,al,TRUE
+e4-0536,spicy,4,adjective,からい,y=ee,TRUE
+e4-0537,sour,4,adjective,すっぱい,ou,TRUE
+e4-0538,bitter,4,adjective,にがい,er,TRUE
+e4-0539,fresh,4,adjective,しんせんな,sh,TRUE
+e4-0540,same,4,adjective,おなじ,a_e,TRUE
+e4-0541,different,4,adjective,ちがう,multi,TRUE
+e4-0542,important,4,adjective,たいせつな,multi,TRUE
+e4-0543,interesting,4,adjective,おもしろい・きょうみぶかい,multi,TRUE
+e4-0544,exciting,4,adjective,わくわくする,multi,TRUE
+e4-0545,boring,4,adjective,たいくつな,or,TRUE
+e4-0546,funny,4,adjective,おかしい・おもしろい,y=ee,TRUE
+e4-0547,wonderful,4,adjective,すばらしい,multi,TRUE
+e4-0548,amazing,4,adjective,おどろくべき,multi,TRUE
+e4-0549,excellent,4,adjective,すばらしい・ゆうしゅうな,multi,TRUE
+e4-0550,perfect,4,adjective,かんぺきな,er,TRUE
+e4-0551,special,4,adjective,とくべつな,multi,TRUE
+e4-0552,useful,4,adjective,やくにたつ,multi,TRUE
+e4-0553,careful,4,adjective,ちゅういぶかい,multi,TRUE
+e4-0554,dangerous,4,adjective,きけんな,multi,TRUE
+e4-0555,safe,4,adjective,あんぜんな,a_e,TRUE
+e4-0556,sure,4,adjective,たしかな,u_e,TRUE
+e4-0557,ready,4,adjective,じゅんびができた,ea_short,TRUE
+e4-0558,able,4,adjective,〜できる,sight,TRUE
+e4-0559,glad,4,adjective,うれしい,short_a,TRUE
+e4-0560,angry,4,adjective,おこった,ng,TRUE
+e4-0561,afraid,4,adjective,こわがって,ai,TRUE
+e4-0562,surprised,4,adjective,おどろいた,ur,TRUE
+e4-0563,excited,4,adjective,わくわくした,multi,TRUE
+e4-0564,interested,4,adjective,きょうみがある,multi,TRUE
+e4-0565,bored,4,adjective,たいくつした,or,TRUE
+e4-0566,worried,4,adjective,しんぱいした,ie,TRUE
+e4-0567,lonely,4,adjective,さびしい,multi,TRUE
+e4-0568,nervous,4,adjective,きんちょうした,ou,TRUE
+e4-0569,proud,4,adjective,ほこりにおもう,ou,TRUE
+e4-0570,friendly,4,adjective,ひとなつっこい・したしみやすい,ie,TRUE
+e4-0571,shy,4,adjective,はずかしがりの,sh,TRUE
+e4-0572,brave,4,adjective,ゆうかんな,a_e,TRUE
+e4-0573,smart,4,adjective,かしこい,ar,TRUE
+e4-0574,clever,4,adjective,かしこい,er,TRUE
+e4-0575,lucky,4,adjective,うんがいい,ck,TRUE
+e4-0576,healthy,4,adjective,けんこうな,ea_short,TRUE
+e4-0577,alone,4,adjective,ひとりで,multi,TRUE
+e4-0578,own,4,adjective,じぶんじしんの,ow,TRUE
+e4-0579,real,4,adjective,ほんものの,ea,TRUE
+e4-0580,true,4,adjective,ほんとうの,ue,TRUE
+e4-0581,wrong,4,adjective,まちがった,wr,TRUE
+e4-0582,possible,4,adjective,かのうな,multi,TRUE
+e4-0583,foreign,4,adjective,がいこくの,or,TRUE
+e4-0584,international,4,adjective,こくさいてきな,tion,TRUE
+e4-0585,traditional,4,adjective,でんとうてきな,tion,TRUE
+e4-0586,local,4,adjective,じもとの,multi,TRUE
+e4-0587,public,4,adjective,こうきょうの,multi,TRUE
+e4-0588,elderly,4,adjective,おとしよりの,multi,TRUE
+e4-0589,better,4,adjective,よりよい（goodのひかく）,er,TRUE
+e4-0590,best,4,adjective,いちばんよい,short_e,TRUE
+e4-0591,more,4,adjective,もっとおおくの,or,TRUE
+e4-0592,most,4,adjective,いちばんおおくの,old,TRUE
+e4-0593,less,4,adjective,よりすくない,short_e,TRUE
+e4-0594,bigger,4,adjective,もっとおおきい,er,TRUE
+e4-0595,taller,4,adjective,もっとせがたかい,all,TRUE
+e4-0596,older,4,adjective,もっとふるい・としうえの,er,TRUE
+e4-0597,faster,4,adverb,もっとはやく,er,TRUE
+e4-0598,easily,4,adverb,かんたんに,multi,TRUE
+e4-0599,quickly,4,adverb,すばやく,qu,TRUE
+e4-0600,slowly,4,adverb,ゆっくりと,ow,TRUE
+e4-0601,carefully,4,adverb,ちゅういぶかく,multi,TRUE
+e4-0602,suddenly,4,adverb,とつぜん,multi,TRUE
+e4-0603,finally,4,adverb,ついに・さいごに,multi,TRUE
+e4-0604,maybe,4,adverb,たぶん,ay,TRUE
+e4-0605,perhaps,4,adverb,たぶん,er,TRUE
+e4-0606,probably,4,adverb,おそらく,multi,TRUE
+e4-0607,almost,4,adverb,ほとんど,old,TRUE
+e4-0608,enough,4,adverb,じゅうぶんに,sight,TRUE
+e4-0609,even,4,adverb,〜でさえ,multi,TRUE
+e4-0610,actually,4,adverb,じつは,multi,TRUE
+e4-0611,especially,4,adverb,とくに,multi,TRUE
+e4-0612,anyway,4,adverb,とにかく,multi,TRUE
+e4-0613,instead,4,adverb,そのかわりに,ea_short,TRUE
+e4-0614,away,4,adverb,はなれて,multi,TRUE
+e4-0615,back,4,adverb,もとへ,ck,TRUE
+e4-0616,out,4,adverb,そとへ,ou,TRUE
+e4-0617,off,4,adverb,はなれて・やすんで,short_o,TRUE
+e4-0618,far away,4,phrase,とおくに,phrase,TRUE
+e4-0619,all day,4,phrase,いちにちじゅう,phrase,TRUE
+e4-0620,at first,4,phrase,はじめは,phrase,TRUE
+e4-0621,at last,4,phrase,ついに,phrase,TRUE
+e4-0622,for example,4,phrase,たとえば,phrase,TRUE
+e4-0623,for a long time,4,phrase,ながいあいだ,phrase,TRUE
+e4-0624,by the way,4,phrase,ところで,phrase,TRUE
+e4-0625,each other,4,phrase,おたがい,phrase,TRUE
+e4-0626,look for,4,phrase,〜をさがす,phrase,TRUE
+e4-0627,look forward to,4,phrase,〜をたのしみにする,phrase,TRUE
+e4-0628,take care of,4,phrase,〜のせわをする,phrase,TRUE
+e4-0629,take a picture,4,phrase,しゃしんをとる,phrase,TRUE
+e4-0630,take a bath,4,phrase,おふろにはいる,phrase,TRUE
+e4-0631,take a walk,4,phrase,さんぽする,phrase,TRUE
+e4-0632,get on,4,phrase,〜にのる,phrase,TRUE
+e4-0633,get off,4,phrase,〜からおりる,phrase,TRUE
+e4-0634,get to,4,phrase,〜につく,phrase,TRUE
+e4-0635,go shopping,4,phrase,かいものにいく,phrase,TRUE
+e4-0636,go out,4,phrase,でかける,phrase,TRUE
+e4-0637,come back,4,phrase,もどってくる,phrase,TRUE
+e4-0638,wait for,4,phrase,〜をまつ,phrase,TRUE
+e4-0639,talk about,4,phrase,〜についてはなす,phrase,TRUE
+e4-0640,think about,4,phrase,〜についてかんがえる,phrase,TRUE
+e4-0641,hear about,4,phrase,〜についてきく,phrase,TRUE
+e4-0642,be good at,4,phrase,〜がとくい,phrase,TRUE
+e4-0643,be late for,4,phrase,〜にちこくする,phrase,TRUE
+e4-0644,be interested in,4,phrase,〜にきょうみがある,phrase,TRUE
+e4-0645,be afraid of,4,phrase,〜をこわがる,phrase,TRUE
+e4-0646,be famous for,4,phrase,〜でゆうめい,phrase,TRUE
+e4-0647,be able to,4,phrase,〜できる,phrase,TRUE
+e4-0648,help ~ with,4,phrase,〜の…をてつだう,phrase,TRUE
+e4-0649,have a good time,4,phrase,たのしくすごす,phrase,TRUE
+e4-0650,have a cold,4,phrase,かぜをひいている,phrase,TRUE
+e4-0651,catch a cold,4,phrase,かぜをひく,phrase,TRUE
+e4-0652,make friends,4,phrase,ともだちになる,phrase,TRUE
+e4-0653,for the first time,4,phrase,はじめて,phrase,TRUE
+e4-0654,How about ~?,4,phrase,〜はどうですか,phrase,TRUE
+e4-0655,What time ~?,4,phrase,なんじに〜,phrase,TRUE
+e4-0656,How long ~?,4,phrase,どのくらい（の時間）〜,phrase,TRUE
+e4-0657,How often ~?,4,phrase,どのくらいの頻度で〜,phrase,TRUE
+e4-0658,What's wrong?,4,phrase,どうしたの？,phrase,TRUE
+e4-0659,That's too bad.,4,phrase,それはざんねん,phrase,TRUE
+e4-0660,Sounds good.,4,phrase,いいね,phrase,TRUE
+e4-0661,No problem.,4,phrase,だいじょうぶ・いいよ,phrase,TRUE
+e4-0662,Good luck.,4,phrase,がんばってね,phrase,TRUE
+e4-0663,Take care.,4,phrase,きをつけてね,phrase,TRUE
+e4-0664,Of course.,4,phrase,もちろん,phrase,TRUE
+e4-0665,Let me see.,4,phrase,ええと,phrase,TRUE
+e4-0666,I think so.,4,phrase,そうおもう,phrase,TRUE
+e4-0667,Just a moment.,4,phrase,すこしまって,phrase,TRUE
+e4-0668,Have a nice day.,4,phrase,よいいちにちを,phrase,TRUE
+e4-0669,dear,4,adjective,しんあいなる（てがみで）,ear,TRUE
+e4-0670,mail,4,noun,ゆうびん,ai,TRUE
+e4-0671,kid,4,noun,こども,short_i,TRUE
+e4-0672,child,4,noun,こども,ch,TRUE
+e4-0673,children,4,noun,こどもたち,ch,TRUE
+e4-0674,men,4,noun,おとこのひとたち,short_e,TRUE
+e4-0675,women,4,noun,おんなのひとたち,sight,TRUE
+e4-0676,person,4,noun,ひと,sight,TRUE
+e4-0677,parent,4,noun,おや,are,TRUE
+e4-0678,aunt,4,noun,おば,sight,TRUE
+e4-0679,uncle,4,noun,おじ,short_u,TRUE
+e4-0680,cousin,4,noun,いとこ,sight,TRUE
+e4-0681,son,4,noun,むすこ,sight,TRUE
+e4-0682,daughter,4,noun,むすめ,au,TRUE
+e4-0683,husband,4,noun,おっと,multi,TRUE
+e4-0684,wife,4,noun,つま,i_e,TRUE
+e4-0685,grandparent,4,noun,そふぼ,multi,TRUE
+e4-0686,neighbor,4,noun,きんじょのひと,igh,TRUE
+e4-0687,guest,4,noun,きゃく,sight,TRUE
+e4-0688,host family,4,noun,ホストファミリー,phrase,TRUE
+e4-0689,visitor,4,noun,ほうもんしゃ,multi,TRUE
+e4-0690,king,4,noun,おう,ng,TRUE
+e4-0691,queen,4,noun,じょおう,qu,TRUE
+e4-0692,prince,4,noun,おうじ,short_i,TRUE
+e4-0693,princess,4,noun,おうじょ,multi,TRUE
+e4-0694,hero,4,noun,ヒーロー,er,TRUE
+e4-0695,ghost,4,noun,おばけ,old,TRUE
+e4-0696,monster,4,noun,かいぶつ,er,TRUE
+e4-0697,war,4,noun,せんそう,ar,TRUE
+e4-0698,peace,4,noun,へいわ,ea,TRUE
+e4-0699,art museum,4,noun,びじゅつかん,phrase,TRUE
+e4-0700,gallery,4,noun,ギャラリー,multi,TRUE
+e4-0701,drama,4,noun,ドラマ・げき,multi,TRUE
+e4-0702,play,4,noun,げき,ay,TRUE
+e4-0703,musical,4,noun,ミュージカル,multi,TRUE
+e4-0704,band,4,noun,バンド,short_a,TRUE
+e4-0705,chorus,4,noun,がっしょう,or,TRUE
+e4-0706,instrument,4,noun,がっき,multi,TRUE
+e4-0707,trumpet,4,noun,トランペット,multi,TRUE
+e4-0708,sound,4,noun,おと,ou,TRUE
+e4-0709,noise,4,noun,そうおん,oi,TRUE
+e4-0710,dance,4,noun,ダンス,short_a,TRUE
+e4-0711,ballet,4,noun,バレエ,all,TRUE
+e4-0712,judo,4,noun,じゅうどう,multi,TRUE
+e4-0713,kendo,4,noun,けんどう,multi,TRUE
+e4-0714,karate,4,noun,からて,ar,TRUE
+e4-0715,rugby,4,noun,ラグビー,y=ee,TRUE
+e4-0716,golf,4,noun,ゴルフ,short_o,TRUE
+e4-0717,hockey,4,noun,ホッケー,multi,TRUE
+e4-0718,skating,4,noun,スケート,ng,TRUE
+e4-0719,snowboarding,4,noun,スノーボード,multi,TRUE
+e4-0720,surfing,4,noun,サーフィン,ur,TRUE
+e4-0721,cycling,4,noun,サイクリング,ng,TRUE
+e4-0722,jogging,4,noun,ジョギング,ng,TRUE
+e4-0723,exercise,4,noun,うんどう,multi,TRUE
+e4-0724,helmet,4,noun,ヘルメット,multi,TRUE
+e4-0725,net,4,noun,ネット,short_e,TRUE
+e4-0726,court,4,noun,コート,ou,TRUE
+e4-0727,ground,4,noun,じめん・グラウンド,ou,TRUE
+e4-0728,garbage,4,noun,なまごみ・ごみ,ar,TRUE
+e4-0729,recycling,4,noun,リサイクル,multi,TRUE
+e4-0730,energy,4,noun,エネルギー,multi,TRUE
+e4-0731,power,4,noun,ちから,ow,TRUE
+e4-0732,plastic,4,noun,プラスチック,multi,TRUE
+e4-0733,wood,4,noun,もくざい・もり,oo,TRUE
+e4-0734,metal,4,noun,きんぞく,multi,TRUE
+e4-0735,gold,4,noun,きん,old,TRUE
+e4-0736,silver,4,noun,ぎん,er,TRUE
+e4-0737,cotton,4,noun,めん,multi,TRUE
+e4-0738,shape,4,noun,かたち,a_e,TRUE
+e4-0739,circle,4,noun,まる,ir,TRUE
+e4-0740,square,4,noun,しかく,qu,TRUE
+e4-0741,triangle,4,noun,さんかく,ng,TRUE
+e4-0742,number,4,noun,かず・ばんごう,er,TRUE
+e4-0743,half,4,noun,はんぶん,al,TRUE
+e4-0744,quarter,4,noun,4ぶんの1・15ふん,qu,TRUE
+e4-0745,dozen,4,noun,ダース,multi,TRUE
+e4-0746,kilometer,4,noun,キロメートル,multi,TRUE
+e4-0747,meter,4,noun,メートル,er,TRUE
+e4-0748,centimeter,4,noun,センチメートル,multi,TRUE
+e4-0749,gram,4,noun,グラム,short_a,TRUE
+e4-0750,kilogram,4,noun,キログラム,multi,TRUE
+e4-0751,inch,4,noun,インチ,ch,TRUE
+e4-0752,mile,4,noun,マイル,i_e,TRUE
+e4-0753,million,4,number,100まん,multi,TRUE
+e4-0754,fourth,4,number,4ばんめの,ou,TRUE
+e4-0755,fifth,4,number,5ばんめの,th,TRUE
+e4-0756,sixth,4,number,6ばんめの,th,TRUE
+e4-0757,seventh,4,number,7ばんめの,th,TRUE
+e4-0758,eighth,4,number,8ばんめの,igh,TRUE
+e4-0759,ninth,4,number,9ばんめの,th,TRUE
+e4-0760,tenth,4,number,10ばんめの,th,TRUE
+e4-0761,twelfth,4,number,12ばんめの,th,TRUE
+e4-0762,twentieth,4,number,20ばんめの,ie,TRUE
+e4-0763,hundredth,4,number,100ばんめの,th,TRUE

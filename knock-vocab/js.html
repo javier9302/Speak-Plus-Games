@@ -1,0 +1,367 @@
+<script>
+/* Knock Vocab — browser side. Talks to Code.gs with google.script.run. */
+
+// ---------- All UI text (one dictionary) ----------
+const T = {
+  en: {
+    loginTitle: 'Hello! Let\'s start', code: 'Code', pin: 'PIN', start: 'Start',
+    loading: 'Loading…', retry: 'Try again', cantConnect: 'Can\'t connect. Check the Wi-Fi and try again.',
+    wrong: 'Code or PIN is not right.', locked: 'Too many tries. Wait 10 minutes.',
+    canRead: 'I can read!', almost: 'Almost!', notYet: 'Not yet',
+    knowIt: 'I know it!', aLittle: 'A little', newWord: 'New word!',
+    play: 'Play', next: 'Next', parents: 'Parents', holdToOpen: 'Press and hold to open',
+    cardOf: (i, n) => `${i} / ${n}`,
+    cheers: ['Great! ★', 'Nice! ★', 'Super! ★', 'Yay! ★', 'Good job! ★'],
+    tryCheers: ['Good try! ★', 'Keep going! ★', 'You\'re learning! ★'],
+    doneTitle: 'Done for today! ★',
+    doneText: n => n ? `You practiced ${n} ${n === 1 ? 'word' : 'words'}. See you tomorrow!` : 'No words to practice right now. See you tomorrow!',
+    saved: 'Saved', saving: 'Saving…', offline: n => `Offline · ${n} waiting`,
+    parentTitle: 'Parents', back: 'Back', settings: 'Settings',
+    showJa: 'Show the Japanese meaning after each word', restart: 'Practice again now', logout: 'Log out',
+    logoutConfirm: 'Some answers are not saved yet. Tap Log out again to log out anyway (they are sent the next time this child logs in).',
+    user: (name, level) => `${name} · Eiken ${level}`,
+    today: 'Today', streak: 'Streak', days: n => `${n} ${n === 1 ? 'day' : 'days'} in a row`,
+    todayLine: t => `${t.cards} cards · ${t.newWords} new words · ${t.minutes} min`,
+    dueToday: 'Due today', cats: 'Words by category', unsynced: n => `${n} answers waiting to be saved`,
+    cat: { mastered: 'Reads it and knows it', knows_cant_read: 'Knows it, can\'t read it yet', reads_new_meaning: 'Reads it, meaning is new', new: 'New word' },
+    phonicsTitle: 'Knows but can\'t read yet (by phonics pattern)', phonicsNone: 'No words here yet.',
+    noVoice: 'This browser cannot speak.',
+  },
+  ja: {
+    loginTitle: 'こんにちは！はじめよう', code: 'コード', pin: 'PIN（暗証番号）', start: 'スタート',
+    loading: '読み込み中…', retry: 'もう一度', cantConnect: 'つながりません。Wi-Fiを確認して、もう一度ためしてください。',
+    wrong: 'コードかPINがちがいます。', locked: '回数が多すぎます。10分待ってください。',
+    canRead: '読める！', almost: 'もう少し', notYet: 'まだ',
+    knowIt: 'わかる！', aLittle: 'ちょっと', newWord: 'はじめて',
+    play: 'きく', next: 'つぎへ', parents: '保護者', holdToOpen: '長押しで開きます',
+    cardOf: (i, n) => `${i} / ${n}`,
+    cheers: ['すごい！★', 'いいね！★', 'やったね！★', 'よくできました！★'],
+    tryCheers: ['がんばったね！★', 'そのちょうし！★', 'おぼえていこう！★'],
+    doneTitle: 'きょうはおしまい！★',
+    doneText: n => n ? `きょうは ${n} こ れんしゅうしたよ。またあした！` : 'いまは れんしゅうする たんごが ないよ。またあした！',
+    saved: '保存済み', saving: '保存中…', offline: n => `オフライン・${n}件待ち`,
+    parentTitle: '保護者メニュー', back: 'もどる', settings: '設定',
+    showJa: '答えのあとに日本語の意味を表示する', restart: '今すぐもう一度練習する', logout: 'ログアウト',
+    logoutConfirm: 'まだ保存されていない答えがあります。それでもログアウトする場合は、もう一度「ログアウト」を押してください（次にこのお子さんがログインしたときに送信されます）。',
+    user: (name, level) => `${name}・英検${level}級`,
+    today: '今日', streak: '連続記録', days: n => `${n}日連続`,
+    todayLine: t => `${t.cards}枚・新しい単語 ${t.newWords}・${t.minutes}分`,
+    dueToday: '今日の復習', cats: 'カテゴリー別の単語数', unsynced: n => `保存待ちの答え：${n}件`,
+    cat: { mastered: '読めて意味もわかる', knows_cant_read: '意味はわかるが読めない', reads_new_meaning: '読めるが意味は新しい', new: '新しい単語' },
+    phonicsTitle: '意味はわかるが読めない単語（フォニックス別）', phonicsNone: 'まだありません。',
+    noVoice: 'このブラウザは音声を再生できません。',
+  },
+};
+
+// ---------- Small helpers ----------
+const $ = id => document.getElementById(id);
+const KEY = { token: 'kv-token-v1', user: 'kv-user-v1', queue: 'kv-queue-v1', settings: 'kv-settings-v1', session: 'kv-session-v1' };
+function load(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+function save(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } }
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+/** google.script.run as a Promise. */
+function api(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+  });
+}
+const isLoginError = e => /LOGIN/.test(String(e && e.message || e));
+
+// ---------- State ----------
+const settings = Object.assign({ lang: 'en', showJa: true }, load(KEY.settings, {}));
+let token = load(KEY.token, null);
+let user = load(KEY.user, null);
+let session = null;          // { day, id, start, cards, index, done, max, minutes, finished }
+let step = null;             // { read } while answering one card
+let busy = false;            // ignore double taps during transitions
+const t = () => T[settings.lang];
+
+// ---------- Screens & language ----------
+function show(name) {
+  document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== 'screen-' + name; });
+  if (name === 'card') fitWord();
+}
+
+function applyLang() {
+  document.documentElement.lang = settings.lang;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const v = t()[el.dataset.t];
+    if (typeof v === 'string') el.textContent = v;
+  });
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === settings.lang)));
+  renderSync();
+  if (session && !$('screen-card').hidden) $('progress-text').textContent = t().cardOf(session.done + 1, session.cards.length);
+  if (!$('screen-done').hidden) renderDone();
+  if (!$('screen-parent').hidden && lastParent) renderParent(lastParent);
+}
+
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
+  settings.lang = b.dataset.lang; save(KEY.settings, settings); applyLang();
+}));
+
+let toastTimer;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2000 + msg.length * 50);
+}
+
+// ---------- Login ----------
+$('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (busy) return; busy = true;
+  $('login-error').textContent = '';
+  try {
+    const r = await api('apiLogin', $('login-code').value, $('login-pin').value);
+    if (!r.ok) { $('login-error').textContent = t()[r.error] || t().wrong; return; }
+    token = r.token; user = r.user;
+    save(KEY.token, token); save(KEY.user, user);
+    $('login-pin').value = '';
+    startDay();
+  } catch (err) {
+    $('login-error').textContent = t().cantConnect;
+  } finally { busy = false; }
+});
+
+function logout() {
+  token = null; user = null; session = null;
+  save(KEY.token, null); save(KEY.user, null); save(KEY.session, null);
+  show('login');
+}
+
+// ---------- Session ----------
+async function startDay(forceNew) {
+  show('loading');
+  $('screen-loading').querySelector('p').textContent = t().loading;
+  const saved = load(KEY.session, null);
+  if (!forceNew && saved && saved.day === todayKey() && saved.user === user.code) {
+    session = saved;
+    return session.finished ? finish() : nextCard();
+  }
+  await flush();
+  try {
+    const r = await api('apiToday', token);
+    user = r.user; save(KEY.user, user);
+    session = { day: todayKey(), user: user.code, id: uid(), start: Date.now(), cards: r.cards, index: 0, done: 0, max: r.maxCards, minutes: r.minutes, finished: false };
+    save(KEY.session, session);
+    nextCard();
+  } catch (err) {
+    if (isLoginError(err)) return logout();
+    const p = $('screen-loading').querySelector('p');
+    p.textContent = t().cantConnect;
+    const b = document.createElement('button');
+    b.className = 'btn primary'; b.textContent = t().retry;
+    b.onclick = () => { b.remove(); startDay(forceNew); };
+    p.after(b);
+  }
+}
+
+function timeUp() { return Date.now() - session.start >= session.minutes * 60000; }
+
+function nextCard() {
+  if (session.index >= session.cards.length || session.done >= session.max || timeUp()) return finish();
+  const c = session.cards[session.index];
+  step = { read: null };
+  $('word').textContent = c.word;
+  $('meaning').textContent = c.ja; $('meaning').hidden = true;
+  $('cheer').hidden = true;
+  $('step-read').hidden = false; $('step-meaning').hidden = true; $('step-next').hidden = true;
+  const total = Math.min(session.cards.length, session.max);
+  $('progress-text').textContent = t().cardOf(session.done + 1, total);
+  $('progress-bar').style.width = (100 * session.done / total) + '%';
+  busy = false;
+  show('card');
+}
+
+function finish() {
+  session.finished = true; save(KEY.session, session);
+  renderDone(); show('done');
+}
+function renderDone() { $('done-text').textContent = t().doneText(session ? session.done : 0); }
+
+// Step 1: can you read it?
+$('step-read').addEventListener('click', e => {
+  const b = e.target.closest('[data-answer]');
+  if (!b || busy) return;
+  step.read = b.dataset.answer;
+  $('step-read').hidden = true; $('step-meaning').hidden = false;
+});
+
+// Step 2: listen, then do you know the meaning?
+$('play').addEventListener('click', () => speak(session.cards[session.index].word));
+
+$('step-meaning').addEventListener('click', e => {
+  const b = e.target.closest('[data-answer]');
+  if (!b || busy || !step.read) return;
+  busy = true;
+  const c = session.cards[session.index];
+  const meaning = b.dataset.answer;
+  enqueue({ id: uid(), user: user.code, session_id: session.id, word_id: c.id, read: step.read, meaning: meaning, ts: Date.now(), start: session.start });
+  session.index++; session.done++; save(KEY.session, session);
+
+  // Step 3: short happy feedback (and the Japanese meaning for the parent).
+  $('step-meaning').hidden = true;
+  const good = step.read !== 'coral' && meaning !== 'coral';
+  $('cheer').textContent = pick(good ? t().cheers : t().tryCheers); $('cheer').hidden = false;
+  $('progress-bar').style.width = (100 * session.done / Math.min(session.cards.length, session.max)) + '%';
+  if (settings.showJa && c.ja) {
+    $('meaning').hidden = false;
+    $('step-next').hidden = false;
+    busy = false;
+  } else {
+    setTimeout(nextCard, 1300);
+  }
+});
+$('next').addEventListener('click', () => { if (!busy) { busy = true; nextCard(); } });
+
+/** Make the word as big as possible without overflowing. */
+function fitWord() {
+  const el = $('word'), wrap = el.parentElement;
+  const maxW = wrap.clientWidth * 0.94;
+  let size = Math.min(150, Math.max(60, window.innerHeight * 0.2));
+  el.style.whiteSpace = 'nowrap';
+  el.style.fontSize = size + 'px';
+  if (el.scrollWidth > maxW) size = Math.floor(size * maxW / el.scrollWidth);
+  if (size < 64 && /\s/.test(el.textContent)) {   // phrases may wrap instead of getting tiny
+    el.style.whiteSpace = 'normal'; size = 64;
+  }
+  el.style.fontSize = size + 'px';
+  if (el.scrollWidth > maxW) el.style.fontSize = Math.floor(size * maxW / el.scrollWidth) + 'px';
+}
+window.addEventListener('resize', () => { if (!$('screen-card').hidden) fitWord(); });
+
+// ---------- Speech ----------
+let voice = null;
+function pickVoice() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  const us = vs.filter(v => /^en[-_]US/i.test(v.lang));
+  voice = us.find(v => /Samantha|Google US English|Alex|Aaron|Nicky/i.test(v.name)) || us.find(v => v.localService) || us[0] || null;
+}
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+function speak(text) {
+  if (!window.speechSynthesis) return toast(t().noVoice);
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/~/g, ' '));
+  u.lang = 'en-US'; u.rate = 0.85;
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+// ---------- Sync queue (localStorage, sent in order) ----------
+let syncing = false, retryTimer = null, syncState = 'ok';
+const queue = () => load(KEY.queue, []);
+const myQueue = () => queue().filter(o => user && o.user === user.code);
+
+function enqueue(op) { save(KEY.queue, queue().concat([op])); flush(); }
+
+async function flush() {
+  if (syncing || !token || !user) return;
+  const ops = myQueue().slice(0, 25);
+  if (!ops.length) { syncState = 'ok'; return renderSync(); }
+  syncing = true; syncState = 'busy'; renderSync();
+  try {
+    const r = await api('apiSync', token, ops);
+    const done = new Set(r.saved);
+    save(KEY.queue, queue().filter(o => !done.has(o.id)));
+    syncing = false;
+    if (myQueue().length) return flush();
+    syncState = 'ok';
+  } catch (err) {
+    syncing = false;
+    syncState = 'off';
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(flush, 20000);
+    if (isLoginError(err)) { renderSync(); return logout(); }
+  }
+  renderSync();
+}
+
+function renderSync() {
+  const el = $('sync'), n = myQueue().length;
+  el.className = 'sync' + (syncState === 'busy' ? ' busy' : syncState === 'off' ? ' off' : '');
+  el.innerHTML = '<span class="label"></span>';
+  el.firstChild.textContent = syncState === 'busy' ? t().saving : syncState === 'off' ? t().offline(n) : t().saved;
+  el.hidden = !user;
+}
+window.addEventListener('online', flush);
+setInterval(() => { if (myQueue().length) flush(); }, 60000);
+
+// ---------- Parents (press and hold) ----------
+function holdToOpen(btn) {
+  let timer = null;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; btn.classList.remove('holding'); } };
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    btn.classList.add('holding');
+    timer = setTimeout(() => { timer = null; btn.classList.remove('holding'); openParent(); }, 1200);
+  });
+  btn.addEventListener('pointerup', () => { if (timer) { cancel(); toast(t().holdToOpen); } });
+  btn.addEventListener('pointerleave', cancel);
+  btn.addEventListener('pointercancel', cancel);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+document.querySelectorAll('.parents-link').forEach(holdToOpen);
+
+let lastParent = null, returnTo = 'card';
+async function openParent() {
+  returnTo = !$('screen-done').hidden ? 'done' : 'card';
+  $('set-ja').checked = settings.showJa;
+  $('parent-user').textContent = user ? t().user(user.name, user.level) : '';
+  $('parent-body').innerHTML = '<p>' + t().loading + '</p>';
+  show('parent');
+  flush();
+  try { lastParent = await api('apiParent', token); renderParent(lastParent); }
+  catch (err) { if (isLoginError(err)) return logout(); $('parent-body').innerHTML = '<p class="error"></p>'; $('parent-body').firstChild.textContent = t().cantConnect; }
+}
+
+function renderParent(d) {
+  const L = t(), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const stat = (n, label, cls) => `<div class="stat ${cls || ''}"><b>${n}</b><span>${esc(label)}</span></div>`;
+  const pats = Object.keys(d.phonics).sort((a, b) => d.phonics[b].length - d.phonics[a].length || a.localeCompare(b));
+  const waiting = myQueue().length;
+  $('parent-user').textContent = L.user(d.user.name, d.user.level);
+  $('parent-body').innerHTML =
+    `<h2>${esc(L.today)}</h2><div class="stats">` +
+      stat(d.today.cards, L.todayLine(d.today)) + stat(d.streak, L.days(d.streak)) + stat(d.dueToday, L.dueToday) +
+    `</div>` + (waiting ? `<p class="muted">${esc(L.unsynced(waiting))}</p>` : '') +
+    `<h2>${esc(L.cats)}</h2><div class="stats">` +
+      ['mastered', 'knows_cant_read', 'reads_new_meaning', 'new'].map(c => stat(d.counts[c], L.cat[c], 'c-' + c)).join('') +
+    `</div><h2>${esc(L.phonicsTitle)}</h2>` +
+    (pats.length
+      ? '<ul class="phonics">' + pats.map(p => `<li><span class="pat">${esc(p)}</span> (${d.phonics[p].length})<div class="ws" lang="en">${esc(d.phonics[p].join(', '))}</div></li>`).join('') + '</ul>'
+      : `<p class="muted">${esc(L.phonicsNone)}</p>`);
+}
+
+$('parent-back').addEventListener('click', () => {
+  if (session && !session.finished && returnTo === 'card') { busy = false; return nextCard(); }
+  session && session.finished ? (renderDone(), show('done')) : startDay();
+});
+$('set-ja').addEventListener('change', e => { settings.showJa = e.target.checked; save(KEY.settings, settings); });
+$('restart').addEventListener('click', () => startDay(true));
+// Logging out with unsaved answers needs a second tap (no confirm() popups: some iPad app browsers block them).
+let logoutArmed = 0;
+$('logout').addEventListener('click', async () => {
+  if (myQueue().length) await flush();
+  if (myQueue().length && Date.now() - logoutArmed > 5000) {
+    logoutArmed = Date.now();
+    toast(t().logoutConfirm);
+    return;
+  }
+  logoutArmed = 0;
+  logout();
+});
+
+// A new day while the app stayed open (iPad sleeping overnight): start fresh.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !user) return;
+  flush();
+  if (session && session.day !== todayKey()) startDay(true);
+});
+
+// ---------- Go ----------
+applyLang();
+if (token && user) startDay(); else show('login');
+</script>

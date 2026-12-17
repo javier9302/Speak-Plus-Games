@@ -115,6 +115,14 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Robot Run: combustible por respuesta; el robot solo atrapa avatares cansados (sin combustible), así los corazones dependen de las respuestas. Equilibrio por dificultad en `LEVELS`, comprobado con `node tools/tune-robot.mjs`. Láser cada N preguntas: zona segura y joystick en la tablet.
 - Tras cambiar reglas o el formato: `npm test` dentro de `beat-the-teacher/`; la partida completa en Chromium: `npm run test:browser`. En internet: servicio `robot-run` de `render.yaml` (una sola instancia; se llama así porque ya existe en Render otro servicio `beat-the-teacher` con otra app, un juego de pulsadores).
 
+## Knock Vocab (carpeta `knock-vocab/`)
+
+- App de vocabulario del Eiken 5/4 para un alumno de 7 años en un iPad en casa, unos 15 minutos al día. No es un juego de clase: marca Knock (azul `#1E88E5`, azul oscuro `#1565C0`, navy `#003366`, amarillo `#FFD600`, fuente M PLUS Rounded 1c), no Speak Plus, y no tiene tarjeta en el hub. Documentación en `knock-vocab/README.md`.
+- Google Sheets es la base de datos y Google Apps Script (ligado a la hoja) sirve la app con HtmlService. El código se sube con clasp (`.clasp.json` es local y está en `.gitignore`; `.clasp.json.example` lleva `htmlExtensions: ["html","csv"]` para que `words_seed.csv` llegue como el archivo `words_seed` que lee `importSeed()`). `.claspignore` deja subir solo los archivos de la app.
+- `Code.gs`: `setup()` (añade pestañas y columnas, nunca borra), `importSeed()` (sin duplicar `word_id`), API `apiLogin` / `apiToday` / `apiSync` / `apiParent`. Token = código + HMAC(código|PIN) con un secreto en Script Properties. Leitner en `leitner()`, categorías en `categoryFor()`; pruebas en `Tests.gs` (`runAllTests`).
+- Navegador (`js.html`): todos los textos en el diccionario `T` (EN/日本語); respuestas en cola en localStorage (`kv-queue-v1`) y enviadas en orden; sesión del día en `kv-session-v1`. Botones de respuesta con texto oscuro (el blanco no llega a 4,5:1 sobre verde y coral). Sin `alert/confirm`.
+- Tras cambiar la lógica: `node knock-vocab/tests/local-test.mjs` (hoja falsa) y `node knock-vocab/tests/browser-test.mjs` (sesión completa en Chromium).
+
 ## En internet (`render.yaml`, `shared/online.js`)
 
 - Un solo blueprint de Render (`render.yaml`) con cinco servicios: `speak-plus-games` (sitio estático con el hub y todos los juegos de páginas sueltas, nunca duerme) y los cuatro juegos con servidor (`lantern-island`, `speak-plus-city`, `stealth-squad`, `robot-run` = Beat the Teacher). Un juego nuevo con servidor = una entrada más en el mismo archivo.
