@@ -86,6 +86,18 @@ Free-plan notes:
 - Difficulty changes the robot's speed and how fast batteries run down. Checked with `node tools/tune-robot.mjs` (12 children, 10 questions): at 75 % right answers the team loses about 0.5 hearts on Easy and Normal and about 2.5 on Hard; at 50 % the robot usually wins.
 - A sleeping or disconnected tablet is never punished: its avatar fades out and the robot ignores it.
 
+### Robot Race (own pace)
+
+Pick **Robot Race** instead of Robot Run on `/host`. Every child gets **their own questions** (the whole quiz, shuffled, repeating with new answers) and answers at their own speed. The projector shows no question: just a running track, everybody's animal running, and the teacher's big robot chasing from behind.
+
+- Everybody runs a little slower than the robot: answering keeps you ahead. Right answer = a dash forward; wrong or time's up = slowed down for a moment (never stopped). After each answer the tablet shows ✓ or "Nice try! The answer is…" for 1.5 s, then the next question.
+- The robot goes for whoever is **closest** to it (a red **!** shows who). If it catches them, the **team** loses a heart.
+- **Boosts:** 3 right answers in a row = 🚀. On the tablet: **Use it** (a big dash) or **Help a friend** (the dash goes to the friend closest to the robot; the projector shows "🐼 helped 🦊!").
+- **Levels:** when every child has answered the level's questions (5, 8, **10** or 15), everybody stops, the **LASER** comes (safe zone + joystick), then the next level: the robot is a bit faster and there is 15 % less time per question (never under 6 s). Children who finish early wait ("Level done!") and can still help friends with their boosts.
+- The team wins after the last level (1–5, default 3) with at least one heart. A sleeping tablet never holds up a level; a child who joins late only answers what the others have left.
+- Settings: robot speed, hearts, questions per level, levels, laser on/off. On the teacher page **End level ▶** ends the level now; the player list shows each child's progress (7 / 10), boosts 🚀 and help given 🤝.
+- Balance (`node tools/tune-race.mjs`, 12 children, 3 levels × 10): at 75 % right the team loses ~0 hearts on Easy/Normal; at 50 % it usually loses. Three struggling children among good ones cost ~4 hearts if nobody helps, ~0 if friends share boosts. Slow readers (8–18 s per answer): use Easy.
+
 ### Teacher controls
 
 On `/host` during a game: **Pause / Resume** (Space), **Next ▶** (→: skip the waiting), **Skip question** (nobody gains or loses), **Stop game**, robot speed and laser frequency at any time, and **✕** next to a player to remove them (click twice). Children can join late; a tablet that sleeps, reloads or loses Wi-Fi comes back as the same player (its identity is kept in `localStorage`).
@@ -111,7 +123,7 @@ Runs `tests/logic.mjs` (quiz format, answer options, engine, a full game) and `t
 npm run test:browser
 ```
 
-Runs `tests/playthrough.mjs`, a full game in Chromium with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
+Runs `tests/playthrough.mjs` and `tests/race.mjs` (a Robot Race in Chromium: own questions, a boost shared, laser between levels, less time in level 2, win). `playthrough.mjs` is a full game in Chromium with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
 
 ## Files
 

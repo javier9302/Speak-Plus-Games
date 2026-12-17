@@ -71,6 +71,17 @@ body{background:linear-gradient(160deg,#FDF6E3 0%,#E9F1FF 100%)}
   .answers{flex:1}
 }
 
+/* Race: boosts */
+.boostbar{display:flex;gap:10px;align-items:center;flex:none}
+.boost-btn{flex:1;min-height:64px;border:0;border-radius:20px;font-weight:700;font-size:clamp(18px,4.4vw,26px);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);animation:pop .4s ease-out both}
+.boost-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.boost-btn.use{background:var(--a0)}
+.boost-btn.give{background:var(--a3)}
+.boost-count{font-size:26px;white-space:nowrap}
+.boostbar.big{width:min(90vw,440px);margin-top:10px}
+.boostbar.big .boost-btn{min-height:84px}
+#v-reveal.quick .feedback-emoji{font-size:min(28vw,130px)}
+
 /* Sent */
 .sent-tile{width:min(46vw,220px);aspect-ratio:1;border-radius:32px;background:var(--a);color:#fff;display:flex;align-items:center;justify-content:center;font-size:min(28vw,130px);box-shadow:0 10px 0 rgba(0,0,0,.2)}
 .sent-tile.a2{color:#1F2F5C}

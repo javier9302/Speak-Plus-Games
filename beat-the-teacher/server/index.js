@@ -16,6 +16,7 @@
 //   screen:watch {pin}               a projector screen follows a room
 //   player:join {pin, name, avatar} → {token, id} · player:resume {pin, token}
 //   player:ready · player:answer {qi, choice} · player:move {x, y} · player:leave
+//   player:boost {give}              race only: use a boost, or give it to the friend closest to the robot
 // Server → client:
 //   state (host, screens) · me (one tablet) · arena (screens, ~15/s)
 //   view (tablets during the laser, ~10/s) · fx (one-off effects) · kicked · closed
@@ -312,6 +313,11 @@ export async function createServer({
     socket.on('player:answer', (m = {}, cb) => {
       if (role !== 'player' || room.players.get(player.id) !== player) return ack(cb)({ ok: false });
       ack(cb)({ ok: room.answer(player.id, Number(m.qi), Number(m.choice)) });
+    });
+    // Race: a boost, for me ({give: false}) or for the friend closest to the robot ({give: true}).
+    socket.on('player:boost', (m = {}, cb) => {
+      if (role !== 'player' || room.players.get(player.id) !== player) return ack(cb)({ ok: false });
+      ack(cb)(room.useBoost(player.id, !!m.give));
     });
     socket.on('player:move', (m = {}) => { if (role === 'player' && room.players.get(player.id) === player) room.mg.onInput(player.id, m); });
     socket.on('player:leave', () => {

@@ -6,6 +6,10 @@
 //
 // Server side (this folder), a module exports:
 //   id, name, blurb                 shown on /host when picking a mini-game
+//   pace                            'together' (default: everyone on the same question) or 'own'
+//                                   (every child answers their own questions; see robot-race.js:
+//                                   onLevelStart, onAnswer, setDone, boost, give instead of
+//                                   onQuestionStart / onQuestionResult)
 //   settings: [{ key, label, options: [{ value, label }], default, live }]
 //                                   the teacher's options; live = can change mid-game
 //   create({ settings, emit }) →    an instance for one game. emit(fx) sends a one-off
@@ -26,8 +30,9 @@
 //   status()                        { hearts, maxHearts, lost } — lost = the teacher wins now
 
 import robotRun from './robot-run.js';
+import robotRace from './robot-race.js';
 
-export const MINIGAMES = [robotRun];
+export const MINIGAMES = [robotRun, robotRace];
 export const getMinigame = id => MINIGAMES.find(m => m.id === id) || MINIGAMES[0];
 
 /** The settings with defaults filled in and unknown values dropped. */
@@ -41,4 +46,4 @@ export function cleanSettings(mg, given = {}) {
 }
 
 /** What /host needs to draw the picker. */
-export const describe = () => MINIGAMES.map(m => ({ id: m.id, name: m.name, blurb: m.blurb, settings: m.settings }));
+export const describe = () => MINIGAMES.map(m => ({ id: m.id, name: m.name, blurb: m.blurb, pace: m.pace || 'together', settings: m.settings }));
