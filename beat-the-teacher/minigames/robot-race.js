@@ -9,12 +9,16 @@
 //             (the dash goes to the friend closest to the robot).
 //   Caught    the robot reaches the closest runner → the TEAM loses 1 heart, the robot
 //             is knocked back and waits a moment ("Oh no!").
-//   Level     when everyone has answered N questions, everybody stops, the LASER comes
-//             (run to the safe zone with the tablet's joystick), then the next level:
-//             a faster robot and less time per question.
+//   Level     when everyone has answered N questions, everybody stops and goes to the
+//             LASER ROOM (minigames/laser-room.js): 1–4 shots, each with new safe zones
+//             (sometimes with a number = how many fit, sometimes with walls). Then the
+//             next level: a faster robot and less time per question. After the last
+//             level comes the FINAL LASER, then "You beat the teacher!".
 //
 // The quiz engine (server/game.js) runs the questions; this file only moves the runners.
 // World units: the visible window is W × H; `dist` is how far along the track.
+
+import { makeLayout, startSpots, evaluate, collide, patternFor, PATTERNS, PATTERN_NAMES, MOVE_MS } from './laser-room.js';
 
 export const W = 1000, H = 560;
 const KID_R = 24, BOT_R = 70;
@@ -40,7 +44,7 @@ export default {
   id: 'robot-race',
   name: 'Robot Race',
   pace: 'own',                                 // every child gets their own questions
-  blurb: 'Everybody answers their own questions at their own speed and runs along a track. The robot chases from behind and goes for whoever is closest. 3 right answers in a row = a boost: use it, or help a friend! After every level, the laser comes, then the next level is faster.',
+  blurb: 'Everybody answers their own questions at their own speed and runs along a track. The robot chases from behind and goes for whoever is closest. 3 right answers in a row = a boost: use it, or help a friend! After every level everybody goes to the LASER ROOM (a few shots: get into the safe zones, sometimes with a number = how many fit, sometimes with walls), then the next level is faster.',
   settings: [
     { key: 'robotSpeed', label: 'Robot speed', live: true, default: 'normal',
       options: [{ value: 'easy', label: 'Easy' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }] },
@@ -50,8 +54,12 @@ export default {
       options: [5, 8, 10, 15].map(n => ({ value: n, label: String(n) })) },
     { key: 'levels', label: 'Levels', live: false, default: 3,
       options: [1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) })) },
-    { key: 'laser', label: 'Laser between levels', live: true, default: 'on',
-      options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }] }
+    { key: 'laser', label: 'Laser room after each level', live: true, default: 'on',
+      options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }] },
+    { key: 'laserShots', label: 'Laser shots each time', live: true, default: 3,
+      options: [1, 2, 3, 4].map(n => ({ value: n, label: String(n) })) },
+    { key: 'laserStyle', label: 'Laser room', live: true, default: 'grow',
+      options: [{ value: 'grow', label: 'Harder each level' }, ...PATTERNS.map(p => ({ value: p, label: PATTERN_NAMES[p] }))] }
   ],
   create
 };
@@ -63,7 +71,9 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
   let cam = 0;
   let hearts = S.hearts, maxHearts = S.hearts;
   let t = 0, level = 1;
-  let zone = null, laserStage = null, ended = null;
+  let laserStage = null, ended = null;
+  let room = null;                 // the Laser Room: { pattern, shot, shots, layout, final }
+  let lasers = 0;                  // laser rooms so far this game (the "grow" style uses it)
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const live = () => [...kids.values()].filter(k => k.on);
@@ -92,6 +102,8 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
       k.lane = k.y;
       place(k, START_GAP - 40 + rnd() * 80);
       kids.set(p.id, k);
+      // Joining while everybody is in the Laser Room: start in a free spot there.
+      if (room) { const [sp] = startSpots(1, room.layout, KID_R, rnd); k.sx = sp.x; k.y = sp.y; k.trackDist = k.dist; k.trackLane = k.lane; }
     },
     removePlayer(id) { kids.delete(id); },
     setConnected(id, on) {
@@ -105,7 +117,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
 
     start() {
       hearts = maxHearts = S.hearts;
-      level = 1; ended = null; zone = null; laserStage = null;
+      level = 1; ended = null; room = null; laserStage = null; lasers = 0;
       bot.dist = 0; bot.mode = 'sleep'; bot.frozen = 0; cam = bot.dist - SCREEN_BOT;
       for (const k of kids.values()) { place(k, START_GAP - 40 + rnd() * 80); Object.assign(k, { dash: 0, slow: 0, done: false, zapped: 0 }); }
     },
@@ -150,15 +162,17 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
     onTick(dt, phase) {
       t += dt;
       if (ended) { bot.dist += (ended === 'lost' ? 0 : 0); return; }
-      if (phase === 'event' && laserStage) {
-        // Laser: everybody moves on the visible screen with the joystick.
+      if (phase === 'event' && room) {
+        // Laser Room: everybody moves with the joystick; walls stop them.
         if (laserStage !== 'active') return;
+        const walls = room.layout.obstacles;
         for (const k of live()) {
           const m = Math.hypot(k.input.x, k.input.y);
           if (m < 0.15) continue;
           const s = Math.min(1, m);
-          k.sx = clamp(k.sx + (k.input.x / m) * s * LASER_SPEED * dt, KID_R, W - KID_R);
-          k.y = clamp(k.y + (k.input.y / m) * s * LASER_SPEED * dt, KID_R, H - KID_R);
+          const p = { x: k.sx + (k.input.x / m) * s * LASER_SPEED * dt, y: k.y + (k.input.y / m) * s * LASER_SPEED * dt };
+          collide(p, KID_R, walls);
+          k.sx = p.x; k.y = p.y;
         }
         // Runners gently push each other apart, so nobody hides behind a friend.
         const l = live();
@@ -169,6 +183,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
           a.sx = clamp(a.sx - dx / d * push, KID_R, W - KID_R); a.y = clamp(a.y - dy / d * push, KID_R, H - KID_R);
           b.sx = clamp(b.sx + dx / d * push, KID_R, W - KID_R); b.y = clamp(b.y + dy / d * push, KID_R, H - KID_R);
         }
+        for (const k of l) { const p = { x: k.sx, y: k.y }; collide(p, KID_R, walls); k.sx = p.x; k.y = p.y; }
         return;
       }
       if (phase !== 'race') {
@@ -201,42 +216,53 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
       }
     },
 
-    /** Between levels: the laser (the engine asks; null = no event). */
-    interlude() {
+    /** After a level: the Laser Room (the engine asks; null = no laser). final = after the last level. */
+    interlude({ final = false } = {}) {
       if (S.laser === 'off' || ended || !live().length) return null;
-      return { kind: 'laser', title: 'LASER!', warn: 3500, active: 8000, result: 3500 };
+      const pattern = patternFor(S.laserStyle || 'grow', lasers + 1);
+      return { kind: 'laser', title: final ? 'FINAL LASER!' : 'LASER!', final, pattern, patternName: PATTERN_NAMES[pattern],
+        shots: S.laserShots || 3, warn: 4000, active: MOVE_MS[pattern], result: 3000 };
     },
 
-    onEvent(stage) {
+    /** The engine moves the laser on: 'warn' (a new shot) → 'active' → 'result' → … → 'done'. */
+    onEvent(stage, info = {}) {
       laserStage = stage;
       if (stage === 'warn') {
-        // Freeze the race; everybody gets screen coordinates for the joystick.
-        for (const k of kids.values()) { k.sx = clamp(k.dist - cam, KID_R, W - KID_R); k.input = { x: 0, y: 0 }; k.zapped = 0; k.dash = 0; k.slow = 0; }
-        const n = Math.max(1, live().length);
-        const r = clamp(Math.sqrt(n) * KID_R * 2.6, 95, 190);
-        // Away from the robot (left) and from where most runners are.
-        const avg = live().reduce((s, k) => s + k.sx, 0) / n || W / 2;
-        let best = null;
-        for (let i = 0; i < 30; i++) {
-          const z = { x: 330 + r + rnd() * (W - 360 - 2 * r), y: r + 20 + rnd() * (H - 2 * r - 40), r };
-          const d = Math.abs(z.x - avg);
-          if (d > 160 && d < 500) { best = z; break; }
-          if (!best) best = z;
+        if (!room) {
+          // Into the Laser Room: remember everybody's place on the track for later.
+          lasers++;
+          const pattern = info.pattern || patternFor(S.laserStyle || 'grow', lasers);
+          room = { pattern, shot: 0, shots: info.shots || 1, final: !!info.final, layout: null };
+          for (const k of kids.values()) { k.trackDist = k.dist; k.trackLane = k.lane; k.dash = 0; k.slow = 0; }
+          room.layout = makeLayout(pattern, live().length, rnd, KID_R);
+          const spots = startSpots(kids.size, room.layout, KID_R, rnd);
+          [...kids.values()].forEach((k, i) => { k.sx = spots[i].x; k.y = spots[i].y; });
+        } else {
+          // Next shot: new zones (and walls); everybody starts from where they stand.
+          room.layout = makeLayout(room.pattern, live().length, rnd, KID_R, live().map(k => ({ x: k.sx, y: k.y })));
+          for (const k of kids.values()) { const p = { x: k.sx, y: k.y }; collide(p, KID_R, room.layout.obstacles); k.sx = p.x; k.y = p.y; }
         }
-        zone = best;
+        room.shot++;
+        room.result = null;
+        for (const k of kids.values()) { k.input = { x: 0, y: 0 }; k.zapped = 0; }
         bot.mode = 'charge';
-        emit({ kind: 'laser-warn', zone });
-      } else if (stage === 'active') emit({ kind: 'laser-go' });
+        emit({ kind: 'laser-warn', shot: room.shot, shots: room.shots, pattern: room.pattern, zones: room.layout.zones, obstacles: room.layout.obstacles });
+      } else if (stage === 'active') emit({ kind: 'laser-go', shot: room.shot });
       else if (stage === 'result') {
-        const hit = live().filter(k => Math.hypot(k.sx - zone.x, k.y - zone.y) > zone.r - KID_R * 0.4);
-        for (const k of hit) k.zapped = t + 3;
-        if (hit.length) hearts = Math.max(0, hearts - 1);
+        const ev = evaluate(live().map(k => ({ id: k.id, x: k.sx, y: k.y })), room.layout, KID_R);
+        for (const id of ev.hit) kids.get(id).zapped = t + 3;
+        if (!ev.safe) hearts = Math.max(0, hearts - 1);
+        room.result = ev;
         bot.mode = 'fire';
-        emit({ kind: 'laser-fire', hit: hit.map(k => k.id), safe: live().length - hit.length, hearts, lostHeart: hit.length > 0 });
+        emit({ kind: 'laser-fire', shot: room.shot, shots: room.shots, hit: ev.hit, out: ev.out, crowded: ev.crowded, over: ev.over,
+          safe: live().length - ev.hit.length, hearts, lostHeart: !ev.safe });
       } else {
-        // Back to the race: screen position becomes track position again.
-        for (const k of kids.values()) { k.dist = cam + k.sx; k.lane = clamp(k.y, TOP, BOTTOM); k.shield = t + 2; }
-        laserStage = null; zone = null;
+        // Out of the room: everybody back to their own place on the track.
+        for (const k of kids.values()) {
+          if (k.trackDist !== undefined) { k.dist = k.trackDist; k.lane = k.trackLane; k.y = k.trackLane; }
+          k.shield = t + 2.5; k.zapped = 0;
+        }
+        laserStage = null; room = null;
         bot.mode = 'frozen'; bot.frozen = t + 1.2;
       }
     },
@@ -251,22 +277,37 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
     finish(won) {
       ended = won ? 'won' : 'lost';
       bot.mode = won ? 'sad' : 'dance';
-      laserStage = null; zone = null;
+      laserStage = null; room = null;
     },
     status() { return { hearts, maxHearts, lost: hearts <= 0 }; },
 
     snapshot() {
       const c = closest();
-      const lasering = !!laserStage;
+      if (room) {
+        // The Laser Room: no robot, no track.
+        const here = live().map(k => ({ id: k.id, x: k.sx, y: k.y }));
+        const ev = room.result || evaluate(here, room.layout, KID_R);
+        return {
+          view: 'room', w: W, h: H, kidR: KID_R, level, ended, hearts, maxHearts, laser: laserStage,
+          room: { pattern: room.pattern, name: PATTERN_NAMES[room.pattern], shot: room.shot, shots: room.shots, final: room.final },
+          zones: room.layout.zones.map((z, i) => ({ ...z, count: ev.counts[i], over: ev.over.includes(i) })),
+          obstacles: room.layout.obstacles,
+          bot: { mode: bot.mode },
+          kids: [...kids.values()].map(k => ({
+            id: k.id, name: k.name, avatar: k.avatar, on: k.on, x: Math.round(k.sx), y: Math.round(k.y),
+            zapped: k.zapped > t, safe: k.on ? ev.where.get(k.id) >= 0 && !ev.over.includes(ev.where.get(k.id)) : undefined
+          }))
+        };
+      }
       return {
         view: 'track', w: W, h: H, kidR: KID_R, botR: BOT_R, cam: Math.round(cam), level, ended,
-        hearts, maxHearts, zone, laser: laserStage,
+        hearts, maxHearts, zone: null, laser: null,
         bot: { x: Math.round(bot.dist - cam), y: Math.round(bot.y), mode: bot.frozen > t && bot.mode === 'frozen' ? 'frozen' : bot.mode },
         kids: [...kids.values()].map(k => ({
           id: k.id, name: k.name, avatar: k.avatar, on: k.on, done: k.done,
-          x: Math.round(lasering ? k.sx : k.dist - cam), y: Math.round(k.y),
-          gap: Math.round(k.dist - bot.dist), dash: k.dash > 0, slow: k.slow > t, shield: k.shield > t, zapped: k.zapped > t,
-          target: !lasering && c === k, safe: zone ? Math.hypot(k.sx - zone.x, k.y - zone.y) <= zone.r - KID_R * 0.4 : undefined
+          x: Math.round(k.dist - cam), y: Math.round(k.y),
+          gap: Math.round(k.dist - bot.dist), dash: k.dash > 0, slow: k.slow > t, shield: k.shield > t, zapped: false,
+          target: c === k
         }))
       };
     },
@@ -276,15 +317,21 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
       if (!k) return null;
       const c = closest();
       const view = { gap: Math.round(k.dist - bot.dist), danger: c === k && k.dist - bot.dist < 260 };
-      if (laserStage) {
-        view.map = { w: W, h: H, zone, me: { x: Math.round(k.sx), y: Math.round(k.y) }, bot: { x: Math.round(bot.dist - cam), y: Math.round(bot.y) },
+      if (room) {
+        const ev = room.result || evaluate(live().map(o => ({ id: o.id, x: o.sx, y: o.y })), room.layout, KID_R);
+        const i = ev.where.get(k.id) ?? -1;
+        view.map = { w: W, h: H, me: { x: Math.round(k.sx), y: Math.round(k.y) },
+          zones: room.layout.zones.map((z, j) => ({ x: z.x, y: z.y, r: z.r, cap: z.cap, count: ev.counts[j], over: ev.over.includes(j) })),
+          obstacles: room.layout.obstacles,
           others: live().filter(o => o !== k).map(o => [Math.round(o.sx), Math.round(o.y)]) };
-        view.safe = zone ? Math.hypot(k.sx - zone.x, k.y - zone.y) <= zone.r - KID_R * 0.4 : false;
+        view.status = i < 0 ? 'out' : ev.over.includes(i) ? 'over' : 'safe';
+        view.safe = view.status === 'safe';
         view.zapped = k.zapped > t;
+        view.shot = room.shot; view.shots = room.shots; view.pattern = room.pattern;
       }
       return view;
     },
 
-    _debug: { kids, bot, get hearts() { return hearts; } }
+    _debug: { kids, bot, get hearts() { return hearts; }, get room() { return room; } }
   };
 }

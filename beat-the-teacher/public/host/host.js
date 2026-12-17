@@ -395,7 +395,9 @@ function render(s) {
     status = `🚀 Level ${s.race.level + 1} is coming: less time per question`;
     now = `<div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'event') {
-    status = { warn: '🚨 LASER! The safe zone appears…', active: '🏃 Everybody is running to the safe zone', result: '⚡ The laser fired' }[s.event?.stage] || 'Event';
+    const e = s.event || {};
+    const shot = e.shots > 1 ? ` (shot ${e.shot} of ${e.shots}${e.patternName ? ` · ${e.patternName}` : ''})` : e.patternName ? ` (${e.patternName})` : '';
+    status = ({ warn: `🚨 ${e.final ? 'FINAL LASER' : 'LASER'}! The safe zones appear…`, active: '🏃 Everybody is running to a safe zone', result: '⚡ The laser fired' }[e.stage] || 'Event') + shot;
     now = `<div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'end') {
     status = 'Game over';
