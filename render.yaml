@@ -1,12 +1,12 @@
 # Render blueprint: puts the games that use phones online, so students join with
 # mobile data or any Wi-Fi. Step-by-step instructions: lantern-island/docs/RENDER.md
-# and Commands/stealth-squad/docs/DEPLOY.md
+# Commands/stealth-squad/docs/DEPLOY.md and word-catapult/docs/RENDER.md
 #
-# Five services from one blueprint:
+# Six services from one blueprint:
 #   - speak-plus-games: the hub menu and every plain-page game (Word Drop, City Run,
 #     Trade Gate, Speak Plus City without phones, Dress Up Buddy, Escape Room).
 #     A static site: free, never sleeps.
-#   - lantern-island, speak-plus-city, stealth-squad, robot-run: the games that
+#   - lantern-island, speak-plus-city, stealth-squad, robot-run, word-catapult: the games that
 #     run their own server (phones or tablets join them). After the first deploy, copy their addresses into
 #     shared/online.js so the hub cards link to them.
 # A new game that needs a server gets one more entry here, not a new blueprint.
@@ -86,3 +86,22 @@ services:
       # Nothing secret and no disk: quizzes and pictures live in memory for the current game.
       # PUBLIC_URL is not needed: the QR code uses Render's own address (RENDER_EXTERNAL_URL).
       # Rooms live in memory: keep a single instance, never scale out.
+
+  - type: web
+    name: word-catapult
+    runtime: node
+    region: singapore
+    plan: free                 # free: sleeps after 15 min and forgets the game. "starter" stays awake.
+    rootDir: word-catapult
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Asked for when you create the service (never stored in this file):
+      # the PIN that opens the teacher panel and the CSV downloads.
+      - key: TEACHER_PIN
+        sync: false
+      # PUBLIC_URL is not needed: the QR code uses Render's own address (RENDER_EXTERNAL_URL).
+      # The game lives in memory: keep a single instance, never scale out.
