@@ -9,8 +9,19 @@ Node.js + Express + Socket.io, one server process, no build step, no database. Q
 | `/host` | Teacher, on the laptop | Load the quiz, pick the mini-game and settings, QR code, start, pause, skip, kick |
 | `/screen` | Projector / TV | Questions, the robot chase, hearts, the end screen |
 | `/play` | Each child, on a tablet | Join with the QR code or the 4-digit PIN, pick an animal, answer, move during the laser |
+| `/prompt` | Teacher, before class | **Prompt maker**: write a quiz with an AI chat (link "✨ Make a quiz with AI" on `/host`) |
 
 No second screen? On `/host` press **Use this laptop as the projector**: the screen fills the laptop with a small control bar (Pause, Next, Skip, Try again).
+
+## Make a quiz with AI (prompt maker)
+
+Open **`/prompt`** (or **✨ Make a quiz with AI** on the teacher page):
+
+1. **Your quiz**: topic, the children's age (can't read yet / reading a little / can read), how many of each question type (**Suggest a mix for this age** fills it in), optional target words and sentences, seconds per question and voice. **Pictures**: type the file names or press **Choose the pictures folder** (only the names are read, nothing is uploaded). No pictures yet? Untick *I already have the pictures*: the AI invents simple names and lists the pictures you need to find.
+2. **Copy the prompt** and paste it into an AI chat (Claude, ChatGPT…). The prompt contains all the format rules, so you don't need to paste `QUIZ_FORMAT.md`.
+3. **Paste the AI's answer** back (all of it, the ```json block is found by itself). It is checked with the game's own rules: picture names not in your list, missing fields with the question number, broken JSON. If something is wrong, **Copy a "please fix" message** for the AI. When it says ✅, **Save quiz.json**, put it in the folder with the pictures and drop the folder on the teacher page.
+
+The form is remembered in the browser for next time.
 
 ## Run it on your Mac (classroom Wi-Fi)
 
@@ -124,7 +135,11 @@ Runs `tests/logic.mjs` (quiz format, answer options, engine, a full game) and `t
 npm run test:browser
 ```
 
-Runs `tests/playthrough.mjs` and `tests/race.mjs` (a Robot Race in Chromium: own questions, a boost shared, laser between levels, less time in level 2, win). `playthrough.mjs` is a full game in Chromium with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
+Runs three tests in Chromium:
+
+- `tests/race.mjs`: a Robot Race (own questions, a boost shared, the Laser Room with 2 shots per level and the final laser, less time in level 2, win).
+- `tests/prompt.mjs`: the prompt maker (form, pictures folder, prompt text, checking good / wrapped / wrong / broken AI answers, saving quiz.json).
+- `tests/playthrough.mjs`: a full Robot Run game with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
 
 ## Files
 

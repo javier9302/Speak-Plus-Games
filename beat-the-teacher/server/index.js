@@ -7,6 +7,7 @@
 //   /host     the teacher's laptop: load the quiz, settings, controls
 //   /screen   the projector / TV
 //   /play     the children's tablets (QR code or 4-digit PIN)
+//   /prompt   the prompt maker: builds a prompt for an AI chat to write quiz.json, and checks the answer
 //
 // Socket.io messages (client → server, most with an answer callback):
 //   host:hello {pin?, key?}          open a room, or take back this laptop's room → {pin, key, join}
@@ -92,6 +93,7 @@ export async function createServer({
   app.get('/', (req, res) => res.redirect('/host'));
   app.get(['/host', '/host/'], page('host'));
   app.get(['/screen', '/screen/'], page('screen'));
+  app.get(['/prompt', '/prompt/'], page('prompt'));     // the prompt maker: write a quiz with an AI
   app.get(['/play', '/play/', '/join'], (req, res, next) => (req.path === '/join' ? res.redirect('/play' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')) : page('play')(req, res, next)));
   app.get('/health', (req, res) => res.type('text').send('ok'));
   app.use(express.static(PUBLIC, { index: false, setHeaders: res => res.setHeader('cache-control', 'no-cache') }));

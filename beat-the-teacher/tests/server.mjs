@@ -32,7 +32,7 @@ const next = (s, ev, pred = () => true, ms = 4000) => new Promise((res, rej) => 
 
 try {
   console.log('Pages');
-  for (const p of ['/host', '/screen', '/play', '/health', '/shared/quiz.js', '/minigames/robot-run.js', '/socket.io/socket.io.js', '/quizzes/sample-restaurant/quiz.json']) {
+  for (const p of ['/host', '/screen', '/play', '/prompt', '/health', '/shared/quiz.js', '/minigames/robot-run.js', '/socket.io/socket.io.js', '/quizzes/sample-restaurant/quiz.json']) {
     const r = await fetch(base + p);
     check(`${p} is served`, r.status === 200, r.status);
   }

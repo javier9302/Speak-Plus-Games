@@ -117,7 +117,9 @@ Errors name the question: *Question 7: "correct" is missing: the number of the r
 
 ## Asking Claude to write a quiz
 
-Paste this into a chat with Claude, with your topic and your list of pictures:
+**Easiest:** open the **prompt maker** (`/prompt`, or **✨ Make a quiz with AI** on the teacher page). It writes the whole prompt for you (class, topic, mix of questions, your picture names) and checks the AI's answer before you save `quiz.json`.
+
+Or paste this into a chat with Claude, with your topic and your list of pictures:
 
 > Write a quiz.json for my classroom game "Beat the Teacher" (format below). Topic: **animals at the zoo**. Children are 4–10 years old, English learners in Japan; some can't read. 12 questions, mixing all four types, with more `listen-to-picture` and `word-to-picture` than reading questions. Use only these picture files: **lion.jpg, elephant.jpg, giraffe.jpg, monkey.jpg, zebra.jpg, penguin.jpg, bear.jpg, snake.jpg**. Short, common words; simple sentences for `text` questions with one clearly right answer and silly-but-kind wrong ones. Give only the JSON.
 >
