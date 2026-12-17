@@ -294,16 +294,29 @@ export class Room {
     this.setPhase('reveal', this.settings.autoNext ? TIMING.reveal : null);
   }
 
+  /** Start a laser (or other event) from a mini-game's interlude(): one or more shots. */
+  openEvent(ev) {
+    this.event = { kind: ev.kind, title: ev.title, stage: 'warn', shot: 1, shots: ev.shots || 1, final: !!ev.final,
+      patternName: ev.patternName || null, info: ev, times: { warn: ev.warn, active: ev.active, result: ev.result } };
+    this.mg.onEvent('warn', ev);
+    this.setPhase('event', ev.warn);
+  }
+
+  /** The event is over (all shots fired). */
+  closeEvent() {
+    const final = this.event?.final;
+    this.mg.onEvent('done');
+    this.event = null;
+    if (!this.isRace) return this.nextQuestion();
+    if (final) return this.finish(true);
+    this.levelUp();
+  }
+
   afterQuestion() {
     if (this.timed && this.gameLeft <= 0) return this.finish(true);   // time's up: no laser now
     const done = this.qi + 1, total = this.timed ? Infinity : this.rounds.length;
     const ev = this.mg.interlude(done, total);
-    if (ev) {
-      this.event = { kind: ev.kind, title: ev.title, stage: 'warn', times: { warn: ev.warn, active: ev.active, result: ev.result } };
-      this.mg.onEvent('warn');
-      this.setPhase('event', ev.warn);
-      return;
-    }
+    if (ev) return this.openEvent(ev);
     this.nextQuestion();
   }
 
@@ -320,7 +333,12 @@ export class Room {
     const e = this.event;
     if (e.stage === 'warn') { e.stage = 'active'; this.mg.onEvent('active'); this.setPhase('event', e.times.active); }
     else if (e.stage === 'active') { e.stage = 'result'; this.mg.onEvent('result'); this.setPhase('event', e.times.result); }
-    else { this.mg.onEvent('done'); this.event = null; if (this.isRace) this.levelUp(); else this.nextQuestion(); }
+    else if (e.shot < e.shots) {
+      // Another shot: new zones, everybody moves again.
+      e.shot++; e.stage = 'warn';
+      this.mg.onEvent('warn', e.info);
+      this.setPhase('event', e.times.warn);
+    } else this.closeEvent();
   }
 
   finish(won) {
@@ -457,13 +475,12 @@ export class Room {
   }
   endLevel() {
     for (const p of this.players.values()) { p.q = null; p.fb = null; }
-    if (this.level >= this.raceSettings.levels) return this.finish(true);
-    const ev = this.mg.interlude();
-    if (ev) {
-      this.event = { kind: ev.kind, title: ev.title, stage: 'warn', times: { warn: ev.warn, active: ev.active, result: ev.result } };
-      this.mg.onEvent('warn');
-      this.setPhase('event', ev.warn);
-    } else this.levelUp();
+    // After every level the Laser Room; after the last one it is the FINAL LASER, then the team wins.
+    const last = this.level >= this.raceSettings.levels;
+    const ev = this.mg.interlude({ final: last });
+    if (ev) return this.openEvent(ev);
+    if (last) return this.finish(true);
+    this.levelUp();
   }
   levelUp() { this.setPhase('levelup', RACE.levelup); this.listeners.fx({ kind: 'levelup', level: this.level + 1 }); }
   /** A boost: use it myself, or give it to the friend closest to the robot. */
@@ -504,7 +521,7 @@ export class Room {
   skip() {
     if (this.paused || this.endAt !== null) return;
     if (this.phase === 'question' || this.phase === 'reveal') return this.nextQuestion();
-    if (this.phase === 'event') { this.mg.onEvent('done'); return this.nextQuestion(); }
+    if (this.phase === 'event') return this.closeEvent();
   }
   toLobby() {
     this.phase = 'lobby'; this.paused = false; this.result = null; this.endAt = null; this.event = null;
@@ -514,6 +531,11 @@ export class Room {
   }
 
   // ---- what the clients see -----------------------------------------------
+  eventInfo() {
+    const e = this.event;
+    return e ? { kind: e.kind, title: e.title, stage: e.stage, shot: e.shot, shots: e.shots, final: e.final, patternName: e.patternName } : null;
+  }
+
   /** Timed games: { left, total, up } in ms (up = time is over, the last question finishes). */
   gameClock() {
     if (!this.timed || this.phase === 'lobby') return null;
@@ -548,7 +570,7 @@ export class Room {
       quiz: this.quiz ? { title: this.quiz.title, voice: this.quiz.voice, questions: this.quiz.questions.length, images: this.images.size } : null,
       question: q, counts,
       answered: this.phase === 'question' ? this.answers.size : null,
-      event: this.event ? { kind: this.event.kind, title: this.event.title, stage: this.event.stage } : null,
+      event: this.eventInfo(),
       hearts: st.hearts, maxHearts: st.maxHearts,
       settings: this.settings, minigame: this.mgDef.id,
       preload: this.phase === 'lobby' ? [] : this.preloadList(),
@@ -576,7 +598,7 @@ export class Room {
       } : null,
       feedback: p.fb ? { correct: p.fb.correct, timeout: p.fb.timeout, choice: p.fb.choice, right: p.fb.right, answerWord: p.fb.answerWord } : null,
       myChoice: null,
-      event: this.event ? { kind: this.event.kind, title: this.event.title, stage: this.event.stage } : null,
+      event: this.eventInfo(),
       controls: this.phase === 'event' ? this.mg.controlsFor(p.id) : null,
       preload: this.phase === 'ready' || (this.phase !== 'lobby' && !p.ready) ? this.preloadList() : [],
       ready: p.ready,
@@ -598,7 +620,7 @@ export class Room {
       me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct },
       voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice,
       question: q, myChoice: mine ? mine.choice : null,
-      event: this.event ? { kind: this.event.kind, title: this.event.title, stage: this.event.stage } : null,
+      event: this.eventInfo(),
       controls: this.phase === 'event' ? this.mg.controlsFor(id) : null,
       preload: this.phase === 'ready' || (this.phase !== 'lobby' && !p.ready) ? this.preloadList() : [],
       ready: p.ready,

@@ -5,6 +5,25 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, buildRounds, parseQuizText, wordFromFile } from '../public/shared/quiz.js';
 import { Room, TIMING } from '../server/game.js';
+import { splitCaps, makeLayout, evaluate, collide, reachable, startSpots, patternFor, PATTERNS } from '../minigames/laser-room.js';
+
+/** Test helper: during a Laser Room shot, put every child in a zone with free space (a class that gets it right). */
+function solveRoom(room) {
+  const r = room.mg._debug.room;
+  if (!r || room.event?.stage !== 'active') return;
+  const used = r.layout.zones.map(() => 0);
+  for (const k of room.mg._debug.kids.values()) {
+    if (!k.on) continue;
+    const i = r.layout.zones.findIndex((z, j) => !z.cap || used[j] < z.cap);
+    const z = r.layout.zones[i], a = used[i] * 2.1, d = used[i] ? Math.min(z.r * 0.35, 30) : 0;
+    used[i]++;
+    k.sx = z.x + Math.cos(a) * d; k.y = z.y + Math.sin(a) * d;
+  }
+}
+/** Run a whole laser event (all shots), solving each shot unless `fail`. */
+function runLaser(room, fail = false) {
+  for (let i = 0; i < 4000 && room.phase === 'event'; i++) { if (!fail) solveRoom(room); room.tick(50); }
+}
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let passed = 0, failed = 0;
@@ -312,7 +331,10 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   }
   check('race: kids who finish wait for the others, then the level ends', ks.every(k => k.levelDone >= 5));
   check('race: between levels comes the laser', room.phase === 'event' && room.event.kind === 'laser');
-  for (let i = 0; i < 400 && room.phase === 'event'; i++) room.tick(50);
+  check('race: the laser has 3 shots by default, and level 1 starts easy (one big zone)', room.event.shots === 3 && room.mg._debug.room.pattern === 'big');
+  const heartsBefore = room.mg.status().hearts;
+  runLaser(room);
+  check('race: everybody in a zone for every shot → no heart lost', room.mg.status().hearts === heartsBefore);
   check('race: then "Level 2"', room.phase === 'levelup');
   for (let i = 0; i < 100 && room.phase === 'levelup'; i++) room.tick(50);
   check('race: level 2 starts', room.phase === 'race' && room.level === 2);
@@ -328,7 +350,10 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
     for (const k of ks) if (k.q && !k.fb && !k.done) answerRight(k);
     room.tick(50);
   }
-  check('race: the last level done with hearts left → the team wins', room.phase === 'end' && room.result === 'won');
+  check('race: after the last level comes the FINAL LASER', room.phase === 'event' && room.event.final === true && room.event.title === 'FINAL LASER!');
+  check('race: the laser room gets harder each level (level 2 → small zones)', room.mg._debug.room.pattern === 'zones');
+  runLaser(room);
+  check('race: survive the final laser with hearts left → the team wins', room.phase === 'end' && room.result === 'won');
   // The teacher can end a level early.
   room.toLobby(); room.start();
   for (const k of ks) room.markReady(k.id);
@@ -346,6 +371,75 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
     room.tick(50);
   }
   check('race: the robot catches the closest runner and the team can lose', room.result === 'lost' && fx.some(f => f.kind === 'catch'));
+}
+
+console.log('Laser Room');
+{
+  check('zone spaces: 1 → [1], 2 → [1,1], 3 → [2,1], 4 → [2,2], 5 → [2,2,1]', [1, 2, 3, 4, 5].map(n => splitCaps(n).join('+')).join(' ') === '1 1+1 2+1 2+2 2+2+1');
+  let sums = true, maxZones = 0;
+  for (let n = 1; n <= 40; n++) { const c = splitCaps(n); if (c.reduce((a, b) => a + b, 0) !== n) sums = false; maxZones = Math.max(maxZones, c.length); }
+  check('zone spaces always add up to the number of children, never more than 6 zones', sums && maxZones <= 6);
+  check('"Harder each level": big → zones → spaces → walls → walls + spaces', [1, 2, 3, 4, 5, 6].map(i => patternFor('grow', i)).join() === 'big,zones,spaces,walls,walls-spaces,walls-spaces');
+  check('a fixed style stays the same', patternFor('spaces', 4) === 'spaces');
+  const R = 24;
+  let fits = true, apart = true, clear = true, reach = true, started = true, sizes = true;
+  for (const pattern of PATTERNS) for (const n of [1, 2, 3, 5, 8, 12, 20, 30]) for (let seed = 1; seed <= 4; seed++) {
+    const rnd = seeded(seed * 97 + n);
+    const L = makeLayout(pattern, n, rnd, R);
+    if (L.pattern !== pattern) { fits = false; continue; }
+    if (L.zones.some(z => z.x - z.r < 0 || z.x + z.r > 1000 || z.y - z.r < 0 || z.y + z.r > 560)) fits = false;
+    for (const a of L.zones) for (const b of L.zones) if (a !== b && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) apart = false;
+    for (const z of L.zones) for (const o of L.obstacles) { const nx = Math.max(o.x, Math.min(z.x, o.x + o.w)), ny = Math.max(o.y, Math.min(z.y, o.y + o.h)); if (Math.hypot(z.x - nx, z.y - ny) < z.r) clear = false; }
+    const spots = startSpots(n, L, R, rnd);
+    for (const p of spots) { if (L.zones.some(z => Math.hypot(p.x - z.x, p.y - z.y) < z.r)) started = false; for (const z of L.zones) if (!reachable(p, z, R, L.obstacles)) reach = false; }
+    if (pattern.includes('spaces') && L.zones.reduce((a, z) => a + z.cap, 0) !== n) sizes = false;
+  }
+  check('every layout fits in the room (5 patterns × 1–30 children)', fits);
+  check('zones never overlap', apart);
+  check('walls never cover a zone', clear);
+  check('children start outside the zones', started);
+  check('with walls, every child can reach every zone', reach);
+  check('zone spaces match the number of children', sizes);
+  // The rules of a shot.
+  const L = { zones: [{ x: 200, y: 200, r: 70, cap: 1 }, { x: 600, y: 300, r: 90, cap: 2 }], obstacles: [] };
+  const ok = evaluate([{ id: 'a', x: 200, y: 200 }, { id: 'b', x: 600, y: 300 }, { id: 'c', x: 610, y: 310 }], L, R);
+  check('everybody in a zone with space → safe', ok.safe);
+  const crowded = evaluate([{ id: 'a', x: 200, y: 200 }, { id: 'b', x: 205, y: 205 }, { id: 'c', x: 600, y: 300 }], L, R);
+  check('2 children in a zone for 1 → not safe (both zapped)', !crowded.safe && crowded.over.join() === '0' && crowded.crowded.length === 2);
+  const out = evaluate([{ id: 'a', x: 900, y: 500 }], L, R);
+  check('outside every zone → not safe', !out.safe && out.out.join() === 'a');
+  const wall = [{ x: 400, y: 0, w: 30, h: 560 }];
+  const p = { x: 380, y: 200 };
+  for (let i = 0; i < 30; i++) { p.x += 6; collide(p, R, wall); }
+  check('a wall stops a child', p.x <= 400 - R + 0.5);
+}
+{
+  // A whole race through the Laser Room: shots that fail cost hearts; walls levels.
+  const room = new Room({ pin: '9999', rnd: seeded(5) });
+  for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
+  room.loadQuiz(sample);
+  room.setSettings({ minigame: 'robot-race', mg: { perLevel: 5, levels: 5, laserShots: 4, hearts: 5, robotSpeed: 'easy' } });
+  const ks = ['cat', 'dog', 'panda', 'fox', 'owl'].map(a => room.addPlayer({ name: a, avatar: a }).player);
+  room.start();
+  for (const k of ks) room.markReady(k.id);
+  const seenPatterns = [], shotsSeen = [];
+  let failedOnce = false;
+  for (let g = 0; g < 60000 && room.phase !== 'end'; g++) {
+    if (room.phase === 'race') for (const k of ks) if (k.q && !k.fb && !k.done) room.answer(k.id, room.playerState(k.id).question.qi, k.q.correct);
+    if (room.phase === 'event') {
+      const r = room.mg._debug.room;
+      if (r && !seenPatterns.includes(r.pattern)) seenPatterns.push(r.pattern);
+      if (r && !shotsSeen.includes(`${seenPatterns.length}-${r.shot}`)) shotsSeen.push(`${seenPatterns.length}-${r.shot}`);
+      // The very first shot of the game: nobody moves → that shot costs one heart.
+      if (!(seenPatterns.length === 1 && r?.shot === 1)) solveRoom(room); else failedOnce = true;
+    }
+    room.tick(50);
+  }
+  check('5 levels → 5 laser rooms: big, zones, spaces, walls, walls + spaces', seenPatterns.join() === PATTERNS.join(), seenPatterns.join());
+  check('4 shots in each laser room', shotsSeen.length === 20, shotsSeen.length);
+  check('a failed shot costs 1 heart, good shots cost nothing', failedOnce && room.mg.status().hearts === 4 && room.result === 'won', `${room.mg.status().hearts} ${room.result}`);
+  const tracked = [...room.mg._debug.kids.values()].every(k => k.trackDist !== undefined);
+  check('everybody goes back to their place on the track after the room', tracked);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -44,11 +44,12 @@ try {
   check('the teacher can pick Robot Race', true);
   check('"Game length" is hidden for the race (levels set the length)', await host.page.locator('#len-settings').isHidden());
   await host.page.click('#mg-settings .seg[data-key="perLevel"] button:has-text("5")');
-  await host.page.click('#mg-settings .seg[data-key="levels"] button:has-text("2")');
+  await host.page.click('#mg-settings .seg[data-key="levels"] button:has-text("3")');
+  await host.page.click('#mg-settings .seg[data-key="laserShots"] button:has-text("2")');
   await host.page.click('#mg-settings .seg[data-key="robotSpeed"] button:has-text("Easy")');
   await sleep(200);
   const room = app.rooms.get(pin);
-  check('race settings reach the server', room.settings.minigame === 'robot-race' && room.settings.mg.perLevel === 5 && room.settings.mg.levels === 2);
+  check('race settings reach the server', room.settings.minigame === 'robot-race' && room.settings.mg.perLevel === 5 && room.settings.mg.levels === 3 && room.settings.mg.laserShots === 2);
   await shot(host.page, 'r01-host-race-settings');
 
   const screen = await open(`/screen?pin=${pin}`, { width: 1600, height: 900 }, 'screen');
@@ -69,12 +70,14 @@ try {
   const qs = kids.map(k => player(k.name).q.n);
   check('the tablets show questions (each child has their own deck)', new Set(kids.map(k => player(k.name).deck.map(r => r.n).join())).size > 1, qs.join());
   await sleep(1200);
-  check('the projector shows the track, no question', await screen.page.locator('#qpanel').isHidden() && /Level 1 \/ 2/.test(await screen.page.textContent('#qcount')));
+  check('the projector shows the track, no question', await screen.page.locator('#qpanel').isHidden() && /Level 1 \/ 3/.test(await screen.page.textContent('#qcount')));
   await shot(screen.page, 'r02-screen-track');
   await shot(kids[0].page, 'r03-tablet-question');
 
   console.log('Race');
-  let helped = false, laser = false, level2Time = null, level1Time = player('Cat').qTime;
+  const shotsSeen = [];
+  let sawFinal = false, capsShot = false;
+  let helped = false, laser = false, level2Time = null, level1Time = player('Cat').qTime / player('Cat').q.time;   // share of the question's own time
   for (let guard = 0; guard < 2500 && room.phase !== 'end'; guard++) {
     if (room.phase === 'race' && !room.paused) {
       for (const k of kids) {
@@ -99,16 +102,33 @@ try {
           await shot(screen.page, 'r05-screen-help');
         }
       }
-      if (room.level === 2 && level2Time === null) level2Time = player('Cat').qTime;
+      if (room.level === 2 && level2Time === null && player('Cat').q) level2Time = player('Cat').qTime / player('Cat').q.time;
     }
     if (room.phase === 'event' && room.event.stage === 'active') {
       laser = true;
-      const until = Date.now() + 7000;
+      const rm = room.mg._debug.room;
+      const tag = `${rm.pattern}-${rm.shot}`;
+      if (!shotsSeen.includes(tag)) shotsSeen.push(tag);
+      if (room.event.final) sawFinal = true;
+      // Each child picks the nearest zone that still has space (like a class sharing out).
+      const snap0 = room.mg.snapshot();
+      const used = snap0.zones.map(() => 0), goal = new Map();
+      for (const k of kids) {
+        const me = snap0.kids.find(x => x.name === k.name);
+        const order = snap0.zones.map((z, i) => i).sort((a, b) => Math.hypot(snap0.zones[a].x - me.x, snap0.zones[a].y - me.y) - Math.hypot(snap0.zones[b].x - me.x, snap0.zones[b].y - me.y));
+        const i = order.find(j => !snap0.zones[j].cap || used[j] < snap0.zones[j].cap);
+        const z = snap0.zones[i], a = used[i] * 2.1, d = used[i] ? Math.min(z.r * 0.4, 34) : 0;
+        used[i]++;
+        goal.set(k.name, { x: z.x + Math.cos(a) * d, y: z.y + Math.sin(a) * d });
+      }
+      if (snap0.zones.some(z => z.cap) && !capsShot) { capsShot = true; await sleep(300); await shot(screen.page, 'r11-screen-room-spaces-warn'); }
+      const until = Date.now() + 12000;
       while (Date.now() < until && room.event?.stage === 'active') {
         const snap = room.mg.snapshot();
         for (const k of kids) {
           const me = snap.kids.find(x => x.name === k.name);
-          const dx = snap.zone.x - me.x, dy = snap.zone.y - me.y;
+          const target = goal.get(k.name);
+          const dx = target.x - me.x, dy = target.y - me.y;
           for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await k.page.keyboard.up(key);
           if (Math.hypot(dx, dy) > 20) {
             if (Math.abs(dx) > 15) await k.page.keyboard.down(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
@@ -118,7 +138,11 @@ try {
         await sleep(150);
       }
       for (const k of kids) for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await k.page.keyboard.up(key);
-      await shot(screen.page, 'r06-screen-laser');
+      await shot(screen.page, rm.pattern === 'big' ? 'r06-screen-laser-room' : `r06-screen-laser-${rm.pattern}`);
+      if (rm.pattern === 'spaces') await shot(kids[0].page, 'r12-tablet-room-spaces');
+      await waitFor(() => room.event?.stage !== 'active', 15000, 'shot fired');
+      await sleep(300);
+      if (rm.pattern === 'spaces') await shot(screen.page, 'r13-screen-room-fired');
     }
     if (room.phase === 'levelup') { await kids[1].page.waitForSelector('#v-level:not([hidden])'); await shot(screen.page, 'r07-screen-levelup'); await shot(kids[1].page, 'r08-tablet-levelup'); await waitFor(() => room.phase !== 'levelup', 8000, 'levelup'); }
     if (room.phase === 'race' && player('Panda').done && !player('Dog').done) {
@@ -130,7 +154,10 @@ try {
   check('taps on the tablets count (Cat answered everything right)', player('Cat').correct === player('Cat').answered && player('Cat').answered >= 10);
   check('a tablet shared a boost with a friend ("Help a friend")', helped);
   check('the laser came between level 1 and 2', laser);
-  check('level 2 gave less time per question', level2Time !== null && level2Time < level1Time, `${level1Time} → ${level2Time}`);
+  check('Laser Room: 2 shots each, harder each level (big → small zones → zones with spaces)', shotsSeen.join() === 'big-1,big-2,zones-1,zones-2,spaces-1,spaces-2', shotsSeen.join());
+  check('after the last level came the FINAL LASER', sawFinal);
+  check('children who share out the zones keep all their hearts in the Laser Room', room.mg.status().hearts === room.mg.status().maxHearts, room.mg.status().hearts);
+  check('level 2 gave less time per question (85 %)', level1Time === 1 && level2Time !== null && level2Time < 0.95, `${level1Time} → ${level2Time}`);
   check('after the last level the team wins', room.result === 'won', room.result);
   await screen.page.waitForSelector('#end.won:not([hidden])');
   await kids[2].page.waitForSelector('#v-end:not([hidden])');

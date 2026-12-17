@@ -66,7 +66,11 @@ socket.on('fx', f => {
   if (f.kind === 'catch') { SFX.catch(); redFlash(); speak('Oh no!', voice()); }
   else if (f.kind === 'wake') SFX.wake();
   else if (f.kind === 'results' && f.boost.length) SFX.boost();
-  else if (f.kind === 'laser-warn') { SFX.alarm(); speak('Laser! Run to the safe zone!', voice()); }
+  else if (f.kind === 'laser-warn') {
+    SFX.alarm();
+    const spaces = (f.zones || []).some(z => z.cap), walls = (f.obstacles || []).length > 0;
+    speak(spaces ? 'Laser! Find a zone with space!' : walls ? 'Laser! Watch out for the walls!' : 'Laser! Run to the safe zone!', voice());
+  }
   else if (f.kind === 'help') SFX.safe();
   else if (f.kind === 'boost') SFX.boost();
   else if (f.kind === 'level') {
@@ -78,7 +82,11 @@ socket.on('fx', f => {
   }
   else if (f.kind === 'laser-fire') {
     SFX.zap();
-    banner(f.lostHeart ? `⚡ Zap! ${f.hit.length === 1 ? 'One friend was' : f.hit.length + ' friends were'} outside!` : '⭐ Everybody is safe! ⭐', f.lostHeart ? '' : 'good');
+    const out = (f.out || f.hit).length, crowded = (f.over || []).length;
+    banner(!f.lostHeart ? '⭐ Everybody is safe! ⭐'
+      : crowded && !out ? '⚡ Zap! Too many in one zone!'
+      : crowded ? `⚡ Zap! Too many in a zone, and ${out} outside!`
+      : `⚡ Zap! ${out === 1 ? 'One friend was' : out + ' friends were'} outside!`, f.lostHeart ? '' : 'good');
     if (f.lostHeart) redFlash(); else setTimeout(() => SFX.safe(), 500);
   }
 });
@@ -224,11 +232,15 @@ function revealView(s) {
 }
 
 function eventView(s) {
-  const stage = s.event?.stage;
-  if (stage === lastStage) return;
-  lastStage = stage;
-  if (stage === 'warn') banner('🚨 LASER! Run to the ⭐ safe zone!', 'flash');
-  else if (stage === 'active') banner('🏃 RUN to the ⭐!', 'calm');
+  const e = s.event || {}, stage = e.stage;
+  const key = `${stage}-${e.shot || 1}`;
+  if (key === lastStage) return;
+  lastStage = key;
+  const shot = e.shots > 1 ? ` Shot ${e.shot} of ${e.shots}` : '';
+  const what = e.patternName ? ` · ${e.patternName}` : '';
+  const spaces = /spaces/i.test(e.patternName || '');
+  if (stage === 'warn') banner(`🚨 ${e.final ? 'FINAL LASER' : 'LASER'}!${shot}${what}`, 'flash');
+  else if (stage === 'active') banner(spaces ? '🏃 Find a zone with space!' : '🏃 RUN to a ⭐ zone!', 'calm');
 }
 
 function banner(text, cls = '') {

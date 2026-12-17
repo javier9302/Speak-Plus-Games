@@ -309,7 +309,7 @@ function roundRect(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
-/** The tablet's little map during the laser: the safe zone, me (big), the others (dots). */
+/** The tablet's little map during the laser: safe zone(s) (with how many fit), walls, me (big), the others (dots). */
 export function drawMini(canvas, view, me) {
   const g = canvas.getContext('2d');
   const r = canvas.getBoundingClientRect();
@@ -322,33 +322,48 @@ export function drawMini(canvas, view, me) {
   const s = Math.min(canvas.width / m.w, canvas.height / m.h);
   g.setTransform(s, 0, 0, s, (canvas.width - m.w * s) / 2, (canvas.height - m.h * s) / 2);
   const t = performance.now() / 1000;
-  g.fillStyle = '#BFE3A5'; roundRect(g, 0, 0, m.w, m.h, 30); g.fill();
-  g.lineWidth = 10; g.strokeStyle = '#6FAF5B'; roundRect(g, 5, 5, m.w - 10, m.h - 10, 26); g.stroke();
-  if (m.zone) {
-    g.fillStyle = 'rgba(46,158,91,.45)'; g.beginPath(); g.arc(m.zone.x, m.zone.y, m.zone.r, 0, 7); g.fill();
+  const roomView = !!m.zones;                       // Robot Race's Laser Room
+  g.fillStyle = roomView ? '#2B2550' : '#BFE3A5'; roundRect(g, 0, 0, m.w, m.h, 30); g.fill();
+  g.lineWidth = 10; g.strokeStyle = roomView ? '#7A6CC2' : '#6FAF5B'; roundRect(g, 5, 5, m.w - 10, m.h - 10, 26); g.stroke();
+  const zones = m.zones || (m.zone ? [{ ...m.zone, cap: null }] : []);
+  const EM = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui';
+  for (const z of zones) {
+    const full = z.cap && z.count >= z.cap;
+    g.fillStyle = z.over ? 'rgba(232,72,59,.55)' : full ? 'rgba(242,183,5,.45)' : 'rgba(46,158,91,.5)';
+    g.beginPath(); g.arc(z.x, z.y, z.r, 0, 7); g.fill();
     g.lineWidth = 10; g.strokeStyle = '#FFFFFF'; g.setLineDash([24, 14]); g.stroke(); g.setLineDash([]);
-    g.font = '60px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⭐', m.zone.x, m.zone.y);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (z.cap) {
+      // How many fit: a big number, and a dot for each friend already inside.
+      g.font = '700 64px Lexend, system-ui'; g.fillStyle = '#FFFFFF'; g.fillText(String(z.cap), z.x, z.y - 8);
+      for (let i = 0; i < z.cap; i++) { g.fillStyle = i < z.count ? '#FFFFFF' : 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(z.x - (z.cap - 1) * 11 + i * 22, z.y + 36, 8, 0, 7); g.fill(); }
+    } else { g.font = `60px ${EM}`; g.fillText('⭐', z.x, z.y); }
   }
-  g.fillStyle = 'rgba(31,47,92,.35)';
+  for (const o of m.obstacles || []) { g.fillStyle = '#A9A3C9'; roundRect(g, o.x, o.y, o.w, o.h, 10); g.fill(); }
+  g.fillStyle = roomView ? 'rgba(255,255,255,.45)' : 'rgba(31,47,92,.35)';
   for (const [x, y] of m.others) { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); }
-  g.font = '64px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('🤖', m.bot.x, m.bot.y);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (m.bot) { g.font = `64px ${EM}`; g.fillText('🤖', m.bot.x, m.bot.y); }
   const av = avatarById(me) || { emoji: '🙂', color: '#FFF' };
-  // arrow toward the zone when outside
-  if (m.zone && !view.safe) {
-    const dx = m.zone.x - m.me.x, dy = m.zone.y - m.me.y, d = Math.hypot(dx, dy) || 1;
-    const ax = m.me.x + dx / d * 80, ay = m.me.y + dy / d * 80;
-    g.strokeStyle = '#E8483B'; g.lineWidth = 12; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(m.me.x + dx / d * 45, m.me.y + dy / d * 45); g.lineTo(ax, ay); g.stroke();
-    const an = Math.atan2(dy, dx);
-    g.fillStyle = '#E8483B'; g.beginPath();
-    g.moveTo(ax + Math.cos(an) * 22, ay + Math.sin(an) * 22);
-    g.lineTo(ax + Math.cos(an + 2.3) * 20, ay + Math.sin(an + 2.3) * 20);
-    g.lineTo(ax + Math.cos(an - 2.3) * 20, ay + Math.sin(an - 2.3) * 20); g.fill();
+  // An arrow to the nearest zone that still has space, when I'm not safe.
+  if (zones.length && !view.safe) {
+    const open = zones.filter(z => !z.cap || z.count < z.cap);
+    const pick = (open.length ? open : zones).reduce((b, z) => (Math.hypot(z.x - m.me.x, z.y - m.me.y) < Math.hypot(b.x - m.me.x, b.y - m.me.y) ? z : b));
+    const dx = pick.x - m.me.x, dy = pick.y - m.me.y, d = Math.hypot(dx, dy) || 1;
+    if (d > pick.r * 0.6) {
+      const ax = m.me.x + dx / d * 80, ay = m.me.y + dy / d * 80;
+      g.strokeStyle = '#E8483B'; g.lineWidth = 12; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(m.me.x + dx / d * 45, m.me.y + dy / d * 45); g.lineTo(ax, ay); g.stroke();
+      const an = Math.atan2(dy, dx);
+      g.fillStyle = '#E8483B'; g.beginPath();
+      g.moveTo(ax + Math.cos(an) * 22, ay + Math.sin(an) * 22);
+      g.lineTo(ax + Math.cos(an + 2.3) * 20, ay + Math.sin(an + 2.3) * 20);
+      g.lineTo(ax + Math.cos(an - 2.3) * 20, ay + Math.sin(an - 2.3) * 20); g.fill();
+    }
   }
   g.strokeStyle = view.safe ? '#2E9E5B' : '#E8483B'; g.lineWidth = 8;
   g.fillStyle = av.color;
   g.beginPath(); g.arc(m.me.x, m.me.y, 38 + Math.sin(t * 6) * 3, 0, 7); g.fill(); g.stroke();
-  g.font = '50px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui';
+  g.font = `50px ${EM}`;
   g.fillText(av.emoji, m.me.x, m.me.y + 3);
 }

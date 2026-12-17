@@ -43,6 +43,7 @@ body{background:var(--bg)}
 .banner{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:94%;bottom:3%;pointer-events:none;background:var(--accent);color:#fff;font-weight:700;font-size:6vmin;padding:1.2vmin 4vmin;border-radius:3vmin;white-space:nowrap;box-shadow:0 1vmin 0 rgba(0,0,0,.2);animation:pop .4s ease-out both}
 .banner.flash{animation:pop .4s ease-out both,blink .5s step-end infinite}
 .banner.good{background:var(--a3)}
+.ph-event .banner{font-size:4.2vmin;padding:.8vmin 3vmin;opacity:.93;bottom:1.5%}
 .banner.calm{background:var(--primary);color:var(--primary-fg)}
 @keyframes blink{50%{filter:brightness(1.35)}}
 

@@ -367,10 +367,13 @@ function showEvent(m) {
   const pad = $('#pad');
   padOn = !!m.controls && stage === 'active';
   pad.classList.toggle('off', !padOn);
-  if (stage !== eventStage) {
-    eventStage = stage;
-    if (stage === 'warn') { $('#ev-title').textContent = 'LASER!'; status('Get ready to run! 🏃', ''); }
-    if (stage === 'active') { $('#ev-title').textContent = 'RUN!'; }
+  const key = `${stage}-${m.event?.shot || 1}`;
+  if (key !== eventStage) {
+    eventStage = key;
+    const e = m.event || {};
+    const shots = e.shots > 1 ? ` ${e.shot}/${e.shots}` : '';
+    if (stage === 'warn') { $('#ev-title').textContent = `${e.final ? 'FINAL LASER' : 'LASER'}!${shots}`; status('Get ready to run! 🏃', ''); }
+    if (stage === 'active') { $('#ev-title').textContent = `RUN!${shots}`; }
     if (stage === 'result') { padOn = false; pad.classList.add('off'); centerKnob(); send(true); }
   }
 }
@@ -378,9 +381,13 @@ function status(text, cls) { const s = $('#ev-status'); s.textContent = text; s.
 function drawEvent(v) {
   if (!v) return;
   getView('robot-run').drawMini($('#minimap'), v, me.me.avatar);
-  if (eventStage === 'result') status(v.zapped ? '⚡ Zap! Next time!' : '⭐ Safe! Well done!', v.zapped ? 'danger' : 'safe');
-  else if (eventStage === 'active') status(v.safe ? '⭐ Safe! Stay here!' : '👉 Go to the ⭐!', v.safe ? 'safe' : 'danger');
-  else status('Look! The ⭐ is safe!', '');
+  const stage = String(eventStage || '').split('-')[0];
+  const spaces = (v.map?.zones || []).some(z => z.cap);
+  if (stage === 'result') status(v.zapped ? (v.status === 'over' ? '⚡ Too many in that zone!' : '⚡ Zap! Next time!') : '⭐ Safe! Well done!', v.zapped ? 'danger' : 'safe');
+  else if (stage === 'active') {
+    if (v.status === 'over') status('😮 Too many here! Find another zone!', 'danger');
+    else status(v.safe ? '⭐ Safe! Stay here!' : spaces ? '👉 Find a zone with space!' : '👉 Go to a ⭐ zone!', v.safe ? 'safe' : 'danger');
+  } else status(spaces ? 'Look! The number = how many fit!' : 'Look! The ⭐ zones are safe!', '');
 }
 
 const pad = $('#pad');

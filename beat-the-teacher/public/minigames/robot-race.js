@@ -62,7 +62,7 @@ export function createView(canvas) {
     else if (f.kind === 'boost') effects.push({ kind: 'text', id: f.id, text: '🚀 Boost!', born: now, life: 1600, color: '#E8483B' });
     else if (f.kind === 'got-boost') effects.push({ kind: 'text', id: f.id, text: '🚀', born: now, life: 1200 });
     else if (f.kind === 'help') effects.push({ kind: 'help', from: f.from, to: f.to, born: now, life: 2200 });
-    else if (f.kind === 'laser-fire') flash = { born: now, zone: snap?.zone };
+    else if (f.kind === 'laser-fire') flash = { born: now, zones: (snap?.zones || []).filter((z, i) => !f.over.includes(i)) };
   }
 
   function draw(now) {
@@ -78,6 +78,7 @@ export function createView(canvas) {
     g.setTransform(scale, 0, 0, scale, (cw - W * scale) / 2, (ch - H * scale) / 2);
     const t = now / 1000;
     const k = 1 - Math.exp(-dt * 10);
+    if (snap.view === 'room') return drawRoom(now, t, k);
     cam = ease(cam, snap.cam, k);
     const running = !snap.laser && !snap.ended && snap.bot.mode !== 'sleep';
 
@@ -200,6 +201,68 @@ export function createView(canvas) {
       }
     }
   }
+  /** The Laser Room: no robot, no track. Zones (with how many fit), walls, lasers on the walls. */
+  function drawRoom(now, t, k) {
+    const W = snap.w, H = snap.h;
+    g.save();
+    roundRect(g, 0, 0, W, H, 26); g.clip();
+    g.fillStyle = '#211C3F'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(122,108,194,.25)'; g.lineWidth = 2;
+    for (let x = 40; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 40; y < H; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    // laser emitters along the walls, charging
+    const charge = snap.laser === 'active' ? 0.5 + 0.5 * Math.sin(t * 8) : snap.laser === 'warn' ? 0.3 : 0.15;
+    for (let x = 60; x < W; x += 110) for (const y of [8, H - 8]) { g.fillStyle = `rgba(255,90,80,${0.35 + charge * 0.6})`; g.beginPath(); g.arc(x, y, 9 + charge * 5, 0, 7); g.fill(); }
+    for (let y = 70; y < H; y += 110) for (const x of [8, W - 8]) { g.fillStyle = `rgba(255,90,80,${0.35 + charge * 0.6})`; g.beginPath(); g.arc(x, y, 9 + charge * 5, 0, 7); g.fill(); }
+    g.restore();
+    g.lineWidth = 8; g.strokeStyle = '#7A6CC2'; roundRect(g, 4, 4, W - 8, H - 8, 24); g.stroke();
+    // zones
+    for (const z of snap.zones || []) {
+      const p = 1 + Math.sin(t * 6) * 0.03, full = z.cap && z.count >= z.cap;
+      g.save();
+      g.fillStyle = z.over ? `rgba(232,72,59,${0.45 + 0.2 * Math.sin(t * 12)})` : full ? 'rgba(242,183,5,.4)' : 'rgba(46,158,91,.45)';
+      g.beginPath(); g.arc(z.x, z.y, z.r * p, 0, 7); g.fill();
+      g.setLineDash([16, 10]); g.lineDashOffset = -t * 40; g.lineWidth = 6; g.strokeStyle = '#FFFFFF'; g.stroke();
+      g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (z.cap) {
+        g.font = '700 30px Lexend, system-ui'; g.fillStyle = 'rgba(255,255,255,.9)';
+        g.fillText(String(z.cap), z.x, z.y - z.r + 26);
+        for (let i = 0; i < z.cap; i++) { g.fillStyle = i < z.count ? '#FFFFFF' : 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(z.x - (z.cap - 1) * 9 + i * 18, z.y + z.r - 18, 6, 0, 7); g.fill(); }
+        if (z.over) { g.font = '700 22px Lexend, system-ui'; g.fillStyle = '#FFFFFF'; g.fillText('Too many!', z.x, z.y + z.r + 20); }
+      } else { g.font = '700 24px Lexend, system-ui'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText('⭐ SAFE ⭐', z.x, z.y - z.r + 26); }
+    }
+    // walls
+    for (const o of snap.obstacles || []) {
+      g.fillStyle = '#9C95C4'; roundRect(g, o.x, o.y, o.w, o.h, 8); g.fill();
+      g.save(); roundRect(g, o.x, o.y, o.w, o.h, 8); g.clip();
+      g.strokeStyle = 'rgba(31,47,92,.35)'; g.lineWidth = 8;
+      for (let i = -o.h; i < o.w + o.h; i += 22) { g.beginPath(); g.moveTo(o.x + i, o.y); g.lineTo(o.x + i - o.h, o.y + o.h); g.stroke(); }
+      g.restore();
+    }
+    // children
+    const list = [...kids.values()];
+    for (const d of list) { d.dx = ease(d.dx, d.x, k); d.dy = ease(d.dy, d.y, k); d.step += 0.05; }
+    list.sort((a, b) => a.dy - b.dy);
+    for (const d of list) drawRunner(g, { ...d, target: false }, snap.kidR, t, { ...snap, laser: snap.laser }, false);
+    // laser flash: red everywhere except the zones that were safe
+    if (flash) {
+      const age = (now - flash.born) / 1000;
+      if (age > 1.4) flash = null;
+      else {
+        const a = age < 0.15 ? age / 0.15 : Math.max(0, 1 - (age - 0.15) / 1.2);
+        g.save();
+        g.fillStyle = `rgba(232,72,59,${0.6 * a})`;
+        g.beginPath(); g.rect(0, 0, W, H);
+        for (const z of flash.zones) { g.moveTo(z.x + z.r, z.y); g.arc(z.x, z.y, z.r, 0, Math.PI * 2, true); }
+        g.fill('evenodd');
+        g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 6;
+        for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i % 2 ? 0 : W, 70 + i * 90); g.lineTo(i % 2 ? W : 0, 40 + i * 95); g.stroke(); }
+        g.restore();
+      }
+    }
+  }
+
   raf = requestAnimationFrame(draw);
   return { snapshot, fx, destroy() { cancelAnimationFrame(raf); ro.disconnect(); } };
 }
