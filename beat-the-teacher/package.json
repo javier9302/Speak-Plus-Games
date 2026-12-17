@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "test": "node tests/logic.mjs && node tests/server.mjs",
-    "test:browser": "node tests/playthrough.mjs && node tests/race.mjs"
+    "test:browser": "node tests/playthrough.mjs && node tests/race.mjs && node tests/prompt.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt maker · Beat the Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:4px 0 8px}
+  .head h1{margin:2px 0 0;font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em;line-height:1.1}
+  .lead{color:var(--muted);margin:0 0 22px;max-width:70ch}
+  .steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  @media (max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+  .panel h2{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
+  .num{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--primary);color:var(--primary-fg);align-items:center;justify-content:center;font-size:15px;flex:none}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field > label,.legend{font-weight:700;font-size:14px}
+  .hint{font-size:13px;color:var(--muted);margin:0}
+  input[type=text],textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--sky);outline:none}
+  textarea{resize:vertical;min-height:84px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;font-size:14px}
+  .seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .types{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+  .types .tname{font-size:14px}
+  .types .tname small{display:block;color:var(--muted);font-size:12px}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:20px;font-weight:700}
+  .stepper output{min-width:2.2ch;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .total{font-size:14px;font-weight:700}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip-btn{font-size:13px;padding:8px 14px;min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--muted)}
+  .chip-btn:hover{color:var(--fg);border-color:var(--muted)}
+  .names{display:flex;flex-wrap:wrap;gap:4px}
+  .names span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:13px}
+  .warn{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:500;margin:0}
+  #prompt{min-height:360px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5}
+  #answer{min-height:200px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  .copied{color:var(--good);font-weight:700;font-size:14px}
+  .report{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .rep-head{padding:12px 16px;font-weight:700}
+  .rep-head.ok{background:var(--good-soft);color:var(--good)}
+  .rep-head.bad{background:var(--accent-soft);color:var(--accent)}
+  .rep-sec{padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+  .rep-sec ul{margin:0;padding-left:20px}
+  .rep-sec h3{margin:0 0 4px;font-size:14px}
+  .rep-sec.bad h3{color:var(--accent)} .rep-sec.warn h3{color:var(--warn)} .rep-sec.good h3{color:var(--good)}
+  .switch{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;cursor:pointer}
+  .switch input{width:20px;height:20px;accent-color:var(--indigo)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="plus" viewBox="0 0 40 40"><g transform="rotate(12 20 20)"><line x1="20" y1="6" x2="20" y2="34" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/><line x1="6" y1="20" x2="34" y2="20" stroke="#E8483B" stroke-width="8.5" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <header class="head">
+    <div><span class="eyebrow">Beat the Teacher</span><h1>Prompt maker for AI</h1></div>
+    <span class="logo" aria-label="Speak Plus">speak<svg><use href="#plus"/></svg></span>
+  </header>
+  <p class="lead">Fill in your class and topic. Copy the prompt into an AI chat (Claude, ChatGPT…). Paste the answer back here to check it and save <b>quiz.json</b>. Then load it on the teacher page with your pictures.</p>
+
+  <div class="steps">
+    <section class="panel">
+      <h2><span class="num">1</span> Your quiz</h2>
+
+      <div class="field">
+        <label for="topic">Topic</label>
+        <input type="text" id="topic" placeholder="e.g. Animals at the zoo, Food, Clothes, My house…">
+      </div>
+
+      <div class="field">
+        <span class="legend">Children</span>
+        <div class="seg" id="age">
+          <button type="button" data-v="pre" aria-pressed="false">4–6 · can't read yet</button>
+          <button type="button" data-v="early" aria-pressed="true">6–8 · reading a little</button>
+          <button type="button" data-v="readers" aria-pressed="false">8–10 · can read</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="legend">How many of each question</span>
+        <div class="types" id="types"></div>
+        <div class="row"><span class="total" id="total"></span><button class="chip-btn" id="balance" type="button">Suggest a mix for this age</button></div>
+        <p class="warn" id="read-warn" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="words">Target words <span class="hint">(optional)</span></label>
+        <textarea id="words" placeholder="lion, elephant, giraffe, big, small… (commas or new lines)"></textarea>
+      </div>
+      <div class="field">
+        <label for="phrases">Target sentences for the reading questions <span class="hint">(optional)</span></label>
+        <textarea id="phrases" placeholder="What animal is this? It's a lion. Can I have…, please?"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="legend">Pictures</span>
+        <label class="switch"><input type="checkbox" id="have-pics" checked> I already have the pictures</label>
+        <div id="pics-box" class="field">
+          <textarea id="pics" placeholder="lion.jpg, elephant.jpg, giraffe.jpg… (or choose the folder below)"></textarea>
+          <div class="row">
+            <button class="btn btn-ghost btn-sm" id="pick-folder" type="button">📂 Choose the pictures folder</button>
+            <span class="hint">Only the file names are read; nothing is uploaded.</span>
+            <input type="file" id="folder" webkitdirectory multiple hidden>
+          </div>
+          <div class="names" id="pic-names"></div>
+        </div>
+        <p class="hint" id="no-pics-hint" hidden>The AI will invent simple picture names and give you a list of the pictures to find.</p>
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex:1;min-width:160px">
+          <label for="time">Seconds per question</label>
+          <select id="time"><option>15</option><option selected>20</option><option>25</option><option>30</option></select>
+        </div>
+        <div class="field" style="flex:1;min-width:160px">
+          <label for="voice">Voice</label>
+          <select id="voice"><option value="en-US" selected>American (en-US)</option><option value="en-GB">British (en-GB)</option><option value="en-AU">Australian (en-AU)</option></select>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+      <section class="panel">
+        <h2><span class="num">2</span> Copy the prompt</h2>
+        <textarea id="prompt" readonly spellcheck="false"></textarea>
+        <div class="row">
+          <button class="btn btn-primary" id="copy" type="button">Copy the prompt</button>
+          <span class="copied" id="copied" hidden>✓ Copied! Paste it into the AI chat.</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2><span class="num">3</span> Paste the AI's answer</h2>
+        <p class="hint">Paste everything the AI wrote (the JSON can be inside a ```json block). It is checked with the same rules as the game.</p>
+        <textarea id="answer" spellcheck="false" placeholder='{ "title": …, "questions": [ … ] }'></textarea>
+        <div class="report" id="report" hidden></div>
+        <div class="row">
+          <button class="btn btn-primary" id="download" type="button" disabled>Save quiz.json</button>
+          <button class="btn btn-ghost btn-sm" id="fix" type="button" hidden>Copy a "please fix" message for the AI</button>
+          <span class="copied" id="fix-copied" hidden>✓ Copied!</span>
+        </div>
+        <p class="hint">Next: put <b>quiz.json</b> in the same folder as the pictures, and drop the folder on the teacher page.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { parseQuizText, validateQuiz, imageKey, IMAGE_EXT } from '../shared/quiz.js';
+
+const $ = s => document.querySelector(s);
+const KEY = 'sp-btt-prompt-v1';
+const TYPES = [
+  { id: 'listen-to-picture', name: 'Listen → tap the picture', note: 'no text at all: perfect for non-readers' },
+  { id: 'word-to-picture', name: 'Word → tap the picture', note: 'a short question is read aloud' },
+  { id: 'picture-to-word', name: 'Picture → tap the word', note: 'needs reading' },
+  { id: 'text', name: 'Question → tap the sentence', note: 'needs reading (conversation, grammar)' }
+];
+const MIX = { pre: [6, 4, 0, 0], early: [3, 4, 2, 1], readers: [2, 3, 3, 4] };
+
+const state = Object.assign({ topic: '', age: 'early', counts: MIX.early.slice(), words: '', phrases: '', havePics: true, pics: '', time: '20', voice: 'en-US' }, load());
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ } }
+
+// ---- form ----------------------------------------------------------------
+$('#types').innerHTML = TYPES.map((t, i) => `<div class="tname">${t.name}<small>${t.note}</small></div>
+  <div class="stepper"><button type="button" data-i="${i}" data-d="-1" aria-label="Fewer">−</button><output id="c${i}"></output><button type="button" data-i="${i}" data-d="1" aria-label="More">+</button></div>`).join('');
+$('#types').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  state.counts[i] = Math.max(0, Math.min(30, state.counts[i] + Number(b.dataset.d)));
+  update();
+});
+$('#balance').addEventListener('click', () => { state.counts = MIX[state.age].slice(); update(); });
+$('#age').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.age = b.dataset.v;
+  update();
+});
+for (const [id, key] of [['#topic', 'topic'], ['#words', 'words'], ['#phrases', 'phrases'], ['#pics', 'pics'], ['#time', 'time'], ['#voice', 'voice']]) {
+  $(id).value = state[key];
+  $(id).addEventListener('input', () => { state[key] = $(id).value; update(); });
+}
+$('#have-pics').checked = state.havePics;
+$('#have-pics').addEventListener('change', () => { state.havePics = $('#have-pics').checked; update(); });
+$('#pick-folder').addEventListener('click', () => $('#folder').click());
+$('#folder').addEventListener('change', e => {
+  const names = [...e.target.files].map(f => imageKey(f.name)).filter(n => IMAGE_EXT.test(n) && !n.startsWith('.'));
+  state.pics = [...new Set(names)].sort().join(', ');
+  $('#pics').value = state.pics;
+  e.target.value = '';
+  update();
+});
+
+const list = s => [...new Set(String(s).split(/[,\n、;]+/).map(x => x.trim()).filter(Boolean))];
+const picNames = () => list(state.pics).map(imageKey).filter(n => IMAGE_EXT.test(n));
+
+function update() {
+  for (const b of $('#age').children) b.setAttribute('aria-pressed', String(b.dataset.v === state.age));
+  state.counts.forEach((c, i) => { $('#c' + i).textContent = c; });
+  const total = state.counts.reduce((a, b) => a + b, 0);
+  $('#total').textContent = `${total} question${total === 1 ? '' : 's'}`;
+  const reading = state.counts[2] + state.counts[3];
+  const w = $('#read-warn');
+  w.hidden = !(state.age === 'pre' && reading > 0);
+  w.textContent = '⚠️ Children who can\'t read yet will need help with the "word" and "sentence" questions.';
+  $('#pics-box').hidden = !state.havePics;
+  $('#no-pics-hint').hidden = state.havePics;
+  const names = picNames();
+  $('#pic-names').innerHTML = state.havePics && names.length ? names.map(n => `<span>${n}</span>`).join('') + `<span style="border:0;background:none;color:var(--muted)">${names.length} pictures</span>` : '';
+  $('#prompt').value = makePrompt();
+  save();
+  check();
+}
+
+// ---- the prompt ------------------------------------------------------------
+const AGES = {
+  pre: 'Children aged 4 to 6, English learners in Japan. They CANNOT read yet: everything they need must be in the pictures or read aloud.',
+  early: 'Children aged 6 to 8, English learners in Japan. They are just starting to read: very short, simple words and sentences.',
+  readers: 'Children aged 8 to 10, English learners in Japan. They can read simple English sentences.'
+};
+
+function makePrompt() {
+  const total = state.counts.reduce((a, b) => a + b, 0);
+  const words = list(state.words), phrases = list(state.phrases), pics = picNames();
+  const mix = TYPES.map((t, i) => (state.counts[i] ? `- ${state.counts[i]} × "${t.id}"` : null)).filter(Boolean).join('\n');
+  const picturesUsed = state.counts[0] + state.counts[1] + state.counts[2] > 0;
+  let pictures;
+  if (state.havePics && pics.length) {
+    pictures = `PICTURES: use ONLY these picture files, with these exact names:\n${pics.join(', ')}\n` +
+      `Every "answer" and "image" that is a picture must be one of them. Use each picture for at most one question's answer if you can. ` +
+      `Pictures you don't use are fine: the game uses them as extra wrong answers.` +
+      (pics.length < 4 && picturesUsed ? `\nThere are fewer than 4 pictures, so picture questions will have fewer than 4 answers.` : '');
+  } else if (picturesUsed) {
+    pictures = `PICTURES: I don't have the pictures yet. Invent simple file names: lowercase, no spaces, "-" between words, ending in .jpg (e.g. "ice-cream.jpg"). ` +
+      `Use 4 to 8 extra pictures of the same topic that are not answers (they become wrong answers). ` +
+      `AFTER the JSON, give me a list of every picture I need to find, one per line: file name – what the picture should show.`;
+  } else pictures = 'PICTURES: this quiz has only "text" questions, so no pictures are needed (an optional "image" can be left out).';
+
+  return `Write a quiz file for my classroom game "Beat the Teacher". Give me ONE JSON file (quiz.json).
+
+CLASS: ${AGES[state.age]}
+TOPIC: ${state.topic.trim() || '(choose a simple, fun topic for young children)'}
+${words.length ? `TARGET WORDS (use them): ${words.join(', ')}\n` : ''}${phrases.length ? `TARGET SENTENCES (use them in "text" questions): ${phrases.join(' / ')}\n` : ''}
+QUESTIONS: exactly ${total} questions:
+${mix || '- (any mix)'}
+Mix the types and start with the easiest ones. Short, common words. Never trick questions.
+
+${pictures}
+
+THE FORMAT (follow it exactly):
+{
+  "title": "Short title",
+  "defaultTime": ${Number(state.time)},
+  "voice": "${state.voice}",
+  "questions": [ ... ]
+}
+
+The 4 question types:
+1. "listen-to-picture": the tablet READS ALOUD a word, the child taps the right picture. No text is shown at all.
+   { "type": "listen-to-picture", "say": "banana", "answer": "banana.jpg" }
+2. "word-to-picture": a short question is shown and read aloud, the child taps the right picture.
+   { "type": "word-to-picture", "prompt": "Which one is a fork?", "say": "fork", "answer": "fork.jpg" }
+3. "picture-to-word": the child sees a picture and taps the right word.
+   { "type": "picture-to-word", "prompt": "What is this?", "image": "spoon.jpg", "answer": "spoon" }
+4. "text": a question with 2 to 4 written answers. "correct" = the number of the right answer, counting from 0 (0 = the first).
+   { "type": "text", "prompt": "What do you say to the waiter?", "image": "waiter.jpg", "answers": ["Can I have the menu, please?", "Give menu!", "Menu me."], "correct": 0 }
+
+Rules:
+- Wrong answers for picture questions are chosen by the game from the other pictures. To fix tricky ones (similar things), add "wrong": ["a.jpg", "b.jpg"] (1 to 3 pictures). For "picture-to-word" you can add "wrong": ["word", "word", "word"] (other words from the topic, never the answer).
+- "image" is optional in "text" questions; leave it out if there is no good picture.
+- "text" answers: one clearly right, the others clearly wrong or a bit funny, always kind. You may always put the right answer first (the game shuffles the buttons).
+- Optional "time": 25 on a question = more seconds for that question (5 to 120). Give long "text" questions 25 or 30.
+- Only these fields: type, prompt, say, image, answer, answers, correct, wrong, time. No comments in the JSON.
+- Valid JSON: double quotes, commas between items, no comma after the last item.
+
+ANSWER: only the JSON in one \`\`\`json code block${!(state.havePics && pics.length) && picturesUsed ? ', then the list of pictures' : ''}. No other explanation.`;
+}
+
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#prompt').value); }
+  catch { $('#prompt').select(); document.execCommand('copy'); }
+  $('#copied').hidden = false;
+  setTimeout(() => { $('#copied').hidden = true; }, 2500);
+});
+
+// ---- checking the AI's answer ------------------------------------------------
+let lastJson = null;
+/** The JSON part of what the AI wrote: a ```json block, or from the first { to the last }. */
+function extractJson(text) {
+  const block = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (block) return block[1].trim();
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  return a >= 0 && b > a ? text.slice(a, b + 1) : text.trim();
+}
+
+function check() {
+  const raw = $('#answer').value.trim();
+  const box = $('#report');
+  $('#download').disabled = true;
+  $('#fix').hidden = true;
+  lastJson = null;
+  if (!raw) { box.hidden = true; return; }
+  const parsed = parseQuizText(extractJson(raw));
+  let r;
+  const pics = state.havePics ? picNames() : null;
+  if (parsed.error) r = { ok: false, errors: [parsed.error], warnings: [], missing: [], unused: [] };
+  else {
+    // Without our own picture list, every picture name the AI used counts as present.
+    const used = [];
+    if (!pics || !pics.length) for (const q of parsed.json.questions || []) for (const k of ['answer', 'image']) if (typeof q?.[k] === 'string' && IMAGE_EXT.test(q[k])) used.push(q[k]);
+    for (const q of parsed.json.questions || []) for (const w of Array.isArray(q?.wrong) ? q.wrong : []) if ((!pics || !pics.length) && typeof w === 'string' && IMAGE_EXT.test(w)) used.push(w);
+    r = validateQuiz(parsed.json, pics && pics.length ? pics : [...new Set(used.map(imageKey))]);
+    lastJson = parsed.json;
+  }
+  const missingOk = !(state.havePics && picNames().length);
+  const ok = r.errors.length === 0 && (missingOk || r.missing.length === 0);
+  let html = `<div class="rep-head ${ok ? 'ok' : 'bad'}">${ok ? `✅ Looks good: “${esc(r.quiz?.title || '')}”, ${r.quiz?.questions.length || 0} questions` : '❌ Some things need fixing'}</div>`;
+  if (r.errors.length) html += `<div class="rep-sec bad"><h3>❌ Errors</h3><ul>${r.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
+  if (!missingOk && r.missing.length) html += `<div class="rep-sec bad"><h3>❌ Pictures that are not in your list</h3><ul>${r.missing.map(m => `<li><b>${esc(m.name)}</b> — question ${m.questions.join(', ')}</li>`).join('')}</ul></div>`;
+  if (r.warnings.length) html += `<div class="rep-sec warn"><h3>⚠️ Notes</h3><ul>${r.warnings.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
+  if (ok && r.quiz) {
+    const n = {}; for (const q of r.quiz.questions) n[q.type] = (n[q.type] || 0) + 1;
+    html += `<div class="rep-sec good"><h3>Questions</h3>${TYPES.map(t => `${t.name}: <b>${n[t.id] || 0}</b>`).join(' · ')}</div>`;
+  }
+  box.innerHTML = html;
+  box.hidden = false;
+  $('#download').disabled = !ok;
+  $('#fix').hidden = ok;
+  check.problems = [...r.errors, ...(!missingOk ? r.missing.map(m => `The picture "${m.name}" (question ${m.questions.join(', ')}) is not in my list. Use only: ${picNames().join(', ')}.`) : [])];
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('#answer').addEventListener('input', check);
+
+$('#fix').addEventListener('click', async () => {
+  const msg = `The quiz.json has some problems. Please fix them and give me the whole corrected JSON again in one \`\`\`json block:\n- ${check.problems.join('\n- ')}`;
+  try { await navigator.clipboard.writeText(msg); } catch { /* ignore */ }
+  $('#fix-copied').hidden = false;
+  setTimeout(() => { $('#fix-copied').hidden = true; }, 2500);
+});
+
+$('#download').addEventListener('click', () => {
+  if (!lastJson) return;
+  const blob = new Blob([JSON.stringify(lastJson, null, 2) + '\n'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'quiz.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+update();
+</script>
+</body>
+</html>

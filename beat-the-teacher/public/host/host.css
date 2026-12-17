@@ -19,6 +19,8 @@
 .hint{font-size:13px;color:var(--muted);margin:0}
 .chip-btn{font-size:13px;padding:8px 14px;min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--muted)}
 .chip-btn:hover{color:var(--fg);border-color:var(--muted)}
+a.chip-btn{text-decoration:none;display:inline-flex;align-items:center}
+.head-btns{display:flex;gap:6px;flex-wrap:wrap}
 
 /* Drop zone */
 .drop{border:2.5px dashed var(--line);border-radius:16px;padding:22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .15s,background .15s}

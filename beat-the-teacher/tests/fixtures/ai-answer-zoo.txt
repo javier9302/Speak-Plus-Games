@@ -1,0 +1,30 @@
+```json
+{
+  "title": "Animals at the Zoo",
+  "defaultTime": 20,
+  "voice": "en-US",
+  "questions": [
+    { "type": "listen-to-picture", "say": "lion", "answer": "lion.jpg" },
+    { "type": "word-to-picture", "prompt": "Which one is an elephant?", "say": "elephant", "answer": "elephant.jpg" },
+    { "type": "listen-to-picture", "say": "monkey", "answer": "monkey.jpg" },
+    { "type": "word-to-picture", "prompt": "Which one is a giraffe?", "say": "giraffe", "answer": "giraffe.jpg" },
+    { "type": "picture-to-word", "prompt": "What is this?", "image": "penguin.jpg", "answer": "penguin", "wrong": ["lion", "monkey", "zebra"] },
+    { "type": "listen-to-picture", "say": "zebra", "answer": "zebra.jpg", "wrong": ["horse.jpg"] },
+    { "type": "word-to-picture", "prompt": "Which one can swim?", "say": "swim", "answer": "penguin.jpg", "wrong": ["giraffe.jpg", "elephant.jpg", "monkey.jpg"] },
+    { "type": "picture-to-word", "prompt": "What is this?", "image": "snake.jpg", "answer": "snake" },
+    { "type": "word-to-picture", "prompt": "Which one is big?", "say": "big", "answer": "elephant.jpg", "wrong": ["mouse.jpg"] },
+    { "type": "text", "prompt": "What animal is this?", "image": "lion.jpg", "answers": ["It's a lion.", "It's a banana.", "It's a car."], "correct": 0, "time": 25 }
+  ]
+}
+```
+
+Pictures to find:
+- lion.jpg – a lion
+- elephant.jpg – an elephant
+- monkey.jpg – a monkey
+- giraffe.jpg – a giraffe
+- penguin.jpg – a penguin
+- zebra.jpg – a zebra
+- snake.jpg – a snake
+- horse.jpg – a horse (looks like a zebra, a good wrong answer)
+- mouse.jpg – a small mouse
