@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Prize Meter – Display</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/display.css">
+</head>
+<body class="display">
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <div class="lights" id="lights" aria-hidden="true"></div>
+
+    <header class="top">
+      <div class="logo-slot">
+        <img id="logo" alt="">
+        <span id="logoText" class="logo-text" hidden></span>
+      </div>
+      <div class="event" id="eventTitle"></div>
+      <div class="badges">
+        <span id="badgeDemo" class="badge demo" hidden>DEMO</span>
+        <span id="badgeMute" class="badge" hidden>🔇</span>
+        <span id="badgeLink" class="badge warn" hidden>Open control.html</span>
+      </div>
+    </header>
+
+    <section class="title">
+      <div class="stage-no" id="stageNo"></div>
+      <h1 id="stageTitle"></h1>
+      <p class="instruction" id="instruction"></p>
+    </section>
+
+    <section class="score">
+      <div class="points" id="pointsBox"><span id="pts">0</span><span class="slash">/</span><span id="tgt">100</span></div>
+      <div class="drain" id="drain">
+        <span class="flake">❄️</span>
+        <span class="drain-text"><span id="drainLabel"></span><b id="drainSec">30</b><small>s</small></span>
+        <span class="drain-amount" id="drainAmount">−1</span>
+      </div>
+      <div class="paused-tag" id="pausedTag" hidden></div>
+    </section>
+
+    <section class="meter" id="meter"></section>
+
+    <section class="ticker" id="ticker" aria-live="polite"></section>
+
+    <!-- floating numbers, flashes -->
+    <div id="flash" class="flash"></div>
+    <div id="penaltyPop" class="penalty-pop" hidden></div>
+    <div id="bonusPop" class="bonus-pop" hidden></div>
+
+    <!-- STAGE CLEAR -->
+    <div id="ovClear" class="overlay clear" hidden>
+      <div class="clear-title" id="clearTitle"></div>
+      <div class="gift-stage">
+        <div class="gift big" id="bigGift">
+          <div class="lid"><span class="bow"></span></div>
+          <div class="box"></div>
+        </div>
+        <div class="reward" id="reward"></div>
+      </div>
+      <div class="clear-sub" id="clearSub"></div>
+      <div id="confetti" class="confetti"></div>
+    </div>
+
+    <!-- CLOSING -->
+    <div id="ovClosing" class="overlay closing" hidden>
+      <div class="closing-text" id="closingText"></div>
+      <div class="closing-score" id="closingScore"></div>
+    </div>
+  </div>
+
+  <button id="soundGate" class="sound-gate" type="button">🔊 Click here to turn on sound · F = fullscreen</button>
+
+  <script src="config.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/bus.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/display.js"></script>
+</body>
+</html>

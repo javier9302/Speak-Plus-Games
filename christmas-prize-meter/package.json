@@ -1,0 +1,11 @@
+{
+  "name": "christmas-prize-meter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared class progress bar for a Christmas party. Open control.html; no build needed.",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node tests/engine.test.mjs",
+    "test:browser": "node tests/browser.mjs"
+  }
+}

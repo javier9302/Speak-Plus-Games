@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Prize Meter – Teacher panel</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/control.css">
+</head>
+<body class="control">
+  <header class="bar">
+    <div class="brand">🎄 <b>Prize Meter</b> <span class="muted">Teacher panel</span></div>
+    <div class="link" id="link"></div>
+    <div class="bar-actions">
+      <button type="button" id="openDisplay" class="ghost">🖥 Open display</button>
+      <button type="button" id="demoBtn" class="ghost toggle">🧪 Demo ×10</button>
+      <button type="button" id="muteBtn" class="ghost toggle">🔊 Sound <kbd>M</kbd></button>
+    </div>
+  </header>
+  <div id="dupWarn" class="dup-warn" hidden>⚠ Another teacher panel is open. Close one of them, or the points will get mixed up.</div>
+
+  <main class="layout">
+    <section class="main">
+      <div class="status-card" id="statusCard">
+        <div class="status-left">
+          <div class="status-stage" id="statusStage"></div>
+          <div class="status-chip" id="statusChip"></div>
+        </div>
+        <div class="status-points"><span id="sPts">0</span><small> / <span id="sTgt">100</span></small></div>
+        <div class="status-right">
+          <div class="mini"><div class="mini-fill" id="miniFill"></div><div class="mini-bonus" id="miniBonus"></div></div>
+          <div class="drain-line" id="drainLine"></div>
+        </div>
+      </div>
+
+      <div class="flow">
+        <button type="button" class="big primary" id="nextBtn"></button>
+        <button type="button" class="big" id="pauseBtn"></button>
+        <button type="button" class="big" id="undoBtn"></button>
+        <button type="button" class="big gold" id="hideBtn" hidden></button>
+      </div>
+
+      <div id="actions" class="actions"></div>
+
+      <div class="extras">
+        <div class="penalties" id="penalties"></div>
+        <form class="custom" id="customForm" autocomplete="off">
+          <label for="customInput">Custom amount <kbd>I</kbd></label>
+          <div class="custom-row">
+            <input id="customInput" type="number" inputmode="numeric" step="1" placeholder="e.g. 7 or -4">
+            <button type="submit" class="add" id="customAdd">＋ Add</button>
+            <button type="button" class="sub" id="customSub">− Subtract</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <h2>⏱ Timers</h2>
+        <div class="session" id="session"></div>
+        <ol class="phases" id="phases"></ol>
+        <div class="over-warn" id="overWarn" hidden></div>
+      </div>
+      <div class="card log-card">
+        <h2>📝 Action log</h2>
+        <ol class="log" id="log"></ol>
+      </div>
+      <div class="card danger">
+        <h2>Reset</h2>
+        <div class="danger-row">
+          <button type="button" id="resetStage">↺ Reset current stage</button>
+          <button type="button" id="resetAll">⟲ Reset ALL</button>
+        </div>
+      </div>
+      <details class="card keys">
+        <summary>⌨️ Keyboard shortcuts</summary>
+        <div id="keyList"></div>
+      </details>
+    </aside>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box">
+      <p id="modalText"></p>
+      <div class="modal-row">
+        <button type="button" id="modalNo">Cancel</button>
+        <button type="button" id="modalYes" class="danger-btn">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/bus.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/control.js"></script>
+</body>
+</html>

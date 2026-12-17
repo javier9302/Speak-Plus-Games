@@ -136,6 +136,13 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - En internet (opcional): servicio `word-catapult` en `render.yaml` (Singapur, `rootDir: word-catapult`, `healthCheckPath: /health`); pasos en `word-catapult/docs/RENDER.md`. Con `TEACHER_PIN` el panel del profesor (`hello {pin}` → `needPin`) y los CSV (`?pin=`) piden PIN; sin él (red local) no. El QR usa `PUBLIC_URL` o `RENDER_EXTERNAL_URL` en vez de la IP local. Una sola partida en memoria: una instancia.
 - Tras cambiar reglas: `npm test` dentro de `word-catapult/` (juega una partida con profesor, 4 tablets y el proyector simulados).
 
+## Christmas Prize Meter (carpeta `christmas-prize-meter/`)
+
+- Barra de progreso compartida para la fiesta de Navidad de **otra escuela (Knock)**: **sin la marca Speak Plus**, sin tarjeta en el hub y sin enlazar `../shared/`. Hueco para logo en `assets/logo.png` (si falta, sale el nombre de la escuela). Documentación en inglés y japonés en `christmas-prize-meter/README.md`.
+- HTML/CSS/JS sin build ni servidor; funciona con `file://` y sin internet (sin Google Fonts). Dos ventanas del mismo navegador: `control.html` (profesor, dueño del estado) e `index.html` (proyector, 1920×1080 escalado). Enlace en `js/bus.js` (BroadcastChannel + localStorage); las teclas pulsadas en el proyector se reenvían al panel; el sonido (Web Audio, `js/sound.js`) suena en el proyector.
+- Todo lo ajustable en `config.js` (etapas, estaciones, botones, teclas, drenaje, premios, bonus, tiempos, textos). Reglas sin DOM en `js/engine.js`; estado en localStorage con la clave `storageKey` (`knock-prize-meter-v1`).
+- Tras cambiar reglas o `config.js`: `node christmas-prize-meter/tests/engine.test.mjs` (también comprueba teclas repetidas); partida completa en Chromium: `node christmas-prize-meter/tests/browser.mjs`.
+
 ## En internet (`render.yaml`, `shared/online.js`)
 
 - Un solo blueprint de Render (`render.yaml`) con seis servicios: `speak-plus-games` (sitio estático con el hub y todos los juegos de páginas sueltas, nunca duerme) y los cinco juegos con servidor (`lantern-island`, `speak-plus-city`, `stealth-squad`, `robot-run` = Beat the Teacher, `word-catapult`). Un juego nuevo con servidor = una entrada más en el mismo archivo.
