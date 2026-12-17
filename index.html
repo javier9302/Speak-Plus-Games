@@ -195,10 +195,10 @@
           <h2>Beat the Teacher</h2>
           <p>A quiz on tablets for young learners: the whole class is one team against your robot. Right answers are fuel to run away from it, and the laser sends everybody to the safe zone.</p>
           <div class="tags"><span class="tag">Vocabulary</span><span class="tag">Listening</span><span class="tag">Co-op</span><span class="tag">Tablets</span><span class="tag">Ages 4–10</span></div>
-          <p class="tg-note">Runs on a small server: double-click <b>start.command</b> in the <b>beat-the-teacher</b> folder, or use the online version.</p>
+          <p class="tg-note" id="btt-local-note">Runs on a small server: double-click <b>start.command</b> in the <b>beat-the-teacher</b> folder, or use the online version.</p>
           <div class="game-actions">
-            <a class="btn btn-primary" href="beat-the-teacher/index.html">Play Beat the Teacher</a>
-            <a class="btn btn-ghost" data-online="robot-run" data-path="/host" hidden>Play online</a>
+            <a class="btn btn-primary" id="btt-play" href="beat-the-teacher/index.html">Play Beat the Teacher</a>
+            <a class="btn btn-ghost" id="btt-online" data-online="robot-run" data-path="/host" hidden>Play online</a>
           </div>
         </div>
       </article>
@@ -239,6 +239,14 @@ for (const a of document.querySelectorAll('[data-online]')) {
 }
 for (const n of document.querySelectorAll('[data-offline]'))
   n.hidden = !!((window.SP_ONLINE || {})[n.dataset.offline] || '').trim();
+// On the hub website, Beat the Teacher can only run online: its main button goes straight there.
+const bttOnline = document.querySelector('#btt-online');
+const onLaptop = location.protocol === 'file:' || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/.test(location.hostname);
+if (!bttOnline.hidden && !onLaptop) {
+  document.querySelector('#btt-play').href = bttOnline.href;
+  bttOnline.hidden = true;
+  document.querySelector('#btt-local-note').hidden = true;
+}
 // Trade Gate and Speak Plus City load JSON and ES modules, so they need a server.
 if (location.protocol === 'file:') for (const id of ['#tg-file-note', '#spc-file-note']) document.querySelector(id).hidden = false;
 </script>

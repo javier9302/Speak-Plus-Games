@@ -56,11 +56,19 @@
     </section>
   </div>
 </div>
+<script src="../shared/online.js"></script>
 <script>
-// The online address is remembered in this browser (localStorage, never required).
+// The online address comes from shared/online.js; a teacher can also type one, remembered in localStorage.
 const KEY = 'sp-btt-online-v1';
 const input = document.getElementById('online');
-try { input.value = localStorage.getItem(KEY) || ''; } catch { /* private mode */ }
+const known = ((window.SP_ONLINE || {})['robot-run'] || '').trim().replace(/\/+$/, '');
+// Opened from the hub website (not file:// or a laptop on the classroom network): the laptop
+// option can't work there, so go straight to the online game.
+const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/.test(location.hostname);
+if (known && /^https?:$/.test(location.protocol) && !local) location.replace(known + '/host');
+let saved = '';
+try { saved = localStorage.getItem(KEY) || ''; } catch { /* private mode */ }
+input.value = saved || known;
 document.getElementById('go').addEventListener('click', () => {
   let url = input.value.trim().replace(/\/+$/, '');
   if (!url) return input.focus();
