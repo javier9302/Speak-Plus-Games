@@ -172,7 +172,7 @@ export class Classroom {
     const clean = cleanText(name, MAX_NAME);
     if (!clean) return { error: 'Please type your name.' };
     const room = this.findByPin(pin);
-    if (!room) return { error: 'No room with this PIN. Please check the PIN with your teacher.' };
+    if (!room) return { error: 'No room with this PIN. Please check the PIN with your teacher.', badPin: true };
     const student = {
       id: newId(),
       token: newId(16), // the phone keeps this to come back after sleep or a reload

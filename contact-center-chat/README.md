@@ -5,8 +5,12 @@ A chat app for contact center role-plays in class. Students use their phones as
 customer yourself when needed, put any chat on the projector, and export the
 transcripts after class.
 
-It runs **on your Mac, on the classroom Wi-Fi, with no internet**. Students
-install nothing and make no accounts: they scan a QR code and type a PIN.
+It runs in two ways:
+- **Online** on Render, with the Speak Plus Games hub: students join from any
+  Wi-Fi or mobile data (see **6. Online on Render**).
+- **On your Mac, on the classroom Wi-Fi, with no internet** (sections 1–3).
+
+Students install nothing and make no accounts: they scan a QR code and type a PIN.
 
 ---
 
@@ -186,6 +190,42 @@ or you **Remove** them in the full-size room.
 
 **The Mac goes to sleep.** Keep it plugged in, or in System Settings → Lock Screen
 set "Turn display off" to a longer time during class.
+
+---
+
+## 6. Online on Render
+
+The app is the `contact-center-chat` service in `render.yaml` (in the main
+folder of the repository), next to the hub and the other games.
+
+**First time:**
+1. In the Render dashboard, open the **Blueprint** of this repository and click
+   **Sync** (or **Manual sync**). Render sees the new `contact-center-chat` service.
+2. Render asks for **TEACHER_PASSWORD**: type the password you want for the
+   dashboard. Online, the password in `config.json` is **not used**, because
+   anybody can read that file in the repository. Without TEACHER_PASSWORD
+   the app does not start (the log says so).
+3. When the deploy is green, copy the service address from the top of its page
+   (like `https://contact-center-chat-xxxx.onrender.com`) and check that it is
+   the same as the `contact-center-chat` line in `shared/online.js`. If not, fix
+   that line: the hub card uses it for its buttons.
+
+**In class:** open the hub → *Contact Center Chat* → **Open teacher dashboard**.
+The QR code on the dashboard now shows the online address. **Projector screen**
+on the card opens the projector window (log in on the dashboard first, in the
+same browser).
+
+**Good to know about the free plan:**
+- It **sleeps after 15 minutes** without visits. The first visit then takes
+  about a minute. Open the dashboard a few minutes before class.
+- Rooms and chats live **in memory**: if the service sleeps, restarts or you
+  deploy a new version, they are gone. **Export all before the end of class.**
+  (The `exports/` folder online is not kept either: use the downloads.)
+  The paid "Starter" plan stays awake.
+- Wrong passwords and wrong PINs are limited (10 passwords / 15 PINs per
+  10 minutes from one device), so nobody can guess them by trying.
+- To change the password later: the service → **Environment** →
+  TEACHER_PASSWORD → Save (Render restarts the app).
 
 ---
 

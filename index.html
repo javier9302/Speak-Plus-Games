@@ -243,9 +243,10 @@
           <h2>Contact Center Chat</h2>
           <p>Customer service role-plays on phones: students are the Agent and the Customer (or you are the customer). Watch every room live, put a chat on the projector and print the transcripts.</p>
           <div class="tags"><span class="tag">Role-play</span><span class="tag">Writing</span><span class="tag">Pairs</span><span class="tag">Phones</span></div>
-          <p class="tg-note">Runs on your Mac, with no internet: double-click <b>start.command</b> in the contact-center-chat folder (see its README).</p>
+          <p class="tg-note" data-offline="contact-center-chat" hidden>Not online yet. Run <b>npm install &amp;&amp; npm start</b> in the contact-center-chat folder, or put it on Render and add its address to <b>shared/online.js</b>.</p>
           <div class="game-actions">
-            <a class="btn btn-primary" href="http://localhost:3000/teacher">Open teacher dashboard</a>
+            <a class="btn btn-primary" data-online="contact-center-chat" data-path="/teacher" hidden>Open teacher dashboard</a>
+            <a class="btn btn-ghost" data-online="contact-center-chat" data-path="/projector" hidden>Projector screen</a>
           </div>
         </div>
       </article>

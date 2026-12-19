@@ -43,9 +43,15 @@ function readJson(file) {
 export function loadConfig(file = path.join(appDir, 'config.json')) {
   const c = readJson(file);
   const colors = c.brand?.colors || {};
+  // Online (Render): RENDER_EXTERNAL_URL is set by Render; PUBLIC_URL works on any host.
+  const publicUrl = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '') || null;
   return {
     port: Number(process.env.PORT || c.port || 3000),
-    teacherPassword: String(c.teacherPassword || 'speakplus'),
+    // Online, the password comes from the TEACHER_PASSWORD setting on Render:
+    // config.json is in the repository, so anybody could read the password there.
+    teacherPassword: String(process.env.TEACHER_PASSWORD || c.teacherPassword || 'speakplus'),
+    passwordFromEnv: !!process.env.TEACHER_PASSWORD,
+    publicUrl, // null = on the classroom Wi-Fi (the QR shows this computer's address)
     idleMinutes: Number(c.idleMinutes) || 2,
     brand: {
       schoolName: c.brand?.schoolName || 'Speak Plus',
@@ -197,6 +203,7 @@ export function startServer({
 
   const port0 = () => server.address()?.port || port;
   const joinUrl = () => {
+    if (config.publicUrl) return `${config.publicUrl}/`;
     const lan = lanAddresses()[0];
     return `http://${lan ? lan.address : 'localhost'}:${port0()}/`;
   };
@@ -220,10 +227,23 @@ export function startServer({
     const svg = await QRCode.toString(joinUrl(), { type: 'svg', margin: 1, color: { dark: c.primary, light: '#ffffff' } });
     res.type('image/svg+xml').send(svg);
   });
-  app.get('/join-url', (req, res) => res.json({ url: joinUrl(), all: lanAddresses().map((a) => `http://${a.address}:${port0()}/`) }));
+  app.get('/join-url', (req, res) => res.json({ url: joinUrl() }));
+  app.get('/health', (req, res) => res.send('ok')); // Render checks this
 
+  // Online, anybody can reach the login: allow only 10 wrong passwords per address per 10 minutes.
+  app.set('trust proxy', 1); // Render's proxy gives the real address of the browser
+  const wrongLogins = new Map(); // ip → { count, since }
   app.post('/api/login', (req, res) => {
+    const now = Date.now();
+    const w = wrongLogins.get(req.ip);
+    if (w && now - w.since > 10 * 60 * 1000) wrongLogins.delete(req.ip);
+    if ((wrongLogins.get(req.ip)?.count || 0) >= 10) {
+      return res.status(429).json({ error: 'Too many wrong passwords. Wait 10 minutes.' });
+    }
     if (String(req.body?.password ?? '') === config.teacherPassword) return res.json({ key: teacherKey });
+    const entry = wrongLogins.get(req.ip) || { count: 0, since: now };
+    entry.count += 1;
+    wrongLogins.set(req.ip, entry);
     res.status(401).json({ error: 'Wrong password.' });
   });
 
@@ -298,6 +318,11 @@ export function startServer({
 }
 
 async function printWelcome(url, port, config) {
+  if (config.publicUrl) {
+    console.log(`\n  ✅  Speak Plus Contact Center Chat is online.`);
+    console.log(`  Teacher dashboard: ${config.publicUrl}/teacher   ·   Students open: ${url}\n`);
+    return;
+  }
   const others = lanAddresses().slice(1).map((a) => `http://${a.address}:${port}/`);
   console.log('\n  ✅  Speak Plus Contact Center Chat is running.\n');
   console.log(`  Teacher dashboard (on this Mac):  http://localhost:${port}/teacher`);
@@ -324,6 +349,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     config = loadConfig();
   } catch (err) {
     console.error(`\n❌  ${err.message}\n`);
+    process.exit(1);
+  }
+  // Online, never use the password written in config.json (the repository is public).
+  if (config.publicUrl && !config.passwordFromEnv) {
+    console.error(
+      '\n❌  Online, the app needs a teacher password set on the server, not the one in config.json.\n' +
+        '   On Render: open the contact-center-chat service → Environment → add TEACHER_PASSWORD → Save.\n',
+    );
     process.exit(1);
   }
   startServer({ config }).catch((err) => {

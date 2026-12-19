@@ -64,6 +64,21 @@ export function setupSockets({ io, classroom, keyOk, save, scenarios, exportSnap
     }
   };
 
+  // Online, anybody could try PINs one by one: allow 15 wrong PINs per address per 10 minutes.
+  const wrongPins = new Map(); // ip → { count, since }
+  const ipOf = (socket) =>
+    String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim();
+  const tooManyPins = (ip) => {
+    const w = wrongPins.get(ip);
+    if (w && Date.now() - w.since > 10 * 60 * 1000) wrongPins.delete(ip);
+    return (wrongPins.get(ip)?.count || 0) >= 15;
+  };
+  const wrongPin = (ip) => {
+    const w = wrongPins.get(ip) || { count: 0, since: Date.now() };
+    w.count += 1;
+    wrongPins.set(ip, w);
+  };
+
   // ---------- Connections ----------
 
   io.on('connection', (socket) => {
@@ -102,10 +117,19 @@ export function setupSockets({ io, classroom, keyOk, save, scenarios, exportSnap
     const me = () => classroom.students.get(socket.data.studentId) || null;
 
     socket.on('join', safe(({ name, pin }) => {
-      const old = me();
-      if (old) classroom.removeStudent(old.id); // joining again = leave the old room
+      const ip = ipOf(socket);
+      if (tooManyPins(ip)) return { error: 'Too many wrong PINs. Please ask your teacher, then wait a few minutes.' };
       const result = classroom.join({ name, pin });
-      if (result.error) return { error: result.error };
+      if (result.error) {
+        if (result.badPin) wrongPin(ip);
+        return { error: result.error };
+      }
+      const old = me();
+      if (old) {
+        classroom.removeStudent(old.id); // joining again = leave the old room
+        closeStudent(old.id, old.roomId, 'left');
+        changed(old.roomId);
+      }
       attach(socket, result.student);
       changed(result.room.id);
       return { ok: true, token: result.student.token };

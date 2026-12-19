@@ -27,7 +27,9 @@ $('#login-form').addEventListener('submit', async (e) => {
     body: JSON.stringify({ password: $('#password').value }),
   });
   if (!res.ok) {
-    $('#login-error').hidden = false;
+    const err = $('#login-error');
+    err.textContent = res.status === 429 ? 'Too many wrong passwords. Please wait 10 minutes.' : 'Wrong password.';
+    err.hidden = false;
     return;
   }
   key = (await res.json()).key;

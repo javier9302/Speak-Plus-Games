@@ -1,12 +1,12 @@
 # Render blueprint: puts the games that use phones online, so students join with
 # mobile data or any Wi-Fi. Step-by-step instructions: lantern-island/docs/RENDER.md
-# Commands/stealth-squad/docs/DEPLOY.md and word-catapult/docs/RENDER.md
+# Commands/stealth-squad/docs/DEPLOY.md, word-catapult/docs/RENDER.md and contact-center-chat/README.md
 #
-# Six services from one blueprint:
+# Seven services from one blueprint:
 #   - speak-plus-games: the hub menu and every plain-page game (Word Drop, City Run,
 #     Trade Gate, Speak Plus City without phones, Dress Up Buddy, Escape Room).
 #     A static site: free, never sleeps.
-#   - lantern-island, speak-plus-city, stealth-squad, robot-run, word-catapult: the games that
+#   - lantern-island, speak-plus-city, stealth-squad, robot-run, word-catapult, contact-center-chat: the games that
 #     run their own server (phones or tablets join them). After the first deploy, copy their addresses into
 #     shared/online.js so the hub cards link to them.
 # A new game that needs a server gets one more entry here, not a new blueprint.
@@ -105,3 +105,24 @@ services:
         sync: false
       # PUBLIC_URL is not needed: the QR code uses Render's own address (RENDER_EXTERNAL_URL).
       # The game lives in memory: keep a single instance, never scale out.
+
+  - type: web
+    name: contact-center-chat
+    runtime: node
+    region: singapore
+    plan: free                 # free: sleeps after 15 min without use and forgets the rooms. "starter" stays awake.
+    rootDir: contact-center-chat
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Asked for when you create the service (never stored in this file): the teacher
+      # dashboard password. Online the app refuses to start without it, because the
+      # password in config.json is public in the repository.
+      - key: TEACHER_PASSWORD
+        sync: false
+      # PUBLIC_URL is not needed: the QR code uses Render's own address (RENDER_EXTERNAL_URL).
+      # Rooms and chats live in memory (the free plan has no lasting disk): export before
+      # the end of class. Keep a single instance, never scale out.
