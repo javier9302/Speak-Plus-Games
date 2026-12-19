@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projector · Speak Plus Contact Center Chat</title>
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/projector/projector.css">
+</head>
+<body>
+<!-- No teacher controls here: choose what to show from the dashboard ("Projector:" menu or "Project" on a room).
+     Keys: F = full screen, + / - = text size. -->
+<main class="need-login" id="need-login" hidden>
+  <p>Please log in on the teacher dashboard first (<b>/teacher</b>), then open the projector from there.</p>
+</main>
+
+<main class="join-view" id="join-view" hidden>
+  <img class="logo" src="/logo" alt="Speak Plus">
+  <h1 data-app>Contact Center Chat</h1>
+  <img class="qr" src="/qr.svg" alt="QR code">
+  <p class="url" id="url"></p>
+  <p class="hint">Scan the QR code or type the address. Then type your name and the room PIN.</p>
+</main>
+
+<main class="room-view" id="room-view" hidden>
+  <header>
+    <div class="title"><img class="logo" src="/logo" alt=""><h1 id="p-name"></h1></div>
+    <div class="people">
+      <span><span class="role-tag agent">Agent</span> <b id="p-agent"></b></span>
+      <span><span class="role-tag customer">Customer</span> <b id="p-customer"></b></span>
+    </div>
+    <div class="scenario" id="p-scenario"></div>
+  </header>
+  <div class="chat" id="p-chat"></div>
+  <div class="typing" id="p-typing"></div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/projector/projector.js"></script>
+</body>
+</html>

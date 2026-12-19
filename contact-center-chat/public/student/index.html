@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F2F5C">
+<title>Speak Plus · Chat</title>
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/student/student.css">
+</head>
+<body>
+<div class="conn" id="conn" hidden>Reconnecting…</div>
+
+<!-- 1. Join: name + PIN -->
+<main class="screen center" id="s-join" hidden>
+  <div class="panel">
+    <div class="brand big"><img class="logo" src="/logo" alt="Speak Plus"></div>
+    <h1 data-app>Contact Center Chat</h1>
+    <p class="notice" id="join-notice" hidden></p>
+    <form id="join-form" autocomplete="off">
+      <label class="field" for="name">Your name</label>
+      <input class="input" id="name" maxlength="24" placeholder="e.g. Yuki" autocapitalize="words" enterkeyhint="next" required>
+      <label class="field" for="pin">Room PIN</label>
+      <input class="input pin" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" enterkeyhint="go" required>
+      <p class="error" id="join-error" role="alert" hidden></p>
+      <button class="btn block go" id="join-btn" type="submit">Join</button>
+    </form>
+  </div>
+</main>
+
+<!-- 2. Choose a role -->
+<main class="screen center" id="s-role" hidden>
+  <div class="panel">
+    <p class="hello">Hi <b id="role-name"></b>! You are in <b id="role-room"></b>.</p>
+    <h1>Choose your role</h1>
+    <button class="role-btn agent" data-role="agent">
+      <span class="r-title">Agent</span>
+      <span class="r-desc">You work at the company. You help the customer.</span>
+      <span class="r-taken" hidden></span>
+    </button>
+    <button class="role-btn customer" data-role="customer">
+      <span class="r-title">Customer</span>
+      <span class="r-desc">You have a problem. You ask for help.</span>
+      <span class="r-taken" hidden></span>
+    </button>
+    <p class="error" id="role-error" role="alert" hidden></p>
+    <p class="small-note">If nobody is the customer, your teacher will be the customer.</p>
+    <button class="btn ghost small" id="role-leave">Leave this room</button>
+  </div>
+</main>
+
+<!-- 3. Chat -->
+<main class="screen chat-screen" id="s-chat" hidden>
+  <header class="chat-head" id="chat-head">
+    <div class="you">You are the <b id="you-role">AGENT</b></div>
+    <div class="sub"><span id="sub-room"></span> · Talking to: <b id="sub-other"></b></div>
+    <button class="leave" id="chat-leave" aria-label="Leave the room">Leave</button>
+  </header>
+  <details class="card" id="card" hidden>
+    <summary id="card-title">Your role card</summary>
+    <div class="card-body" id="card-body"></div>
+  </details>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="typing" id="typing"></div>
+  <form class="composer" id="composer" autocomplete="off">
+    <textarea class="input" id="text" rows="1" maxlength="1000" placeholder="Type a message…" enterkeyhint="send"></textarea>
+    <button class="btn send" id="send" type="submit" aria-label="Send">Send</button>
+  </form>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/student/student.js"></script>
+</body>
+</html>

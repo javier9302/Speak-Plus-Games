@@ -137,6 +137,15 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - En internet (opcional): servicio `word-catapult` en `render.yaml` (Singapur, `rootDir: word-catapult`, `healthCheckPath: /health`); pasos en `word-catapult/docs/RENDER.md`. Con `TEACHER_PIN` el panel del profesor (`hello {pin}` → `needPin`) y los CSV (`?pin=`) piden PIN; sin él (red local) no. El QR usa `PUBLIC_URL` o `RENDER_EXTERNAL_URL` en vez de la IP local. Una sola partida en memoria: una instancia.
 - Tras cambiar reglas: `npm test` dentro de `word-catapult/` (juega una partida con profesor, 4 tablets y el proyector simulados).
 
+## Contact Center Chat (carpeta `contact-center-chat/`)
+
+- Chat para role-plays de atención al cliente: los alumnos son Agent o Customer desde el móvil; si no hay Customer, lo es el profesor. Node + Express + Socket.IO, **solo red local y sin internet** (Lexend en `public/fonts/`, nada de CDN). `npm start` o doble clic en `start.command`; imprime la URL de la red y un QR. No está en `render.yaml`. Documentación para el profesor en `contact-center-chat/README.md` (en inglés).
+- Ajustes en `config.json` (contraseña del profesor, puerto, `idleMinutes`, marca: nombre, ruta del logo, colores → `/brand.css`). Logo provisional en `public/brand/logo.svg`. Escenarios en `scenarios.json` (se relee al cambiar; cada lado solo recibe su tarjeta: `studentView`).
+- Reglas en `server/classroom.js` (sin red): salas con PIN de 4 cifras, máximo un agent y un customer, `teacherIsCustomer`, mensajes con `clientId` para no duplicar al reconectar, `archive` de chats terminados. Mensajes de socket en `server/sockets.js` (lista al principio). El móvil guarda un token (`sp-cc-student-v1`) que manda en `auth` en cada reconexión, y un outbox (`sp-cc-outbox-v1`). Estado guardado en `data/state.json`.
+- Páginas: `/` (móvil), `/teacher` (cuadrícula de salas, sala a tamaño completo, menú del proyector), `/projector` (sigue a `classroom.projected`, o QR si no hay sala).
+- Exportar: `server/transcript.js` (HTML imprimible **sin fondos de color**: solo líneas, bordes y texto de color) y `server/zip.js`; todo se guarda también en `exports/` con la fecha. Terminar o resetear una sala la guarda antes.
+- Pruebas: `npm test` (reglas) y `npm run test:browser` (profesor, 4 móviles, proyector, recarga, corte de Wi-Fi, exportar).
+
 ## En internet (`render.yaml`, `shared/online.js`)
 
 - Un solo blueprint de Render (`render.yaml`) con seis servicios: `speak-plus-games` (sitio estático con el hub y todos los juegos de páginas sueltas, nunca duerme) y los cinco juegos con servidor (`lantern-island`, `speak-plus-city`, `stealth-squad`, `robot-run` = Beat the Teacher, `word-catapult`). Un juego nuevo con servidor = una entrada más en el mismo archivo.
