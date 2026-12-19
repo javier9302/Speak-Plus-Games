@@ -7,5 +7,5 @@ window.SP_ONLINE = {
   'speak-plus-city': 'https://speak-plus-city-flc3.onrender.com',
   'stealth-squad': 'https://stealth-squad-flc3.onrender.com',
   'robot-run': 'https://robot-run-flc3.onrender.com',          // Beat the Teacher – Robot Run
-  'word-catapult': '',
+  'word-catapult': 'https://word-catapult-flc3.onrender.com',
 };
