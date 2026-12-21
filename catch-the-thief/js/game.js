@@ -5,6 +5,7 @@ import * as A from './art.js';
 import { Blanks } from './keyboard.js';
 import { TEAM, clockText } from './rules.js';
 import { speak, canSpeak } from './speech.js';
+import { play } from './sound.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -38,6 +39,7 @@ function paintClock() {
 // "+1 hour!" so the kids see why the time moved.
 function costPop(h) {
   if (!h) return;
+  play('clock');
   const el = document.createElement('div');
   el.className = 'cost-pop';
   el.textContent = `+${h} hour${h > 1 ? 's' : ''}!`;
@@ -128,13 +130,56 @@ function render() {
     nobody: nobodyView, arrest: arrestView, caught: caughtView, escaped: escapedView,
     'ask-sure': askSureView, ask: askView, talk: talkView, won: wonView,
   }[v.name]?.() ?? '';
-  $('#stage').innerHTML = html;
-  $('#stage').dataset.view = v.name;
+  const stage = $('#stage');
+  const changed = stage.dataset.view !== v.name || stage.dataset.pi !== String(v.pi ?? '');
+  stage.innerHTML = html;
+  stage.dataset.view = v.name;
+  stage.dataset.pi = String(v.pi ?? '');
+  if (changed) {
+    stage.classList.remove('enter'); void stage.offsetWidth; stage.classList.add('enter');
+    if (lastView && lastView !== v.name) onArrive(v.name);
+  }
+  lastView = v.name;
   if (v.name === 'place') mountPuzzle();
   else X.kb.close();
 }
 
 function go(view) { C().view = view; X.persist(); render(); }
+
+// Sounds and party effects when a screen first appears (not after a refresh: lastView is empty then).
+let lastView = '';
+function onArrive(name) {
+  if (name === 'clue') play('clue');
+  else if (name === 'nobody') play('nobody');
+  else if (name === 'caught') { play('caught'); confetti(40); }
+  else if (name === 'won') { play('win'); confetti(90); }
+  else if (name === 'escaped') play('escaped');
+}
+
+// Paper confetti from the top of the screen; only decoration, removed when it lands.
+const PARTY = ['#2F6FED', '#FF6B4A', '#22A06B', '#FFC83D', '#B57BFF'];
+function confetti(n) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${PARTY[i % PARTY.length]};
+    animation-delay:${(Math.random() * 0.6).toFixed(2)}s;animation-duration:${(1.6 + Math.random() * 1.2).toFixed(2)}s;--spin:${Math.round(Math.random() * 720 - 360)}deg"></i>`).join('');
+  document.body.append(box);
+  setTimeout(() => box.remove(), 3600);
+}
+
+// The plane crosses the screen after a right choice of country.
+function planeFly() {
+  play('fly');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = document.createElement('div');
+  el.className = 'plane-fly';
+  el.setAttribute('aria-hidden', 'true');
+  el.textContent = '✈️';
+  document.body.append(el);
+  el.addEventListener('animationend', () => el.remove());
+}
 
 function introView() {
   const st = X.D.stories, c = C();
@@ -229,9 +274,14 @@ const boardFirst = p => X.G.settings.mode === 'board' && !p.board;
 let blanks = null;
 function mountPuzzle() {
   const c = C(), pi = c.view.pi, q = E.country(c).places[pi].puzzle;
+  const place = E.country(c).places[pi];
   blanks = new Blanks($('#blanks'), q.answer, {
+    value: place.typed || '',
+    onChange: t => { place.typed = t; X.persist(); },
     onOk: correct => {
       if (correct) {
+        play('right');
+        delete place.typed;
         E.answer(c, pi, true);
         $('#blanks').classList.add('right');
         X.kb.close();
@@ -239,6 +289,7 @@ function mountPuzzle() {
         setTimeout(() => go({ name: 'clue', pi }), 700);
       } else {
         const h = E.answer(c, pi, false);
+        play('wrong');
         blanks.nudge();
         costPop(h);
         X.persist();
@@ -405,17 +456,20 @@ function onClick(e) {
   if (act === 'fly') {
     const r = E.travel(c, b.dataset.id);
     if (!c.result) c.view = r.ok ? { name: 'country' } : { name: 'nobody', id: b.dataset.id };
+    if (r.ok) planeFly();
     return spent(r.cost);
   }
   if (act === 'to-arrest') return go({ name: 'arrest' });
   if (act === 'flip') {
     const id = +b.dataset.id;
     c.flipped = c.flipped.includes(id) ? c.flipped.filter(x => x !== id) : [...c.flipped, id];
+    play('flip');
     X.persist();
     return render();
   }
   if (act === 'arrest') {
     const r = E.arrest(c, +b.dataset.id);
+    if (!r.ok) play('wrong');
     if (E.bossCaught(X.G)) c.view = { name: 'won' };
     return spent(r.cost);
   }

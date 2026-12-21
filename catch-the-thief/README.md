@@ -46,6 +46,8 @@ Everything the kids see comes from these files. Edit them in any text editor; th
 
 Put the pictures in `assets/suspects/` as `01-front.png`, `01-back.png` … `12-front.png`, `12-back.png` (square, at least 1024 px; the prompts are in the design doc), then set `"pictures": true` in `suspects.json`. Until then the game draws a simple placeholder from the feature table (and a missing file still falls back to it). Easy close-ups are crops of the front picture; if a close-up misses the glasses, hat, shirt or mark, change that suspect's `crops` box in `suspects.json` (`[x, y, width, height]`, fractions of the picture from 0 to 1). `tests/suspects.html` shows every suspect with all its close-ups, so you can check them at a glance (open it through the server).
 
+To fix the boxes without typing numbers, open `tests/crops.html` (through the server): pick a suspect and a close-up, drag on the picture to draw the new box, and the preview shows exactly what the kids will see. Changed suspects get a dot. **Download suspects.json** saves the file with the new boxes; put it in `data/`.
+
 ## Status
 
 Built in steps:
@@ -63,7 +65,11 @@ Built in steps:
    - The intro of every case shows the chain: faces of the helpers caught so far, "?" for the next ones, 👑 for the boss.
    - The clock resets for every case. If a thief escapes, "Try again" starts that case again (a new helper, or the same boss) with a full clock.
    - Catching the boss shows the win screen (🏆, the boss and every helper caught) with "Play again", which starts a new game with the same settings and names.
-5. Polish: sounds, animations, save/resume everywhere, real suspect pictures.
+5. ✅ Polish:
+   - **Sounds**, made in code with Web Audio (`js/sound.js`, nothing to download): keys, right and wrong answers, the clock ticking on every "+N hours!", clue found, plane, "Nobody saw the thief here!", card flip, caught, escaped and the win. Settings has **🔊 Sounds: on/off** (saved on the tablet). Spoken words for the listening puzzles are separate and always on.
+   - **Animations**: each screen slides in, the clue picture pops, the blanks hop on a right answer, a plane crosses the screen after a right country, confetti when a thief is caught (more for the boss), a wrong arrest card shakes. All of it is decoration: nothing waits for it, and a tablet set to reduce motion gets none of it. Sounds and confetti don't replay after a refresh.
+   - **Save and resume**: letters typed but not sent come back after a refresh. If a saved game can't be opened (for example after an update that changes the data), the game goes back to setup with a note instead of a blank screen. If the browser won't save (private mode, full storage), the game still plays and Settings shows a warning.
+   - **Real pictures**: ready for the PNGs (see Suspect pictures above), with `tests/crops.html` to fix the close-up boxes. Tested with stand-in pictures, including one missing file that falls back to the drawing.
 
 ## How a case is made
 
@@ -78,7 +84,9 @@ Built in steps:
 ```bash
 node catch-the-thief/tests/engine.mjs
 node catch-the-thief/tests/play.mjs
+node catch-the-thief/tests/polish.mjs
 ```
 
 - `engine.mjs` (Node, no browser): makes 12,000 cases (every team size and level), checks each one can be solved and matches the design tables (places, countries, deadline, clues per country, clue order), plays each one perfectly, and checks every time cost.
-- `play.mjs` (emulated iPad, landscape, touch; needs Playwright and Chromium): the setup and keyboard, then a full case for each team size (1 and 3 Easy, 2 and 4 Hard) with a wrong answer, a wrong country and a wrong arrest, checking counts, owners, blanks, that no real text field ever exists or gets focus, saving across a reload, the escape, the long-press reset and the hub card.
+- `play.mjs` (emulated iPad, landscape, touch; needs Playwright and Chromium): the setup and keyboard, then a full case for each team size (1 and 3 Easy, 2 and 4 Hard) with a wrong answer, a wrong country and a wrong arrest, checking counts, owners, blanks, that no real text field ever exists or gets focus, saving across a reload, the escape, the long-press reset and the hub card. It also plays a whole game: two helper cases, the Boss File, the boss case and the win screen.
+- `polish.mjs` (emulated iPad): the sounds switch, typed letters after a refresh, the plane and confetti (and none with reduced motion), a broken save, a browser that can't save, the game with stand-in suspect pictures (one missing), and the close-up box page (an unchanged download is the same data; a dragged box changes only that box).

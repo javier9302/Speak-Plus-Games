@@ -129,13 +129,16 @@ export class TextField {
 
 // Answer blanks: one box per letter, spaces are gaps, other signs (- ') are shown already filled.
 export class Blanks {
-  constructor(el, answer, { onOk, onFull } = {}) {
-    Object.assign(this, { el, answer, onOk, onFull });
+  // value: letters already typed (after a refresh); onChange(letters) after every key.
+  constructor(el, answer, { onOk, onFull, onChange, value = '' } = {}) {
+    Object.assign(this, { el, answer, onOk, onFull, onChange });
     this.allowSpace = false;
     this.extras = '';
     this.slots = [...answer].map(ch => isLetter(ch) ? { letter: true, want: ch, got: '' } : { letter: false, want: ch });
+    [...value].slice(0, this.letters.length).forEach((ch, i) => { this.letters[i].got = ch; });
     this.render();
   }
+  get typed() { return this.letters.map(s => s.got).join(''); }
   get letters() { return this.slots.filter(s => s.letter); }
   get full() { return this.letters.every(s => s.got); }
   get guess() { return this.slots.map(s => s.letter ? s.got : s.want).join(''); }
@@ -160,6 +163,7 @@ export class Blanks {
     if (!s) return;
     s.got = ch;
     this.render();
+    this.onChange?.(this.typed);
     if (this.full) this.onFull?.();
   }
   back() {
@@ -167,8 +171,9 @@ export class Blanks {
     if (!s) return;
     s.got = '';
     this.render();
+    this.onChange?.(this.typed);
   }
-  clear() { for (const s of this.letters) s.got = ''; this.render(); }
+  clear() { for (const s of this.letters) s.got = ''; this.render(); this.onChange?.(''); }
   ok() { if (this.full) this.onOk?.(this.correct, this.guess); else this.nudge(); }
   setActive(on) { this.active = on; this.render(); }
   nudge() { this.el.classList.remove('shake'); void this.el.offsetWidth; this.el.classList.add('shake'); }

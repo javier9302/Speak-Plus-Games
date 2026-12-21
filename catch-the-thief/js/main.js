@@ -6,6 +6,7 @@ import { TEAM, deadline, clockText } from './rules.js';
 import { startGame, nextCase } from './engine.js';
 import { probeSuspects } from './art.js';
 import * as game from './game.js';
+import { play, setSound } from './sound.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -14,6 +15,7 @@ let D;           // content from data/*.json
 let S;           // teacher settings
 let G = null;    // the game in progress (null = not started)
 const kb = new Keyboard($('#kb'));
+kb.onKeySound = () => play('key');
 
 function defaults() {
   return {
@@ -22,9 +24,10 @@ function defaults() {
     names: ['', '', '', ''],
     packs: Object.fromEntries(D.wordpacks.packs.map(p => [p.id, p.on !== false])),
     newWords: [],
+    sound: true,
   };
 }
-const persist = () => store.save({ settings: S, game: G });
+const persist = () => { $('#save-warn').hidden = store.save({ settings: S, game: G }); };
 
 // ---------- screens ----------
 function show(id) {
@@ -158,11 +161,28 @@ const ctx = () => ({ D, G, kb, persist, nameOf: i => G.settings.names[i] || `Det
 function openGame() {
   show('screen-game');
   $('#team-line').textContent = Array.from({ length: G.settings.size }, (_, i) => G.settings.names[i] || `Detective ${i + 1}`).join(' · ');
-  game.mount(ctx());
+  try {
+    game.mount(ctx());
+  } catch (e) { // a saved game this version cannot draw: start fresh rather than show a blank screen
+    console.warn('Saved game could not be opened', e);
+    G = null;
+    persist();
+    show('screen-setup');
+    const note = $('#resume-note');
+    note.textContent = 'The saved game could not be opened. Please start a new one.';
+    note.hidden = false;
+    setTimeout(() => { note.hidden = true; }, 6000);
+  }
 }
 
 // ---------- settings + long-press reset ----------
-$('#open-settings').addEventListener('click', () => { kb.close(); $('#settings').hidden = false; });
+$('#open-settings').addEventListener('click', () => { kb.close(); paintSound(); $('#settings').hidden = false; });
+function paintSound() {
+  setSound(S.sound !== false);
+  $('#sound-btn').setAttribute('aria-pressed', String(S.sound !== false));
+  $('#sound-btn').textContent = S.sound !== false ? '🔊 Sounds: on' : '🔇 Sounds: off';
+}
+$('#sound-btn').addEventListener('click', () => { S.sound = S.sound === false; paintSound(); persist(); play('tap'); });
 $('#close-settings').addEventListener('click', () => { $('#settings').hidden = true; if (G) game.mount(ctx()); });
 
 const HOLD_MS = 2000;
@@ -205,6 +225,7 @@ holdButton($('#reset'), () => {
   S = { ...defaults(), ...(saved.settings || {}) };
   S.packs = { ...defaults().packs, ...(S.packs || {}) };
   G = saved.game?.case ? saved.game : null;
+  paintSound();
   if (G && !G.boss) Object.assign(G, startGame(D, G.settings)); // a game saved before the boss existed
   buildSetup();
   if (G) openGame(); else show('screen-setup');

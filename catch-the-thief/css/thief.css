@@ -306,3 +306,27 @@ svg.clue-pic{width:200px;height:200px}
 .file-list.mini .clue-pic{font-size:48px}
 .file-list.mini .clue-words{font-size:22px}
 .file-list.mini .file-item{padding:4px 8px}
+
+/* Step 5: motion. Only decoration: nothing waits for an animation to end. */
+.stage.enter>*{animation:enter .28s ease-out both}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.clue-card .clue-body{animation:pop .45s .1s ease-out both}
+.blanks.right .blank{animation:hop .4s ease-out both}
+.blanks.right .bword:nth-child(2) .blank,.blanks.right .blank:nth-child(2){animation-delay:.05s}
+.blanks.right .blank:nth-child(3){animation-delay:.1s}
+.blanks.right .blank:nth-child(4){animation-delay:.15s}
+.blanks.right .blank:nth-child(n+5){animation-delay:.2s}
+@keyframes hop{40%{transform:translateY(-14px)}to{transform:none}}
+.place.done .place-done{animation:pop .4s ease-out}
+.card-slot.wrong .suspect-card{animation:flipin .3s ease-out,shake .4s .3s}
+.caught-row .bubble{animation:pop .5s .2s ease-out both}
+.plane-fly{position:fixed;left:-120px;top:38%;font-size:110px;z-index:60;pointer-events:none;animation:fly .9s ease-in forwards}
+@keyframes fly{from{transform:translate(0,40px) rotate(-8deg)}to{transform:translate(calc(100vw + 240px),-80px) rotate(-8deg)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall 2s ease-in forwards}
+@keyframes fall{to{transform:translateY(calc(100vh + 40px)) rotate(var(--spin))}}
+.save-warn{font-size:16px;color:#B71F2F;background:#FDECEE;border-radius:12px;padding:8px 12px;margin:0}
+.boot-note{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:#fff;font-size:20px;padding:12px 20px;border-radius:16px;z-index:70}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}
+}
