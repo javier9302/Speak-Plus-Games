@@ -52,7 +52,10 @@ Built in steps:
 
 1. ✅ Hub card, setup screen, team names, on-screen keyboard, saving, long-press reset.
 2. ✅ One full case: country, places, puzzles, clues (Easy pictures and Hard words), clock with "+1 hour!", travel (wrong country +6 h), arrest with flip-down cards (wrong arrest +3 h, the thief never escapes because of it), escape when the deadline passes. Placeholder suspects. A first Detective File.
-3. Board mode, ask place, Detective File polish.
+3. ✅ Board mode, ask place, Detective File:
+   - **Board mode** ("Board first, then tablet"): the puzzle and its blanks show, but the keyboard stays shut. The student writes the answer on their whiteboard and shows the teacher; "Teacher said OK 👍" opens the keyboard. It is free and asked once per place (a refresh keeps it). A wrong answer after that is treated as a typing slip: the blanks clear and the keyboard stays open.
+   - **Ask place**: a card on every country's map, under the name typed in setup (default ?????). Locked 🔒 until every place in the country is done, then one visit for +3 h. A "Go in! / Back" step first, so a stray tap costs nothing. Inside: "Ask the teacher in English!" and the 3 starter questions from `data/askplace.json`. The app does not check anything.
+   - **Detective File**: open from every screen of the case. It shows the trip so far (flags, then "?" for countries still to find), the clues for the next country, and the thief clues with how many are found (for example 3 / 5); each clue shows the flag and place where it was found. Each clue screen says "Saved in your Detective File".
 4. Several cases, boss, Boss File, win and lose screens.
 5. Polish: sounds, animations, save/resume everywhere, real suspect pictures.
 

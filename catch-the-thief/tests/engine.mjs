@@ -83,4 +83,20 @@ for (const size of [1, 2, 3, 4]) for (const level of ['easy', 'hard']) for (let 
   const C1 = E.makeCase(D, { size: 1, level: 'easy', packs: packsOn }, { rng });
   E.visit(C1, 0); eq(E.answer(C1, 0, false), 1, 'wrong answer size 1');
 }
+
+// Board mode and the ask place
+{
+  const C = E.makeCase(D, { size: 2, level: 'easy', packs: packsOn }, { rng });
+  eq(E.teacherOk(C, 0), 0, '"Teacher said OK" is free'); eq(E.country(C).places[0].board, true, 'board step remembered');
+  eq(E.ask(C), 0, 'ask place locked before the places are done'); eq(E.country(C).asked, false, 'not asked');
+  E.country(C).places.forEach((p, pi) => { E.visit(C, pi); E.answer(C, pi, true); });
+  const h = C.hours;
+  eq(E.canAsk(C), true, 'ask place open'); eq(E.ask(C), 3, 'ask place +3 h'); eq(C.hours, h + 3, 'hours after asking');
+  eq(E.ask(C), 0, 'one visit per country'); eq(C.hours, h + 3, 'second ask free and refused');
+  E.travel(C, C.route[1]);
+  eq(E.country(C).asked, false, 'new country: ask place again');
+  E.country(C).places.forEach((p, pi) => { E.visit(C, pi); E.answer(C, pi, true); });
+  C.hours = C.deadline - 1; E.ask(C);
+  eq(C.result, 'escaped', 'the ask place can run out the clock');
+}
 console.log(`Catch the Thief engine: ${cases} cases made, checked and played. All good.`);

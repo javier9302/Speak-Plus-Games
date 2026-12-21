@@ -105,11 +105,13 @@ try {
   };
   for (const size of [1, 2, 3, 4]) {
     const level = size % 2 ? 'easy' : 'hard';
+    const mode = size <= 2 ? 'board' : 'tablet';
     await p.evaluate(() => localStorage.clear());
     await p.reload();
     await p.waitForSelector('#screen-setup:not([hidden])');
     await p.tap(`#opt-size [data-v="${size}"]`);
     await p.tap(`#opt-level [data-v="${level}"]`);
+    await p.tap(`#opt-mode [data-v="${mode}"]`);
     await p.tap('#to-team');
     await p.tap('#start');
     await p.waitForSelector('[data-view="intro"]');
@@ -122,12 +124,24 @@ try {
       c = await C();
       const k = c.countries[c.at];
       if (await p.locator('.place').count() !== TEAM[size][0]) fail(`size ${size}: places on screen`);
+      if (!(await p.locator('.ask-card.locked[disabled]').count())) fail('ask place open too early');
       for (let pi = 0; pi < k.places.length; pi++) {
         const owner = await p.textContent(`[data-pi="${pi}"] .place-owner`);
         if (owner !== `Detective ${k.places[pi].owner + 1}`) fail(`owner shown: ${owner}`);
         await p.tap(`[data-act="place"][data-pi="${pi}"]`);
         await p.waitForSelector('#blanks .blank');
         await noSystemKeyboard(`size ${size} puzzle`);
+        if (mode === 'board') { // board first: no keyboard until the teacher says OK
+          if (await p.isVisible('#kb')) fail('board mode: keyboard open before the teacher said OK');
+          if (!(await p.isVisible('[data-act="teacher-ok"]'))) fail('board mode: no "Teacher said OK" button');
+          const h = (await C()).hours;
+          if (SHOTS && pi === 0) await shot(p, `size${size}-board${c.at}`);
+          await p.tap('[data-act="teacher-ok"]');
+          if ((await C()).hours !== h) fail('board mode: "Teacher said OK" cost time');
+          if (pi === 0) { await p.reload(); await p.waitForSelector('#blanks .blank'); } // stays open after a refresh
+          if (await p.isVisible('[data-act="teacher-ok"]')) fail('board mode: asked twice');
+        } else if (await p.locator('[data-act="teacher-ok"]').count()) fail('tablet mode shows the board step');
+        if (!(await p.isVisible('#kb'))) fail('keyboard not open');
         const ans = k.places[pi].puzzle.answer;
         const boxes = await p.locator('#blanks .blank:not(.fixed)').count();
         if (boxes !== ans.replace(/[^a-z]/gi, '').length) fail(`blanks for "${ans}": ${boxes}`);
@@ -143,15 +157,34 @@ try {
         }
         await type(ans.toUpperCase()); // capital letters are fine
         await p.waitForSelector('[data-view="clue"]');
+        if (!(await p.isVisible('.saved-note'))) fail('clue not marked as saved in the File');
         if (SHOTS && pi === 0) await shot(p, `size${size}-clue${c.at}`);
         await p.tap('[data-act="map"]');
       }
       c = await C();
+      // The ask place: locked until every place is done (checked above), one visit, +3 h. Sizes 1 and 3 use it.
+      if (await p.locator('.ask-card.ready').count() !== 1) fail('ask place not open after all places');
+      if (SHOTS && c.at === 0) await shot(p, `size${size}-country-done`);
+      if (c.at === 0 && size % 2) {
+        const h = c.hours;
+        if ((await p.textContent('.ask-name')) !== '?????') fail('ask place name');
+        await p.tap('[data-act="ask-place"]');
+        await p.tap('[data-act="map"]'); // changed their mind: free
+        if ((await C()).hours !== h) fail('backing out of the ask place cost time');
+        await p.tap('[data-act="ask-place"]');
+        await p.tap('[data-act="ask-yes"]');
+        await p.waitForSelector('[data-view="ask"]');
+        if ((await C()).hours !== h + 3) fail('ask place cost');
+        if (await p.locator('.ask-questions li').count() !== 3) fail('3 starter questions');
+        if (SHOTS) await shot(p, `size${size}-ask`);
+        await p.tap('[data-act="map"]');
+        if (!(await p.locator('.ask-card.asked[disabled]').count())) fail('ask place can be used twice');
+      }
       if (c.at === c.countries.length - 1) break;
       if (await p.locator('[data-act="to-arrest"]').count()) fail('arrest before the last country');
       await p.tap('[data-act="to-travel"]');
       if (await p.locator('.option').count() !== 3) fail('3 countries to choose from');
-      if (c.at === 0) {
+      if (c.at === 0 && !(size % 2)) { // sizes 2 and 4: a wrong country (with the ask too, the time would run out)
         const bad = c.countries[0].options.find(o => o !== c.route[1]);
         await p.tap(`[data-act="fly"][data-id="${bad}"]`);
         await p.waitForSelector('[data-view="nobody"]');
@@ -161,6 +194,8 @@ try {
     }
     await p.tap('#open-file');
     if (!(await p.locator('#file-body .file-item').count())) fail('empty Detective File');
+    if (await p.locator('#file-body .trip-stop').count() !== TEAM[size][1]) fail('trip row in the File');
+    if (SHOTS) await shot(p, `size${size}-file`);
     await p.tap('#close-file');
     await p.tap('[data-act="to-arrest"]');
     c = await C();

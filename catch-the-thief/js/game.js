@@ -104,11 +104,12 @@ export function clueView(clue) {
 function render() {
   const c = C();
   paintClock();
-  $('#file-btn-row').hidden = !['country', 'place', 'travel', 'arrest', 'nobody'].includes(c.view.name);
+  $('#file-btn-row').hidden = ['intro', 'caught', 'escaped'].includes(c.view.name);
   const v = c.view;
   const html = {
     intro: introView, country: countryView, place: placeView, clue: clueScreen, travel: travelView,
     nobody: nobodyView, arrest: arrestView, caught: caughtView, escaped: escapedView,
+    'ask-sure': askSureView, ask: askView,
   }[v.name]?.() ?? '';
   $('#stage').innerHTML = html;
   $('#stage').dataset.view = v.name;
@@ -138,9 +139,39 @@ function countryView() {
         <span class="place-owner">${esc(X.nameOf(p.owner))}</span>
         ${p.state === 'done' ? '<span class="place-done" aria-label="done">✓</span>' : ''}</button>`;
     }).join('')}</div>
-    <div class="actions">${done ? (E.isLast(c)
+    <div class="actions">${askCard()}${done ? (E.isLast(c)
       ? '<button class="btn btn-go btn-big" data-act="to-arrest" type="button">Arrest the thief!</button>'
       : '<button class="btn btn-go btn-big" data-act="to-travel" type="button">Travel ✈️</button>') : ''}</div>`;
+}
+
+// ---------- the ask place ----------
+const askName = () => X.G.settings.askName || X.D.askplace.defaultName;
+
+// Always on the map, under the teacher's name; locked until every place is done, then one visit.
+function askCard() {
+  const c = C(), k = E.country(c), a = X.D.askplace;
+  const state = k.asked ? 'asked' : E.countryDone(c) ? 'ready' : 'locked';
+  return `<button type="button" class="ask-card ${state}" data-act="ask-place" ${state === 'ready' ? '' : 'disabled'} aria-label="${esc(askName())}">
+    <span class="ask-pic">${state === 'locked' ? '🔒' : esc(a.pic)}</span><span class="ask-name">${esc(askName())}</span>
+    <span class="ask-cost">${state === 'asked' ? '✓' : '+3 hours'}</span></button>`;
+}
+
+function askSureView() {
+  return `<div class="center-col">
+    <p class="ask-big-pic">${esc(X.D.askplace.pic)}</p>
+    <p class="say-big">${esc(askName())}</p>
+    <p class="sub">It costs 3 hours.</p>
+    <div class="row-btns"><button class="btn btn-big" data-act="map" type="button">← Back</button>
+    <button class="btn btn-primary btn-big" data-act="ask-yes" type="button">Go in!</button></div></div>`;
+}
+
+function askView() {
+  const a = X.D.askplace;
+  return `<div class="center-col ask-screen">
+    <p class="place-tag">${esc(a.pic)} ${esc(askName())}</p>
+    <h1 class="say-big">${esc(a.title)}</h1>
+    <ul class="ask-questions">${a.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+    <button class="btn btn-primary btn-big" data-act="map" type="button">Done</button></div>`;
 }
 
 function placeView() {
@@ -155,8 +186,13 @@ function placeView() {
       ${q.time ? `<p class="time-tag">${esc(q.time)}</p>` : ''}
       ${pics}
       <div class="line">${before ? `<span class="line-text">${esc(before.trim())}</span>` : ''}<div id="blanks"></div>${after ? `<span class="line-text">${esc(after.trim())}</span>` : ''}</div>
+      ${boardFirst(p) ? `<div class="board-step"><p class="board-say">✏️ Write it on your board → show the teacher</p>
+        <button class="btn btn-go btn-big" data-act="teacher-ok" type="button">Teacher said OK 👍</button></div>` : ''}
     </div>`;
 }
+
+// Board mode: the keyboard stays shut until the teacher has seen the answer on the board.
+const boardFirst = p => X.G.settings.mode === 'board' && !p.board;
 
 let blanks = null;
 function mountPuzzle() {
@@ -180,7 +216,8 @@ function mountPuzzle() {
       }
     },
   });
-  X.kb.open(blanks);
+  if (boardFirst(E.country(c).places[pi])) { X.kb.close(); blanks.setActive?.(false); }
+  else X.kb.open(blanks);
   if (q.say && !q.count && !q.ask?.startsWith('How many')) speak(q.say);
 }
 
@@ -190,6 +227,7 @@ function clueScreen() {
   return `<div class="center-col clue-card ${v.kind}">
     <p class="clue-label">${v.kind === 'thief' ? '🕵️' : '🧭'} ${esc(v.label)}</p>
     <div class="clue-body">${v.body}</div>
+    <p class="saved-note">📁 Saved in your Detective File</p>
     <button class="btn btn-primary btn-big" data-act="map" type="button">OK</button></div>`;
 }
 
@@ -243,17 +281,29 @@ function escapedView() {
 // ---------- Detective File ----------
 function fileClues(kind, size = '') {
   const c = C();
-  const items = c.file.map(({ c: ci, p }) => c.countries[ci].places[p].clue)
-    .filter(cl => (kind === 'thief') === (cl.type === 'thief'))
-    .filter(cl => kind === 'thief' || cl.country === c.route[c.at + 1]); // next-country clues: only for where you go now
+  const items = c.file.map(({ c: ci, p }) => ({ ci, place: c.countries[ci].places[p] }))
+    .filter(({ place }) => (kind === 'thief') === (place.clue.type === 'thief'))
+    .filter(({ place }) => kind === 'thief' || place.clue.country === c.route[c.at + 1]); // next-country clues: only for where you go now
   if (!items.length) return '<p class="sub">No clues yet.</p>';
-  return `<div class="file-list ${size}">${items.map(cl => `<div class="file-item">${clueView(cl).body}</div>`).join('')}</div>`;
+  return `<div class="file-list ${size}">${items.map(({ ci, place }) => `<div class="file-item">${clueView(place.clue).body}
+    ${size === 'mini' ? '' : `<span class="file-from">${A.flag(c.route[ci], 'from-flag')} ${esc(placeById(place.id).name)}</span>`}</div>`).join('')}</div>`;
+}
+
+// The trip so far: a flag for each country you reached, then "?" for the ones still to find.
+function tripRow() {
+  const c = C();
+  return `<div class="trip">${c.route.map((id, i) => i < c.at ? `<span class="trip-stop done">${A.flag(id, 'trip-flag')}</span>`
+    : i === c.at ? `<span class="trip-stop here">${A.flag(id, 'trip-flag')}<span class="trip-you">You</span></span>`
+    : '<span class="trip-stop unknown">?</span>').join('<span class="trip-line">→</span>')}</div>`;
 }
 
 function openFile() {
   X.kb.close();
   const c = C();
-  $('#file-body').innerHTML = `${E.isLast(c) ? '' : `<h3>🧭 Next country</h3>${fileClues('next')}`}<h3>🕵️ The thief</h3>${fileClues('thief')}`;
+  const found = E.thiefClues(c).filter(cl => c.file.some(f => c.countries[f.c].places[f.p].clue === cl)).length;
+  $('#file-body').innerHTML = `${tripRow()}
+    ${E.isLast(c) ? '' : `<h3>🧭 Next country</h3>${fileClues('next')}`}
+    <h3>🕵️ The thief <span class="file-count">${found} / ${E.thiefClues(c).length}</span></h3>${fileClues('thief')}`;
   $('#file').hidden = false;
 }
 $('#file')?.addEventListener('click', e => { if (e.target.id === 'file') $('#file').hidden = true; });
@@ -275,6 +325,17 @@ function onClick(e) {
   if (act === 'speak') {
     const q = E.country(c).places[c.view.pi].puzzle;
     return speak(q.say);
+  }
+  if (act === 'teacher-ok') {
+    E.teacherOk(c, c.view.pi);
+    X.persist();
+    return render();
+  }
+  if (act === 'ask-place') return E.canAsk(c) ? go({ name: 'ask-sure' }) : undefined;
+  if (act === 'ask-yes') {
+    const h = E.ask(c);
+    if (!c.result) c.view = { name: 'ask' };
+    return spent(h);
   }
   if (act === 'to-travel') return go({ name: 'travel' });
   if (act === 'back-travel') return go({ name: 'travel' });

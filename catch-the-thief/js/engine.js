@@ -228,6 +228,20 @@ export function travel(C, id) {
   return { ok: false, cost: spend(C, COST.wrongCountry) };
 }
 
+// Board mode: the teacher saw the right word on the student's board, so the keyboard opens. Free.
+export function teacherOk(C, pi) {
+  country(C).places[pi].board = true;
+  return 0;
+}
+
+// The ask place: only after every place in the country is done, once per country, +3 h.
+export const canAsk = C => countryDone(C) && !country(C).asked && !C.result;
+export function ask(C) {
+  if (!canAsk(C)) return 0;
+  country(C).asked = true;
+  return spend(C, COST.ask);
+}
+
 export function arrest(C, id) {
   if (id === C.thief) { C.result = 'caught'; C.view = { name: 'caught' }; return { ok: true, cost: 0 }; }
   if (!C.flipped.includes(id)) C.flipped.push(id);
