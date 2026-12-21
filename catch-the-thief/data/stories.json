@@ -13,5 +13,6 @@
   "intro": "Someone stole {thing}!",
   "go": "Find the thief!",
   "bossIntro": "The boss stole {thing}!",
-  "bossGo": "Catch the boss!"
+  "bossGo": "Catch the boss!",
+  "bossHint": "You need the Boss File!"
 }

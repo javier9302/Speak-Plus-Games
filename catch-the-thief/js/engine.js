@@ -49,14 +49,17 @@ function puzzlePicker(D, S, rng) {
 
 // ---------- thief clues ----------
 // Which thief feature each thief-clue slot gets, country by country.
-export function thiefPlan(size) {
+// The boss case passes the features its own clues may use and mark = false (see bossFeatures).
+export function thiefPlan(size, features = FEATURES, mark = true) {
   const t = TEAM[size];
-  const queue = [...FEATURES];
+  const queue = FEATURES.filter(f => features.includes(f));
   const given = [];
   let r = 0;
   const repeat = () => {
     const order = REPEAT_ORDER.filter(f => given.some(g => g.feature === f));
-    return { feature: order[r++ % order.length], variant: 1 };
+    const feature = order[r++ % order.length];
+    // said the other way; a feature said many times (boss case) switches between the two ways
+    return { feature, variant: given.filter(g => g.feature === feature).length % 2 };
   };
   const take = () => {
     const c = queue.length ? { feature: queue.shift(), variant: 0 } : repeat();
@@ -67,6 +70,7 @@ export function thiefPlan(size) {
   for (let i = 0; i < t.countries; i++) {
     const last = i === t.countries - 1;
     if (!last) plan.push(Array.from({ length: t.places - 2 }, take));
+    else if (!mark) plan.push(Array.from({ length: t.places }, take));
     else {
       const mark = { feature: 'mark', variant: 0 };
       given.push(mark);
@@ -88,18 +92,59 @@ export function matches(s, clue, thief) {
   }
 }
 
+// ---------- the boss case ----------
+// The boss case must need the Boss File (design: "its thief clues plus the Boss File narrow the
+// lineup down to the boss"). So it gives no unique mark, its own clues use only some features, and
+// the lineup has a look-alike that fits all of them: only the Boss File tells the two apart.
+// Every clue sentence says he/she, so gender is always one of the case's features.
+const fitsAll = (s, feats, boss) => feats.every(f => matches(s, { feature: f }, boss));
+function subsets(a) { return a.reduce((all, x) => all.concat(all.map(r => [...r, x])), [[]]); }
+
+// The features the boss case's own clues may use, or null if no lineup can make the Boss File needed.
+// Prefers features the Boss File doesn't already have, then more features; ties are random.
+export function bossFeatures(D, bossId, file, rng = Math.random) {
+  const sus = D.suspects.suspects, boss = sus.find(s => s.id === bossId);
+  const inFile = file.map(c => c.feature);
+  let best = [], score = -1;
+  for (const fc of shuffle(subsets(FEATURES), rng)) {
+    if (!fc.includes('gender')) continue;
+    const both = [...new Set([...fc, ...inFile])];
+    const others = sus.filter(s => s !== boss);
+    if (others.some(s => fitsAll(s, both, boss))) continue;          // the file can't pick the boss
+    if (!others.some(s => fitsAll(s, fc, boss))) continue;           // no look-alike: file not needed
+    const sc = fc.filter(f => !inFile.includes(f)).length * 10 + fc.length;
+    if (sc > score) { best = fc; score = sc; }
+  }
+  return score < 0 ? null : best;
+}
+
+// Boss order for a new game: gender last (every clue already says he/she), and every Boss File
+// size the game can reach must allow a boss case that needs it.
+function bossOrderFor(D, boss, cases, rng) {
+  for (let i = 0; i < 100; i++) {
+    const order = [...shuffle(FEATURES.filter(f => f !== 'gender'), rng), 'gender'];
+    const ok = Array.from({ length: cases }, (_, k) => k + 1)
+      .every(k => bossFeatures(D, boss, order.slice(0, k).map(feature => ({ feature })), rng));
+    if (ok) return order;
+  }
+  return null;
+}
+
 // ---------- the case ----------
 export function makeCase(D, S, { rng = Math.random, no = 1, thiefId = null, avoid = [], mustInLineup = [], boss = false, extraClues = [] } = {}) {
   for (let tries = 0; tries < 200; tries++) {
-    const C = tryCase(D, S, rng, no, thiefId, avoid, mustInLineup);
+    // boss case: only some features in its own clues, no mark (old saves that can't do this play as before)
+    const feats = boss ? bossFeatures(D, thiefId, extraClues, rng) : null;
+    const C = tryCase(D, S, rng, no, thiefId, avoid, mustInLineup, feats, extraClues);
     C.boss = boss;
+    if (feats) C.needsFile = true;
     if (extraClues.length) C.extraClues = extraClues;
     if (!checkCase(D, C).length) return C;
   }
   throw new Error('Could not make a case that can be solved. Check the data files.');
 }
 
-function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup) {
+function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup, feats = null, file = []) {
   const size = S.size;
   const t = TEAM[size];
   const all = D.countries.countries;
@@ -111,10 +156,17 @@ function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup) {
   const must = others.filter(s => mustInLineup.includes(s.id));
   const same = others.filter(s => s.gender === thief.gender && !must.includes(s));
   const rest = others.filter(s => !must.includes(s) && !same.slice(0, 2).includes(s));
-  const lineup = shuffle([thief, ...must, ...same.slice(0, 2), ...rest].slice(0, LINEUP), rng).map(s => s.id);
+  let lineup = shuffle([thief, ...must, ...same.slice(0, 2), ...rest].slice(0, LINEUP), rng).map(s => s.id);
+  if (feats) {
+    // 1 or 2 look-alikes that fit the case's clues but not the Boss File, then anyone the two can rule out
+    const both = [...new Set([...feats, ...file.map(c => c.feature)])];
+    const alike = others.filter(s => fitsAll(s, feats, thief) && !fitsAll(s, both, thief)).slice(0, 1 + Math.floor(rng() * 2));
+    const fill = others.filter(s => !alike.includes(s) && !fitsAll(s, both, thief));
+    lineup = shuffle([thief, ...alike, ...fill].slice(0, LINEUP), rng).map(s => s.id);
+  }
 
   const nextPuzzle = puzzlePicker(D, S, rng);
-  const plan = thiefPlan(size);
+  const plan = feats ? thiefPlan(size, feats, false) : thiefPlan(size);
   const countries = route.map((id, ci) => {
     const last = ci === route.length - 1;
     const clues = [...(last ? [] : [{ type: 'flag', country: route[ci + 1] }, { type: 'thing', country: route[ci + 1] }]),
@@ -141,8 +193,11 @@ function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup) {
 // At the start the boss is picked in secret. Each caught helper "talks": one boss feature goes into
 // the Boss File. After S.cases helpers comes the boss case. The clock resets for every case.
 export function startGame(D, S, rng = Math.random) {
-  const boss = pick(D.suspects.suspects, rng).id;
-  return { boss, bossOrder: shuffle(FEATURES, rng), bossFile: [], caught: [], won: false };
+  for (;;) {
+    const boss = pick(D.suspects.suspects, rng).id;
+    const bossOrder = bossOrderFor(D, boss, S.cases || 0, rng);
+    if (bossOrder) return { boss, bossOrder, bossFile: [], caught: [], won: false };
+  }
 }
 
 export const isBossCase = (G, no) => no > G.settings.cases;
@@ -198,7 +253,9 @@ export function checkCase(D, C) {
     const nThief = types.filter(x => x === 'thief').length;
     if (last) {
       if (nThief !== t.places) bad.push(`${k.id}: last country must give only thief clues`);
-      if (!k.places.some(p => p.clue.feature === 'mark')) bad.push(`${k.id}: no mark in the last country`);
+      const hasMark = k.places.some(p => p.clue.feature === 'mark');
+      if (!C.needsFile && !hasMark) bad.push(`${k.id}: no mark in the last country`);
+      if (C.needsFile && hasMark) bad.push(`${k.id}: the boss case gives no mark`);
     } else {
       if (!types.includes('flag') || !types.includes('thing')) bad.push(`${k.id}: needs a flag and a famous-thing clue`);
       if (nThief !== t.places - 2) bad.push(`${k.id}: ${nThief} thief clues`);
@@ -221,6 +278,11 @@ export function checkCase(D, C) {
   const clues = thiefClues(C).concat(C.extraClues || []);
   const left = lineup.filter(s => clues.every(c => matches(s, c, thief)));
   if (left.length !== 1 || left[0].id !== C.thief) bad.push(`clues leave ${left.length} suspects`);
+  if (C.needsFile) {
+    // without the Boss File, the case's own clues (and the he/she in every sentence) must leave 2 or more
+    const own = thiefClues(C).concat({ feature: 'gender' });
+    if (lineup.filter(s => own.every(c => matches(s, c, thief))).length < 2) bad.push('the boss case can be solved without the Boss File');
+  }
   return bad;
 }
 

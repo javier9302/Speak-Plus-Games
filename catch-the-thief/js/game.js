@@ -187,7 +187,7 @@ function introView() {
   return `<div class="center-col intro${c.boss ? ' boss-intro' : ''}">
     ${trail()}
     ${c.boss ? `<div class="intro-row">${A.pic(c.story.pic, 'hero-pic')}${say}</div>` : A.pic(c.story.pic, 'hero-pic') + say}
-    ${c.boss && X.G.bossFile.length ? `<div class="intro-boss"><p class="clue-label">👑 Boss File</p>${bossClues('mini')}</div>` : ''}
+    ${c.boss && X.G.bossFile.length ? `<div class="intro-boss"><p class="clue-label">👑 ${esc(st.bossHint || 'Boss File')}</p>${bossClues('mini')}</div>` : ''}
     <button class="btn btn-primary btn-big" data-act="begin" type="button">${esc(c.boss ? st.bossGo : st.go)}</button></div>`;
 }
 

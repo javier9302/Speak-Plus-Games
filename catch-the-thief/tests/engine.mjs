@@ -100,6 +100,7 @@ for (const size of [1, 2, 3, 4]) for (const level of ['easy', 'hard']) for (let 
   eq(C.result, 'escaped', 'the ask place can run out the clock');
 }
 // A whole game: helpers, Boss File, boss case, clock reset, win.
+let bossAlike = 0, bossCases = 0;
 for (let g = 0; g < 300; g++) {
   const cases = 1 + (g % 5), size = 1 + (g % 4);
   const S = { size, level: g % 2 ? 'hard' : 'easy', packs: packsOn, cases };
@@ -126,6 +127,14 @@ for (let g = 0; g < 300; g++) {
   if (!C.lineup.includes(G.boss)) fail('boss not in the lineup');
   eq(C.extraClues.length, cases, 'Boss File used in the boss case check');
   if (E.checkCase(D, C).length) fail('boss case: ' + E.checkCase(D, C).join('; '));
+  // the Boss File is needed: no mark, and the case's own clues (plus he/she) leave a look-alike
+  if (!C.needsFile) fail('boss case does not need the Boss File');
+  if (E.thiefClues(C).some(c => c.feature === 'mark')) fail('boss case gives the mark');
+  const bossS = D.suspects.suspects.find(s => s.id === C.thief);
+  const own = E.thiefClues(C).concat({ feature: 'gender' });
+  const alike = C.lineup.map(id => D.suspects.suspects.find(s => s.id === id)).filter(s => own.every(c => E.matches(s, c, bossS)));
+  if (alike.length < 2) fail('boss case solvable without the Boss File');
+  bossAlike += alike.length - 1; bossCases++;
   eq(E.helperTalks(G), null, 'the boss does not talk');
   const bad = C.lineup.find(id => id !== C.thief);
   E.arrest(C, bad); if (G.won || E.bossCaught(G)) fail('won with a wrong arrest');
@@ -133,4 +142,5 @@ for (let g = 0; g < 300; g++) {
   if (!E.bossCaught(G) || !G.won) fail('not won after the boss arrest');
 }
 
+console.log(`Boss cases: on average ${(bossAlike / bossCases).toFixed(1)} look-alike(s) the Boss File rules out.`);
 console.log(`Catch the Thief engine: ${cases} cases made, checked and played. All good.`);
