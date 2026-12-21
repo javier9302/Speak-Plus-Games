@@ -269,3 +269,40 @@ svg.clue-pic{width:200px;height:200px}
 .trip-you{position:absolute;bottom:-26px;font-size:18px;font-weight:700;color:var(--primary)}
 .trip-stop.unknown{border:4px dashed var(--line);border-radius:10px;font-size:40px;font-weight:700;color:var(--muted)}
 .trip-line{font-size:30px;color:var(--muted)}
+
+/* Cases and the boss */
+.trail{display:flex;align-items:center;gap:10px}
+.trail-stop{width:72px;height:72px;border-radius:50%;border:4px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:var(--muted);background:var(--surface);overflow:hidden}
+.trail-stop.caught{border:4px solid var(--ok);background:var(--paper)}
+.trail-stop.here{border:5px solid var(--sun);color:var(--fg)}
+.trail-stop.boss{font-size:40px;border-style:solid;border-color:var(--accent)}
+.trail-face{width:100%;height:100%}
+.intro-boss{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--surface);border:4px solid var(--accent);border-radius:24px;padding:10px 18px}
+.clue-card.boss{border-color:#B8860B;background:#FFF8E1}
+.file-item.boss{background:#FFF8E1}
+.talk .caught-row{gap:14px}
+.talk-suspect{width:min(220px,26vw);height:min(220px,26vw)}
+.talk .clue-card{padding:16px 32px}
+.talk .clue-body{min-height:150px}
+.trophy{font-size:110px;line-height:1;animation:pop .6s ease-out}
+@keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.15)}to{transform:scale(1)}}
+.won-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.won-face{width:84px;height:84px;border-radius:50%;overflow:hidden;border:4px solid var(--ok);background:var(--paper)}
+.won-face.boss{border-color:#B8860B;width:100px;height:100px}
+.won .hero-suspect{width:min(240px,28vw);height:min(240px,28vw)}
+.boss-intro{gap:14px}
+.boss-intro .hero-pic{font-size:clamp(80px,10vw,120px)}
+.won{gap:14px}
+.won .hero-suspect{width:min(200px,24vw);height:min(200px,24vw)}
+.won .bubble{font-size:44px}
+.won .trophy{font-size:96px}
+.intro-row{display:flex;align-items:center;gap:24px}
+.boss-intro .say-big{text-align:left}
+/* the clue column beside the lineup scrolls by itself when a big team has many clues */
+.arrest-clues{max-height:calc(100vh - 140px);overflow-y:auto;overscroll-behavior:contain}
+.file-list.mini{gap:8px}
+.file-list.mini .clue-crop,.file-list.mini .clue-person{width:68px;height:68px}
+.file-list.mini svg.clue-pic{width:58px;height:58px}
+.file-list.mini .clue-pic{font-size:48px}
+.file-list.mini .clue-words{font-size:22px}
+.file-list.mini .file-item{padding:4px 8px}

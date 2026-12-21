@@ -56,7 +56,13 @@ Built in steps:
    - **Board mode** ("Board first, then tablet"): the puzzle and its blanks show, but the keyboard stays shut. The student writes the answer on their whiteboard and shows the teacher; "Teacher said OK 👍" opens the keyboard. It is free and asked once per place (a refresh keeps it). A wrong answer after that is treated as a typing slip: the blanks clear and the keyboard stays open.
    - **Ask place**: a card on every country's map, under the name typed in setup (default ?????). Locked 🔒 until every place in the country is done, then one visit for +3 h. A "Go in! / Back" step first, so a stray tap costs nothing. Inside: "Ask the teacher in English!" and the 3 starter questions from `data/askplace.json`. The app does not check anything.
    - **Detective File**: open from every screen of the case. It shows the trip so far (flags, then "?" for countries still to find), the clues for the next country, and the thief clues with how many are found (for example 3 / 5); each clue shows the flag and place where it was found. Each clue screen says "Saved in your Detective File".
-4. Several cases, boss, Boss File, win and lose screens.
+4. ✅ Several cases, boss, Boss File, win and lose screens:
+   - At the start the game secretly picks the boss from the 12 suspects. The first cases (1–5, "Cases before the boss" in setup) chase helpers: never the boss, never the same helper twice.
+   - After each helper's arrest, "Next" shows the helper saying "I know the boss!" and one boss feature (a picture in Easy, "The boss has red hair." in Hard), saved in the **Boss File**. Each helper gives a different feature (he/she, hair, shirt, glasses, hat, in random order).
+   - Then the **boss case** ("The boss stole …! Catch the boss!"): the intro shows the Boss File, the arrest screen shows it beside the lineup, and the Detective File always has a Boss File section.
+   - The intro of every case shows the chain: faces of the helpers caught so far, "?" for the next ones, 👑 for the boss.
+   - The clock resets for every case. If a thief escapes, "Try again" starts that case again (a new helper, or the same boss) with a full clock.
+   - Catching the boss shows the win screen (🏆, the boss and every helper caught) with "Play again", which starts a new game with the same settings and names.
 5. Polish: sounds, animations, save/resume everywhere, real suspect pictures.
 
 ## How a case is made

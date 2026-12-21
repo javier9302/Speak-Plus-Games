@@ -220,6 +220,83 @@ try {
     await p.waitForSelector('[data-view="escaped"]');
   }
 
+  // A whole game: 2 helper cases, each helper talks, then the boss case and the win screen.
+  const G = () => p.evaluate(() => JSON.parse(localStorage['sp-thief-v1']).game);
+  const solveCase = async () => { // plays a case straight through, no mistakes
+    await p.waitForSelector('[data-view="intro"]');
+    await p.tap('[data-act="begin"]');
+    for (;;) {
+      const c = await C(), k = c.countries[c.at];
+      for (let pi = 0; pi < k.places.length; pi++) {
+        await p.tap(`[data-act="place"][data-pi="${pi}"]`);
+        await p.waitForSelector('#blanks .blank');
+        await type(k.places[pi].puzzle.answer);
+        await p.waitForSelector('[data-view="clue"]');
+        await p.tap('[data-act="map"]');
+      }
+      if (c.at === c.countries.length - 1) break;
+      await p.tap('[data-act="to-travel"]');
+      await p.tap(`[data-act="fly"][data-id="${c.route[c.at + 1]}"]`);
+    }
+    await p.tap('[data-act="to-arrest"]');
+  };
+  await p.evaluate(() => localStorage.clear());
+  await p.reload();
+  await p.waitForSelector('#screen-setup:not([hidden])');
+  await p.tap('#opt-size [data-v="1"]');
+  await p.tap('#opt-mode [data-v="tablet"]');
+  await p.tap('#opt-cases [data-v="2"]');
+  await p.tap('#to-team');
+  await p.tap('#start');
+  await p.waitForSelector('[data-view="intro"]');
+  if (await p.locator('.trail-stop').count() !== 3) fail('trail: 2 helpers + the boss');
+  if (!(await p.textContent('.case-no')).includes('Case 1 of 3')) fail('case number on the intro');
+  const boss = (await G()).boss;
+  for (let no = 1; no <= 2; no++) {
+    if (no > 1 && !(await p.textContent('.case-no')).includes(`Case ${no} of 3`)) fail(`case ${no} intro`);
+    await solveCase();
+    let g = await G();
+    if (g.case.thief === boss) fail('a helper case chased the boss');
+    await p.tap(`[data-act="arrest"][data-id="${g.case.thief}"]`);
+    await p.waitForSelector('[data-view="caught"]');
+    await p.tap('[data-act="talk"]');
+    await p.waitForSelector('[data-view="talk"]');
+    g = await G();
+    if (g.bossFile.length !== no) fail(`Boss File after helper ${no}: ${g.bossFile.length}`);
+    if (SHOTS) await shot(p, `chain-talk${no}`);
+    const next = await p.textContent('[data-act="next-case"]');
+    if ((no === 2) !== next.includes('boss')) fail(`talk button: ${next}`);
+    if (no === 1) { await p.reload(); await p.waitForSelector('[data-view="talk"]'); } // refresh: same screen, no second feature
+    if ((await G()).bossFile.length !== no) fail('the helper talked twice');
+    await p.tap('[data-act="next-case"]');
+  }
+  await p.waitForSelector('[data-view="intro"]');
+  {
+    const g = await G();
+    if (!g.case.boss || g.case.thief !== boss) fail('the boss case chases the boss');
+    if (g.case.hours !== 0) fail('the clock resets for the boss case');
+    if (!(await p.textContent('.say-big')).startsWith('The boss stole')) fail('boss intro');
+    if (await p.locator('.intro-boss .file-item').count() !== 2) fail('Boss File on the boss intro');
+    if (SHOTS) await shot(p, 'chain-boss-intro');
+    await solveCase();
+    if (await p.locator('.arrest-clues .file-item.boss').count() !== 2) fail('Boss File beside the lineup');
+    if (SHOTS) await shot(p, 'chain-boss-arrest');
+    await p.tap('#open-file');
+    if (await p.locator('#file-body .file-item.boss').count() !== 2) fail('Boss File in the Detective File');
+    await p.tap('#close-file');
+    await p.tap(`[data-act="arrest"][data-id="${boss}"]`);
+    await p.waitForSelector('[data-view="won"]');
+    if (await p.locator('.won-face').count() !== 3) fail('win screen: 2 helpers + the boss');
+    if (SHOTS) await shot(p, 'chain-won');
+    await p.reload();
+    await p.waitForSelector('[data-view="won"]');
+    await p.tap('[data-act="play-again"]');
+    await p.waitForSelector('[data-view="intro"]');
+    const g2 = await G();
+    if (g2.caught.length || g2.bossFile.length || g2.won || g2.case.no !== 1) fail('Play again starts a fresh game');
+    if (g2.settings.size !== 1 || g2.settings.mode !== 'tablet') fail('Play again keeps the settings');
+  }
+
   // The hub card opens the game.
   const hub = await ctx.newPage();
   hub.on('pageerror', e => errors.push('hub: ' + e.message));

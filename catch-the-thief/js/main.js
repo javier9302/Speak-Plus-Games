@@ -3,7 +3,7 @@ import { loadData } from './data.js';
 import { Keyboard, TextField } from './keyboard.js';
 import * as store from './store.js';
 import { TEAM, deadline, clockText } from './rules.js';
-import { makeCase } from './engine.js';
+import { startGame, nextCase } from './engine.js';
 import { probeSuspects } from './art.js';
 import * as game from './game.js';
 
@@ -137,20 +137,23 @@ function openTeam() {
 export const nameOf = i => S.names[i] || `Detective ${i + 1}`;
 
 $('#team-back').addEventListener('click', () => show('screen-setup'));
-$('#start').addEventListener('click', () => {
-  G = { started: Date.now(), settings: structuredClone(S), case: null };
-  G.case = makeCase(D, G.settings, { no: 1 });
+$('#start').addEventListener('click', () => newGame(S));
+
+// A new game: a secret boss, then case 1. "Play again" uses the same settings and names.
+function newGame(settings) {
+  G = { started: Date.now(), settings: structuredClone(settings), case: null, ...startGame(D, settings) };
+  G.case = nextCase(D, G, 1);
   persist();
   openGame();
-});
+}
 
 // ---------- game ----------
 function newCase(no) {
-  G.case = makeCase(D, G.settings, { no, avoid: G.case ? [G.case.thief] : [] });
+  G.case = nextCase(D, G, no);
   persist();
   game.mount(ctx());
 }
-const ctx = () => ({ D, G, kb, persist, nameOf: i => G.settings.names[i] || `Detective ${i + 1}`, newCase });
+const ctx = () => ({ D, G, kb, persist, nameOf: i => G.settings.names[i] || `Detective ${i + 1}`, newCase, newGame: () => newGame(G.settings) });
 
 function openGame() {
   show('screen-game');
@@ -202,6 +205,7 @@ holdButton($('#reset'), () => {
   S = { ...defaults(), ...(saved.settings || {}) };
   S.packs = { ...defaults().packs, ...(S.packs || {}) };
   G = saved.game?.case ? saved.game : null;
+  if (G && !G.boss) Object.assign(G, startGame(D, G.settings)); // a game saved before the boss existed
   buildSetup();
   if (G) openGame(); else show('screen-setup');
 })();

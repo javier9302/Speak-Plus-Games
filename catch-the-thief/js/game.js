@@ -72,8 +72,21 @@ export function clueText(clue, s) {
   return '';
 }
 
-// One clue as a picture (Easy) or words (Hard).
-export function clueView(clue) {
+// A Boss File line in words: "The boss has red hair."
+function bossText(clue, s) {
+  const T = X.D.suspects.boss;
+  switch (clue.feature) {
+    case 'gender': return T.gender[s.gender];
+    case 'hair': return sentence(T.hair, s);
+    case 'shirt': return sentence(T.shirt, s);
+    case 'glasses': return T.glasses[s.glasses ? 'yes' : 'no'];
+    case 'hat': return T.hat[s.hat];
+  }
+  return '';
+}
+
+// One clue as a picture (Easy) or words (Hard). who = 'boss' for a Boss File line.
+export function clueView(clue, who = 'thief') {
   const D = X.D;
   const easy = level() === 'easy';
   if (clue.type === 'flag' || clue.type === 'thing') {
@@ -83,8 +96,12 @@ export function clueView(clue) {
       : (easy ? A.pic(k.thing.pic, 'clue-pic') : `<p class="clue-words">${esc(k.thing.word)}</p>`);
     return { label: clue.type === 'flag' ? 'Next country: the flag' : 'Next country', kind: 'next', body };
   }
-  const s = suspectById(C().thief);
-  if (!easy) return { label: 'The thief', kind: 'thief', body: `<p class="clue-words">${esc(clueText(clue, s))}</p>` };
+  const boss = who === 'boss';
+  const s = suspectById(boss ? X.G.boss : C().thief);
+  const label = boss || C().boss ? 'The boss' : 'The thief', kind = boss ? 'boss' : 'thief';
+  // in the boss case the thief IS the boss, so the sentences say so
+  const words = boss ? bossText(clue, s) : C().boss ? clueText(clue, s).replace(/^The thief/, 'The boss') : clueText(clue, s);
+  if (!easy) return { label, kind, body: `<p class="clue-words">${esc(words)}</p>` };
   const crop = k => A.suspect(s, D, { crop: s.crops[k], cls: 'clue-crop' });
   const no = emoji => `<span class="clue-pic no-icon" aria-label="no">${emoji}</span>`;
   const again = clue.variant === 1;
@@ -97,19 +114,19 @@ export function clueView(clue) {
     case 'hat': body = s.hat === 'none' ? no('🧢') : again ? A.pic(s.hat === 'cap' ? '🧢' : '👒', 'clue-pic') : crop('hat'); break;
     case 'mark': body = crop('mark'); break;
   }
-  return { label: 'The thief', kind: 'thief', body };
+  return { label, kind, body };
 }
 
 // ---------- screens ----------
 function render() {
   const c = C();
   paintClock();
-  $('#file-btn-row').hidden = ['intro', 'caught', 'escaped'].includes(c.view.name);
+  $('#file-btn-row').hidden = ['intro', 'caught', 'escaped', 'talk', 'won'].includes(c.view.name);
   const v = c.view;
   const html = {
     intro: introView, country: countryView, place: placeView, clue: clueScreen, travel: travelView,
     nobody: nobodyView, arrest: arrestView, caught: caughtView, escaped: escapedView,
-    'ask-sure': askSureView, ask: askView,
+    'ask-sure': askSureView, ask: askView, talk: talkView, won: wonView,
   }[v.name]?.() ?? '';
   $('#stage').innerHTML = html;
   $('#stage').dataset.view = v.name;
@@ -121,11 +138,26 @@ function go(view) { C().view = view; X.persist(); render(); }
 
 function introView() {
   const st = X.D.stories, c = C();
-  return `<div class="center-col">
-    <p class="case-no">Case ${c.no}</p>
-    ${A.pic(c.story.pic, 'hero-pic')}
-    <p class="say-big">${esc(st.intro.replace('{thing}', c.story.thing))}</p>
-    <button class="btn btn-primary btn-big" data-act="begin" type="button">${esc(st.go)}</button></div>`;
+  const say = `<p class="say-big">${esc((c.boss ? st.bossIntro : st.intro).replace('{thing}', c.story.thing))}</p>`;
+  return `<div class="center-col intro${c.boss ? ' boss-intro' : ''}">
+    ${trail()}
+    ${c.boss ? `<div class="intro-row">${A.pic(c.story.pic, 'hero-pic')}${say}</div>` : A.pic(c.story.pic, 'hero-pic') + say}
+    ${c.boss && X.G.bossFile.length ? `<div class="intro-boss"><p class="clue-label">👑 Boss File</p>${bossClues('mini')}</div>` : ''}
+    <button class="btn btn-primary btn-big" data-act="begin" type="button">${esc(c.boss ? st.bossGo : st.go)}</button></div>`;
+}
+
+// The chain of cases: caught helpers' faces, "?" for the ones to come, the crown for the boss.
+function trail() {
+  const G = X.G, c = C();
+  const stops = Array.from({ length: G.settings.cases }, (_, i) => {
+    const id = G.caught[i];
+    const here = !c.boss && i === G.caught.length;
+    return id ? `<span class="trail-stop caught">${A.suspect(suspectById(id), X.D, { cls: 'trail-face' })}</span>`
+      : `<span class="trail-stop${here ? ' here' : ''}">?</span>`;
+  });
+  stops.push(`<span class="trail-stop boss${c.boss ? ' here' : ''}">${G.won ? A.suspect(suspectById(G.boss), X.D, { cls: 'trail-face' }) : '👑'}</span>`);
+  return `<div class="trail" aria-label="${c.boss ? 'Boss case' : `Case ${c.no}`}">${stops.join('')}</div>
+    <p class="case-no">${c.boss ? 'Boss case' : `Case ${c.no} of ${E.caseCount(G)}`}</p>`;
 }
 
 function countryView() {
@@ -252,7 +284,8 @@ function nobodyView() {
 function arrestView() {
   const c = C();
   return `<div class="arrest">
-    <aside class="arrest-clues"><p class="clue-label">🕵️ The thief</p>${fileClues('thief', 'mini')}</aside>
+    <aside class="arrest-clues"><p class="clue-label">🕵️ The ${c.boss ? 'boss' : 'thief'}</p>${fileClues('thief', 'mini')}
+      ${c.boss && X.G.bossFile.length ? `<p class="clue-label">👑 Boss File</p>${bossClues('mini')}` : ''}</aside>
     <div class="lineup">${c.lineup.map(id => {
       const s = suspectById(id), down = c.flipped.includes(id);
       return `<div class="card-slot${down ? ' down' : ''}${c.wrongArrests.includes(id) ? ' wrong' : ''}">
@@ -269,12 +302,35 @@ function caughtView() {
     <div class="caught-row">${A.suspect(s, X.D, { cls: 'hero-suspect' })}<p class="bubble">You are under arrest!</p></div>
     <p class="say-big">You caught ${esc(s.name)}!</p>
     <p class="sub">${level() === 'hard' ? `Case closed on ${clockText(c.hours)}.` : `${Math.max(0, E.hoursLeft(c))} hours left.`}</p>
-    <button class="btn btn-primary btn-big" data-act="next-case" type="button">Next case</button></div>`;
+    <button class="btn btn-primary btn-big" data-act="talk" type="button">Next</button></div>`;
+}
+
+// The helper talks: one boss feature for the Boss File.
+function talkView() {
+  const c = C(), s = suspectById(c.thief), v = clueView(c.talked, 'boss');
+  const last = E.isBossCase(X.G, c.no + 1);
+  return `<div class="center-col talk">
+    <div class="caught-row">${A.suspect(s, X.D, { cls: 'talk-suspect' })}<p class="bubble">I know the boss!</p></div>
+    <div class="clue-card boss"><p class="clue-label">👑 ${esc(v.label)}</p><div class="clue-body">${v.body}</div>
+      <p class="saved-note">📁 Saved in the Boss File</p></div>
+    <button class="btn btn-primary btn-big" data-act="next-case" type="button">${last ? 'Catch the boss!' : 'Next case'}</button></div>`;
+}
+
+// The end of the game: the boss is caught.
+function wonView() {
+  const G = X.G, b = suspectById(G.boss);
+  return `<div class="center-col win won">
+    <div class="caught-row"><span class="trophy" aria-hidden="true">🏆</span>${A.suspect(b, X.D, { cls: 'hero-suspect' })}<p class="bubble">You are under arrest!</p></div>
+    <p class="say-big">You caught the boss!</p>
+    <div class="won-row">${G.caught.map(id => `<span class="won-face">${A.suspect(suspectById(id), X.D, { cls: 'trail-face' })}</span>`).join('')}
+      <span class="won-face boss">${A.suspect(b, X.D, { cls: 'trail-face' })}</span></div>
+    <p class="sub">Great job, detectives!</p>
+    <button class="btn btn-primary btn-big" data-act="play-again" type="button">Play again</button></div>`;
 }
 
 function escapedView() {
   return `<div class="center-col lose">${A.pic('🏃💨', 'hero-pic')}
-    <p class="say-big">Oh no! The thief escaped!</p>
+    <p class="say-big">Oh no! The ${C().boss ? 'boss' : 'thief'} escaped!</p>
     <button class="btn btn-primary btn-big" data-act="retry" type="button">Try again</button></div>`;
 }
 
@@ -287,6 +343,12 @@ function fileClues(kind, size = '') {
   if (!items.length) return '<p class="sub">No clues yet.</p>';
   return `<div class="file-list ${size}">${items.map(({ ci, place }) => `<div class="file-item">${clueView(place.clue).body}
     ${size === 'mini' ? '' : `<span class="file-from">${A.flag(c.route[ci], 'from-flag')} ${esc(placeById(place.id).name)}</span>`}</div>`).join('')}</div>`;
+}
+
+function bossClues(size = '') {
+  const f = X.G.bossFile;
+  if (!f.length) return '<p class="sub">No boss clues yet.</p>';
+  return `<div class="file-list ${size}">${f.map(cl => `<div class="file-item boss">${clueView(cl, 'boss').body}</div>`).join('')}</div>`;
 }
 
 // The trip so far: a flag for each country you reached, then "?" for the ones still to find.
@@ -303,7 +365,8 @@ function openFile() {
   const found = E.thiefClues(c).filter(cl => c.file.some(f => c.countries[f.c].places[f.p].clue === cl)).length;
   $('#file-body').innerHTML = `${tripRow()}
     ${E.isLast(c) ? '' : `<h3>🧭 Next country</h3>${fileClues('next')}`}
-    <h3>🕵️ The thief <span class="file-count">${found} / ${E.thiefClues(c).length}</span></h3>${fileClues('thief')}`;
+    <h3>🕵️ The ${c.boss ? 'boss' : 'thief'} <span class="file-count">${found} / ${E.thiefClues(c).length}</span></h3>${fileClues('thief')}
+    <h3>👑 Boss File <span class="file-count">${X.G.bossFile.length} / ${X.G.settings.cases}</span></h3>${bossClues()}`;
   $('#file').hidden = false;
 }
 $('#file')?.addEventListener('click', e => { if (e.target.id === 'file') $('#file').hidden = true; });
@@ -353,8 +416,17 @@ function onClick(e) {
   }
   if (act === 'arrest') {
     const r = E.arrest(c, +b.dataset.id);
+    if (E.bossCaught(X.G)) c.view = { name: 'won' };
     return spent(r.cost);
   }
-  if (act === 'next-case') return X.newCase(c.no + 1);
+  if (act === 'talk') {
+    E.helperTalks(X.G);
+    return go({ name: 'talk' });
+  }
+  if (act === 'next-case') {
+    if (!c.talked) E.helperTalks(X.G); // never skip the Boss File line
+    return X.newCase(c.no + 1);
+  }
+  if (act === 'play-again') return X.newGame();
   if (act === 'retry') return X.newCase(c.no);
 }

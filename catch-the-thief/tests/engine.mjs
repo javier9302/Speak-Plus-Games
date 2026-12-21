@@ -99,4 +99,38 @@ for (const size of [1, 2, 3, 4]) for (const level of ['easy', 'hard']) for (let 
   C.hours = C.deadline - 1; E.ask(C);
   eq(C.result, 'escaped', 'the ask place can run out the clock');
 }
+// A whole game: helpers, Boss File, boss case, clock reset, win.
+for (let g = 0; g < 300; g++) {
+  const cases = 1 + (g % 5), size = 1 + (g % 4);
+  const S = { size, level: g % 2 ? 'hard' : 'easy', packs: packsOn, cases };
+  const G = { settings: S, case: null, ...E.startGame(D, S, rng) };
+  if (!D.suspects.suspects.some(s => s.id === G.boss)) fail('boss not a suspect');
+  for (let no = 1; no <= cases; no++) {
+    G.case = E.nextCase(D, G, no, rng);
+    const C = G.case;
+    if (C.boss) fail('helper case marked as boss');
+    if (C.thief === G.boss || G.caught.includes(C.thief)) fail('helper is the boss or caught before');
+    eq(C.hours, 0, 'the clock resets for each case');
+    E.arrest(C, C.thief);
+    const talk = E.helperTalks(G);
+    eq(E.helperTalks(G), talk, 'a helper talks once');
+    eq(G.bossFile.length, no, 'one boss feature per helper');
+    if (E.bossCaught(G)) fail('won after a helper');
+  }
+  eq(new Set(G.bossFile.map(b => b.feature)).size, cases, 'boss features all different');
+  eq(new Set(G.caught).size, cases, 'helpers all different');
+  if (!E.isBossCase(G, cases + 1)) fail('boss case number');
+  G.case = E.nextCase(D, G, cases + 1, rng);
+  const C = G.case;
+  if (!C.boss || C.thief !== G.boss) fail('the boss case chases the boss');
+  if (!C.lineup.includes(G.boss)) fail('boss not in the lineup');
+  eq(C.extraClues.length, cases, 'Boss File used in the boss case check');
+  if (E.checkCase(D, C).length) fail('boss case: ' + E.checkCase(D, C).join('; '));
+  eq(E.helperTalks(G), null, 'the boss does not talk');
+  const bad = C.lineup.find(id => id !== C.thief);
+  E.arrest(C, bad); if (G.won || E.bossCaught(G)) fail('won with a wrong arrest');
+  E.arrest(C, C.thief);
+  if (!E.bossCaught(G) || !G.won) fail('not won after the boss arrest');
+}
+
 console.log(`Catch the Thief engine: ${cases} cases made, checked and played. All good.`);

@@ -89,9 +89,11 @@ export function matches(s, clue, thief) {
 }
 
 // ---------- the case ----------
-export function makeCase(D, S, { rng = Math.random, no = 1, thiefId = null, avoid = [], mustInLineup = [] } = {}) {
+export function makeCase(D, S, { rng = Math.random, no = 1, thiefId = null, avoid = [], mustInLineup = [], boss = false, extraClues = [] } = {}) {
   for (let tries = 0; tries < 200; tries++) {
     const C = tryCase(D, S, rng, no, thiefId, avoid, mustInLineup);
+    C.boss = boss;
+    if (extraClues.length) C.extraClues = extraClues;
     if (!checkCase(D, C).length) return C;
   }
   throw new Error('Could not make a case that can be solved. Check the data files.');
@@ -133,6 +135,43 @@ function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup) {
     at: 0, hours: 0, deadline: deadline(size), view: { name: 'intro' },
     flipped: [], file: [], wrongArrests: [], result: null,
   };
+}
+
+// ---------- the game: helpers, then the boss ----------
+// At the start the boss is picked in secret. Each caught helper "talks": one boss feature goes into
+// the Boss File. After S.cases helpers comes the boss case. The clock resets for every case.
+export function startGame(D, S, rng = Math.random) {
+  const boss = pick(D.suspects.suspects, rng).id;
+  return { boss, bossOrder: shuffle(FEATURES, rng), bossFile: [], caught: [], won: false };
+}
+
+export const isBossCase = (G, no) => no > G.settings.cases;
+export const caseCount = G => G.settings.cases + 1;
+
+export function nextCase(D, G, no, rng = Math.random) {
+  if (isBossCase(G, no)) {
+    return makeCase(D, G.settings, { rng, no, thiefId: G.boss, boss: true, extraClues: G.bossFile });
+  }
+  // a helper: never the boss, never one already caught, and not the thief you just chased
+  const avoid = [G.boss, ...G.caught, ...(G.case ? [G.case.thief] : [])];
+  return makeCase(D, G.settings, { rng, no, avoid });
+}
+
+// After a helper's arrest: the helper joins the caught list and tells one boss feature. Once per case.
+export function helperTalks(G) {
+  const C = G.case;
+  if (C.result !== 'caught' || C.boss || C.talked) return C.talked || null;
+  G.caught.push(C.thief);
+  const feature = G.bossOrder.find(f => !G.bossFile.some(b => b.feature === f));
+  C.talked = { type: 'thief', feature: feature || 'mark', variant: 0 }; // 'mark' only if there were more than 5 helpers
+  if (feature) G.bossFile.push(C.talked);
+  return C.talked;
+}
+
+// After the boss's arrest: the game is won.
+export function bossCaught(G) {
+  if (G.case.boss && G.case.result === 'caught') G.won = true;
+  return G.won;
 }
 
 // 3 countries to choose from: the right one and 2 others the thief never visits.
