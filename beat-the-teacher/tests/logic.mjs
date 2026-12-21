@@ -296,7 +296,7 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   room.listeners.fx = f => fx.push(f);
   for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
   room.loadQuiz(sample);
-  room.setSettings({ minigame: 'robot-race', mg: { perLevel: 5, levels: 2, laser: 'on', hearts: 5, robotSpeed: 'easy' } });
+  room.setSettings({ minigame: 'robot-race', mg: { levelMinutes: 1, levels: 2, laser: 'on', hearts: 5, robotSpeed: 'easy' } });
   const ks = ['cat', 'dog', 'panda'].map(a => room.addPlayer({ name: a, avatar: a }).player);
   room.start();
   check('race: tablets load every picture', room.preloadList().length === sampleImages.length);
@@ -313,6 +313,7 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   const answerRight = k => { const ps = room.playerState(k.id); room.answer(k.id, ps.question.qi, k.q.correct); };
   const answerWrong = k => { const ps = room.playerState(k.id); room.answer(k.id, ps.question.qi, (k.q.correct + 1) % k.q.options.length); };
   const waitFb = () => { for (let i = 0; i < 35; i++) room.tick(50); };
+  const play = k => { if (k.boostPending && !k.q) room.useBoost(k.id, false); else if (k.q && !k.fb) answerRight(k); };
   answerRight(ks[0]);
   const fb = room.playerState(ks[0].id).feedback;
   check('race: right answer → feedback on the tablet', fb && fb.correct === true);
@@ -320,24 +321,24 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   waitFb();
   check('race: then the next question comes by itself', room.playerState(ks[0].id).question.n === 2 && !room.playerState(ks[0].id).feedback);
   answerRight(ks[0]); waitFb(); answerRight(ks[0]); waitFb();
-  check('race: 3 right in a row = 1 boost', ks[0].boosts === 1 && fx.some(f => f.kind === 'got-boost' && f.id === ks[0].id));
+  const bs = room.playerState(ks[0].id);
+  check('race: 3 right in a row = a boost, chosen on a full-screen card (the next question waits)', ks[0].boostPending && bs.me.boostPending && !bs.question && bs.me.helpTarget?.name && fx.some(f => f.kind === 'got-boost' && f.id === ks[0].id));
   // The closest to the robot is the one who gets help.
   const snap = room.mg.snapshot();
   const closest = snap.kids.filter(k => k.id !== ks[0].id).sort((a, b) => a.gap - b.gap)[0];
   const r = room.useBoost(ks[0].id, true);
-  check('race: "Help a friend" gives the boost to the runner closest to the robot', r.ok && r.to === closest.id && ks[0].helped === 1 && ks[0].boosts === 0);
+  check('race: "Help a friend" gives the boost to the runner closest to the robot', r.ok && r.to === closest.id && ks[0].helped === 1 && !ks[0].boostPending && room.playerState(ks[0].id).question);
   check('race: no boost left → nothing happens', room.useBoost(ks[0].id, false).ok === false);
   // Kid 1 answers wrong; kid 2 lets the time run out.
   answerWrong(ks[1]);
   check('race: wrong → kind feedback with the right answer', room.playerState(ks[1].id).feedback.correct === false && room.playerState(ks[1].id).feedback.right === ks[1].q.correct);
   for (let i = 0; i < (t1 * 1000) / 50 + 5; i++) room.tick(50);
   check('race: time\'s up counts as a wrong answer', ks[2].answered >= 1 && ks[2].correct === 0);
-  // Finish level 1: everybody answers until done.
-  for (let g = 0; g < 400 && room.phase === 'race'; g++) {
-    for (const k of ks) if (k.q && !k.fb && !k.done) answerRight(k);
-    room.tick(50);
-  }
-  check('race: kids who finish wait for the others, then the level ends', ks.every(k => k.levelDone >= 5));
+  // Finish level 1: everybody keeps answering until the level clock runs out (nobody waits).
+  check('race: the level has a clock (1 minute)', room.publicState().race.levelMs === 60000 && room.publicState().race.left > 0);
+  let raceTicks = 0;
+  for (let g = 0; g < 3000 && room.phase === 'race'; g++) { for (const k of ks) play(k); room.tick(50); raceTicks++; }
+  check('race: everybody keeps answering until the clock runs out, then the level ends', ks.every(k => k.levelDone >= 15) && raceTicks > 500 && room.phase === "event", `${ks.map(k => k.levelDone)} in ${raceTicks} ticks`);
   check('race: between levels comes the laser', room.phase === 'event' && room.event.kind === 'laser');
   check('race: the laser has 3 shots by default, and level 1 starts easy (one big zone)', room.event.shots === 3 && room.mg._debug.room.pattern === 'big');
   const heartsBefore = room.mg.status().hearts;
@@ -351,13 +352,10 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   // A late joiner only needs as many questions as the slowest friend has left.
   for (let k = 0; k < 2; k++) { answerRight(ks[0]); waitFb(); }
   const late = room.addPlayer({ name: 'Late', avatar: 'fox' }).player;
-  check('race: a late joiner gets questions right away, and only what the others have left', room.playerState(late.id).question && late.target === 5);
+  check('race: a late joiner gets questions right away', !!room.playerState(late.id).question);
   // A sleeping tablet doesn't hold up the level.
   room.setConnected(late.id, false);
-  for (let g = 0; g < 600 && room.phase === 'race'; g++) {
-    for (const k of ks) if (k.q && !k.fb && !k.done) answerRight(k);
-    room.tick(50);
-  }
+  for (let g = 0; g < 3000 && room.phase === 'race'; g++) { for (const k of ks) play(k); room.tick(50); }
   check('race: after the last level comes the FINAL LASER', room.phase === 'event' && room.event.final === true && room.event.title === 'FINAL LASER!');
   check('race: the laser room gets harder each level (level 2 → small zones)', room.mg._debug.room.pattern === 'zones');
   runLaser(room);
@@ -367,15 +365,31 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   for (const k of ks) room.markReady(k.id);
   room.setConnected(late.id, true); room.markReady(late.id);
   for (let i = 0; i < 70; i++) room.tick(50);
+  // The teacher changes the robot speed during the race.
+  const sp0 = room.settings.mg.robotSpeed;
+  room.changeSpeed(1); room.changeSpeed(1);
+  check('race: Faster 🐇 during the race', room.settings.mg.robotSpeed === 'hard' && sp0 === 'easy');
+  room.changeSpeed(-1);
+  check('race: Slower 🐢 during the race', room.settings.mg.robotSpeed === 'normal');
+  for (let i = 0; i < 6; i++) room.changeSpeed(1);
+  check('race: Faster stops at Super', room.settings.mg.robotSpeed === 'super');
+  room.setSettings({ mg: { robotSpeed: 'easy' } });
+  // A boost nobody taps is used by itself after a while.
+  const kb = ks[0];
+  kb.streak = 2; answerRight(kb);
+  for (let i = 0; i < 40; i++) room.tick(50);
+  const waiting = kb.boostPending && !kb.q;
+  for (let i = 0; i < 260; i++) room.tick(50);
+  check('race: a boost nobody chooses is used by itself after ~12 s', waiting && !kb.boostPending && !!kb.q);
   room.next();
   check('race: Next ends the level now', room.phase === 'event' || room.phase === 'levelup');
   // A class that is always wrong loses to the robot.
   room.toLobby();
-  room.setSettings({ mg: { hearts: 1, robotSpeed: 'hard', laser: 'off', perLevel: 15, levels: 5 } });
+  room.setSettings({ mg: { hearts: 1, robotSpeed: 'hard', laser: 'off', levelMinutes: 5, levels: 5 } });
   room.start();
   for (const p of room.players.values()) room.markReady(p.id);
   for (let g = 0; g < 20000 && room.phase !== 'end'; g++) {
-    for (const p of room.players.values()) if (p.on && p.q && !p.fb && !p.done) answerWrong(p);
+    for (const p of room.players.values()) if (p.on && p.q && !p.fb) answerWrong(p);
     room.tick(50);
   }
   check('race: the robot catches the closest runner and the team can lose', room.result === 'lost' && fx.some(f => f.kind === 'catch'));
@@ -426,14 +440,14 @@ console.log('Laser Room');
   const room = new Room({ pin: '9999', rnd: seeded(5) });
   for (const n of sampleImages) room.addImage(n, Buffer.from(n), 'image/jpeg');
   room.loadQuiz(sample);
-  room.setSettings({ minigame: 'robot-race', mg: { perLevel: 5, levels: 5, laserShots: 4, hearts: 5, robotSpeed: 'easy' } });
+  room.setSettings({ minigame: 'robot-race', mg: { levelMinutes: 1, levels: 5, laserShots: 4, hearts: 5, robotSpeed: 'easy' } });
   const ks = ['cat', 'dog', 'panda', 'fox', 'owl'].map(a => room.addPlayer({ name: a, avatar: a }).player);
   room.start();
   for (const k of ks) room.markReady(k.id);
   const seenPatterns = [], shotsSeen = [];
   let failedOnce = false;
   for (let g = 0; g < 60000 && room.phase !== 'end'; g++) {
-    if (room.phase === 'race') for (const k of ks) if (k.q && !k.fb && !k.done) room.answer(k.id, room.playerState(k.id).question.qi, k.q.correct);
+    if (room.phase === 'race') for (const k of ks) { if (k.boostPending && !k.q) room.useBoost(k.id, false); else if (k.q && !k.fb) room.answer(k.id, room.playerState(k.id).question.qi, k.q.correct); }
     if (room.phase === 'event') {
       const r = room.mg._debug.room;
       if (r && !seenPatterns.includes(r.pattern)) seenPatterns.push(r.pattern);

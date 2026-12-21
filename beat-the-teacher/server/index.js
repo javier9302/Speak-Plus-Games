@@ -12,7 +12,7 @@
 // Socket.io messages (client → server, most with an answer callback):
 //   host:hello {pin?, key?}          open a room, or take back this laptop's room → {pin, key, join}
 //   host:quiz {json}                 check and load quiz.json (pictures are POSTed first) → report
-//   host:settings {…} · host:start · host:next · host:skip · host:pause · host:resume
+//   host:settings {…} · host:start · host:next · host:skip · host:pause · host:resume · host:speed {dir}
 //   host:stop · host:again · host:kick {id} · host:clear-quiz · host:join-base {base}
 //   screen:watch {pin}               a projector screen follows a room
 //   player:join {pin, name, avatar} → {token, id} · player:resume {pin, token}
@@ -172,7 +172,7 @@ export async function createServer({
       if (!p.socket) continue;
       const me = room.playerState(p.id);
       const { timeLeft, game, ...rest } = me;
-      const sig = JSON.stringify(rest) + (game ? game.up : '');
+      const sig = JSON.stringify({ ...rest, race: rest.race && { ...rest.race, left: 0 } }) + (game ? game.up : '');
       if (!force && room.lastSent.players.get(p.id) === sig) continue;
       room.lastSent.players.set(p.id, sig);
       io.to(p.socket).emit('me', me);
@@ -247,6 +247,7 @@ export async function createServer({
     socket.on('host:skip', () => { if (isHost()) room.skip(); });
     socket.on('host:pause', () => { if (isHost()) room.pause(); });
     socket.on('host:resume', () => { if (isHost()) room.resume(); });
+    socket.on('host:speed', (m = {}) => { if (isHost()) room.changeSpeed(Number(m.dir)); });
     socket.on('host:stop', () => { if (isHost()) room.toLobby(); });
     socket.on('host:kick', (m = {}) => {
       if (!isHost()) return;
@@ -270,6 +271,7 @@ export async function createServer({
       const act = String(m.action);
       if (act === 'again') { r.toLobby(); r.start(); }
       else if (['pause', 'resume', 'next', 'skip'].includes(act)) r[act]();
+      else if (act === 'faster' || act === 'slower') r.changeSpeed(act === 'faster' ? 1 : -1);
     });
 
     function attach(r, p) {

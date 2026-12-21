@@ -304,7 +304,7 @@ function drawPlayers(list, live) {
   ul.innerHTML = list.map(p => {
     const a = avatarById(p.avatar);
     return `<li class="${p.on ? '' : 'off'}"><span class="dot"></span><span class="face emoji" style="--c:${a.color}">${a.emoji}</span><span class="pname">${esc(p.name)}</span>
-      ${live && S.race ? `<span class="meta" title="Questions done in this level">${p.done ? '✅' : `${p.levelDone} / ${p.target}`}</span><span class="meta">${p.boosts ? '🚀'.repeat(p.boosts) : ''}${p.helped ? ` 🤝${p.helped}` : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
+      ${live && S.race ? `<span class="meta" title="Answers in this level">${p.levelDone}</span><span class="meta">${p.boostPending ? '🚀?' : ''}${p.boosts ? ` 🚀${p.boosts}` : ''}${p.helped ? ` 🤝${p.helped}` : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
       ${live && !S.race ? `<span class="ans" title="Answered">${S.phase === 'question' && p.answered ? '✓' : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
       <button class="kick ${open === p.id ? 'sure' : ''}" type="button" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${open === p.id ? 'Remove?' : '✕'}</button></li>`;
   }).join('');
@@ -324,6 +324,11 @@ for (const ul of ['#players', '#players-2']) {
 $('#start').addEventListener('click', () => socket.emit('host:start', {}, res => { if (res?.error) $('#start-hint').textContent = res.error; }));
 $('#pause').addEventListener('click', () => socket.emit(S?.paused ? 'host:resume' : 'host:pause'));
 $('#next').addEventListener('click', () => socket.emit('host:next'));
+$('#slower').addEventListener('click', () => socket.emit('host:speed', { dir: -1 }));
+$('#faster').addEventListener('click', () => socket.emit('host:speed', { dir: 1 }));
+const SPEED_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard', veryhard: 'Very hard', super: 'Super' };
+const raceClock = gameClock();      // Robot Race: the time left in this level
+setInterval(() => { const el = document.getElementById('race-left'); if (el) el.textContent = fmtClock(raceClock.get()); }, 250);
 $('#skip').addEventListener('click', () => socket.emit('host:skip'));
 $('#stop').addEventListener('click', e => {
   const b = e.currentTarget;
@@ -384,6 +389,7 @@ function render(s) {
   if (!inGame) return;
   clock.set(s.phase === 'question' ? s.timeLeft : null, s.paused);
   game.set(s.game);
+  raceClock.set(s.race && s.phase === 'race' ? s.race : null);
   const q = s.question;
   const hearts = '❤️'.repeat(Math.max(0, s.hearts)) + '🤍'.repeat(Math.max(0, s.maxHearts - s.hearts));
   let status = '', now = '';
@@ -400,9 +406,8 @@ function render(s) {
       <div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'race') {
     const r = s.race;
-    status = `🏁 Level ${r.level} / ${r.levels} · ${r.done} / ${r.total} questions done`;
-    now = `<div class="bar"><span style="width:${r.total ? Math.round(r.done / r.total * 100) : 0}%"></span></div>
-      <p class="hint">Each child answers ${r.perLevel} questions at their own pace. The level ends when everybody is done (a sleeping tablet doesn't hold it up). <b>End level ▶</b> ends it now.</p>
+    status = `🏁 Level ${r.level} / ${r.levels} · ⏱ <span id="race-left">${fmtClock(raceClock.get())}</span> left · ${r.answered} answers · 🤖 ${SPEED_NAMES[s.settings.mg.robotSpeed] || 'Normal'}`;
+    now = `<p class="hint">Everybody answers at their own pace until the level clock runs out (nobody waits). Robot too fast or too slow? <b>🐢 Slower</b> / <b>Faster 🐇</b>. <b>End level ▶</b> ends it now.</p>
       <div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'levelup') {
     status = `🚀 Level ${s.race.level + 1} is coming: less time per question`;
@@ -426,6 +431,9 @@ function render(s) {
   $('#skip').disabled = !['question', 'reveal', 'event'].includes(s.phase);
   $('#skip').hidden = !playing || !!s.race;
   $('#next').textContent = s.race && s.phase === 'race' ? 'End level ▶' : 'Next ▶';
+  for (const id of ['#slower', '#faster']) $(id).hidden = !playing || !s.race;
+  $('#slower').disabled = s.settings.mg.robotSpeed === 'easy';
+  $('#faster').disabled = s.settings.mg.robotSpeed === 'super';
   $('#end-box').hidden = playing;
   if (!playing) $('#end-title').textContent = s.result === 'won' ? '🏆 The class beat the teacher!' : '🤖 The robot (you!) won. Try again?';
 }
