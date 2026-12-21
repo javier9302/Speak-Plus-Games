@@ -1,7 +1,7 @@
 # Speak Plus Games
 
 Juegos y actividades para profesores de inglés, con la marca de Speak Plus (スピークプラス).
-Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room** y **Beat the Teacher**.
+Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room**, **Beat the Teacher** y **Contact Center Chat** (chat de role-play en red local, con su propio README).
 
 ## Cómo abrirlo
 

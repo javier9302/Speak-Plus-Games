@@ -1,0 +1,16 @@
+{
+  "port": 3000,
+  "teacherPassword": "speakplus",
+  "idleMinutes": 2,
+  "brand": {
+    "schoolName": "Speak Plus",
+    "appTitle": "Contact Center Chat",
+    "logo": "public/brand/logo.svg",
+    "colors": {
+      "background": "#F7F4EE",
+      "primary": "#1F2F5C",
+      "accent": "#E8483B",
+      "soft": "#9DB4E0"
+    }
+  }
+}

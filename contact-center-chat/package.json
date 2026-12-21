@@ -1,0 +1,21 @@
+{
+  "name": "contact-center-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Speak Plus contact center role-play chat for a classroom on a local network.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/unit.mjs",
+    "test:browser": "node tests/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

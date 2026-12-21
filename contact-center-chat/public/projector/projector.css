@@ -1,0 +1,22 @@
+/* Projector: one chat, big text, no controls. Text size: --size (keys + and -). */
+:root { --size: 30px; }
+body { overflow: hidden; }
+.need-login { display: flex; align-items: center; justify-content: center; height: 100vh; font-size: 24px; padding: 40px; text-align: center; }
+.join-view { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.join-view .logo { height: 70px; }
+.join-view h1 { margin: 0; font-size: 40px; }
+.join-view .qr { width: min(52vh, 60vw); background: #fff; padding: 10px; border-radius: 16px; }
+.join-view .url { font-size: 48px; font-weight: 700; margin: 0; }
+.join-view .hint { font-size: 24px; color: var(--muted); margin: 0; }
+.room-view { height: 100vh; display: flex; flex-direction: column; }
+.room-view header { padding: 16px 32px; border-bottom: 2px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 36px; align-items: center; }
+.room-view .title { display: flex; align-items: center; gap: 16px; }
+.room-view .logo { height: 40px; }
+.room-view h1 { margin: 0; font-size: 36px; }
+.room-view .people { display: flex; gap: 28px; font-size: 26px; }
+.room-view .role-tag { font-size: 16px; vertical-align: middle; }
+.room-view .scenario { font-size: 22px; color: var(--muted); }
+.room-view .chat { flex: 1; font-size: var(--size); padding: 24px 40px; gap: 18px; }
+.room-view .msg { max-width: 75%; }
+.room-view .msg .meta { font-size: calc(var(--size) * .55); }
+.room-view .typing { font-size: calc(var(--size) * .6); padding: 0 40px 16px; min-height: calc(var(--size) * 1.2); }

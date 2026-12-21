@@ -1,0 +1,119 @@
+/* Speak Plus Contact Center Chat: styles shared by the student, teacher and projector pages.
+   Brand colours come from config.json through /brand.css (--brand-*). */
+
+@font-face { font-family: Lexend; font-weight: 400; font-display: swap; src: url(/fonts/lexend-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Lexend; font-weight: 600; font-display: swap; src: url(/fonts/lexend-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Lexend; font-weight: 700; font-display: swap; src: url(/fonts/lexend-latin-700-normal.woff2) format('woff2'); }
+
+:root {
+  --bg: var(--brand-bg, #F7F4EE);
+  --ink: var(--brand-primary, #1F2F5C);       /* text */
+  --primary: var(--brand-primary, #1F2F5C);   /* main buttons, agent */
+  --on-primary: #fff;
+  --accent: var(--brand-accent, #E8483B);     /* the "+", customer, warnings (never small body text) */
+  --soft: var(--brand-soft, #9DB4E0);         /* details, focus ring */
+  --surface: #fff;
+  --muted: #5b6684;
+  --line: rgba(31, 47, 92, .18);
+  --idle: #b3261e;
+  --ok: #1d7a4a;
+  --radius: 14px;
+  --font: Lexend, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10182f;
+    --ink: #eef1f8;
+    --primary: var(--brand-soft, #9DB4E0);
+    --on-primary: #10182f;
+    --surface: #1a2444;
+    --muted: #a9b3cc;
+    --line: rgba(238, 241, 248, .16);
+    --idle: #ff8a80;
+    --ok: #7fd3a4;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.4; -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--soft); outline-offset: 2px; }
+
+/* ---------- Buttons and inputs (44 px minimum tap size) ---------- */
+.btn {
+  font: inherit; font-weight: 600; min-height: 48px; padding: 10px 18px; border-radius: 12px; cursor: pointer;
+  border: 2px solid var(--primary); background: var(--primary); color: var(--on-primary);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+  touch-action: manipulation;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--primary); }
+.btn.danger { background: transparent; color: var(--idle); border-color: var(--idle); }
+.btn.small { min-height: 44px; padding: 6px 12px; font-size: 15px; }
+.btn.block { width: 100%; }
+
+label.field { display: block; font-weight: 600; margin: 14px 0 6px; }
+input.input, select.input, textarea.input {
+  font: inherit; width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px;
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+}
+input.input:focus, select.input:focus, textarea.input:focus { border-color: var(--soft); outline: none; }
+
+/* ---------- Logo ---------- */
+.logo { height: 34px; width: auto; display: block; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.brand .app { color: var(--muted); font-weight: 400; font-size: .9em; }
+@media (prefers-color-scheme: dark) { .logo { filter: brightness(0) invert(1); } }
+
+/* ---------- Chat bubbles ---------- */
+.chat { display: flex; flex-direction: column; gap: 10px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.msg { max-width: 82%; display: flex; flex-direction: column; align-self: flex-start; }
+.msg .bubble {
+  padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--surface); border: 2px solid var(--line);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.msg .meta { font-size: 12.5px; color: var(--muted); margin: 3px 6px 0; display: flex; gap: 8px; }
+.msg.mine { align-self: flex-end; }
+.msg.mine .bubble { background: var(--primary); color: var(--on-primary); border-color: var(--primary); border-radius: 18px 18px 6px 18px; }
+.msg.mine .meta { justify-content: flex-end; }
+.msg.pending .bubble { opacity: .55; }
+.msg .who { font-weight: 600; }
+.msg.customer .who { color: var(--accent); }
+.msg.agent .who { color: var(--primary); }
+.chat-empty { color: var(--muted); text-align: center; margin: auto; padding: 20px; }
+.typing { font-size: 14px; color: var(--muted); padding: 0 16px 6px; min-height: 24px; }
+.typing .dots::after { content: '…'; animation: dots 1.2s infinite steps(4); display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+@keyframes dots { 0% { width: 0 } 100% { width: 1.2em } }
+
+/* ---------- Scenario card ---------- */
+details.card { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+details.card > summary { cursor: pointer; padding: 12px 16px; font-weight: 700; min-height: 48px; display: flex; align-items: center; gap: 8px; list-style: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before { content: '▸'; transition: transform .15s; }
+details.card[open] > summary::before { transform: rotate(90deg); }
+details.card .card-body { padding: 0 16px 14px; font-size: 15.5px; }
+.card-body h4 { margin: 12px 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.card-body p { margin: 4px 0; }
+.card-body ul { margin: 4px 0; padding-left: 20px; }
+.card-body li { margin: 3px 0; }
+.card-body .twist { border-left: 4px solid var(--accent); padding-left: 10px; }
+
+/* ---------- Role badges ---------- */
+.role-tag { display: inline-block; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 2px solid currentColor; }
+.role-tag.agent { color: var(--primary); }
+.role-tag.customer { color: var(--accent); }
+
+/* ---------- Modal dialogs (no alert/confirm: some phone browsers block them) ---------- */
+.modal-back { position: fixed; inset: 0; background: rgba(10, 16, 35, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+.modal { background: var(--bg); color: var(--ink); border-radius: 18px; padding: 22px; width: min(440px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.modal h2 { margin: 0 0 8px; font-size: 21px; }
+.modal p { margin: 6px 0 0; }
+.modal .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+
+/* ---------- Connection banner ---------- */
+.conn { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 40; background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 12px; z-index: 60; max-width: 90vw; }

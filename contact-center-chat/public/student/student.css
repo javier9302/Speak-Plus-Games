@@ -1,0 +1,41 @@
+/* Student phone screens (mobile first). */
+.screen { min-height: 100dvh; }
+.center { display: flex; align-items: center; justify-content: center; padding: 20px; }
+.panel { width: min(420px, 100%); }
+.brand.big .logo { height: 54px; margin: 0 auto 6px; }
+h1 { font-size: 26px; margin: 6px 0 14px; text-align: center; }
+.pin { font-size: 30px; letter-spacing: .4em; text-align: center; font-weight: 700; }
+.go { margin-top: 22px; font-size: 20px; min-height: 58px; }
+.error { color: var(--idle); font-weight: 600; margin: 10px 0 0; }
+.notice { border: 2px solid var(--soft); border-radius: 12px; padding: 10px 14px; text-align: center; }
+.hello { text-align: center; margin: 0; }
+.small-note { color: var(--muted); font-size: 15px; text-align: center; }
+#role-leave { display: block; margin: 8px auto 0; }
+
+.role-btn {
+  font: inherit; color: var(--ink); width: 100%; text-align: left; display: flex; flex-direction: column; gap: 4px;
+  background: var(--surface); border: 3px solid var(--line); border-radius: 18px; padding: 18px 20px; margin: 12px 0; cursor: pointer;
+  min-height: 96px; touch-action: manipulation;
+}
+.role-btn .r-title { font-size: 24px; font-weight: 700; }
+.role-btn.agent .r-title { color: var(--primary); }
+.role-btn.customer .r-title { color: var(--accent); }
+.role-btn.agent:not(:disabled):active, .role-btn.agent:not(:disabled):hover { border-color: var(--primary); }
+.role-btn.customer:not(:disabled):active, .role-btn.customer:not(:disabled):hover { border-color: var(--accent); }
+.role-btn:disabled { opacity: .55; cursor: not-allowed; }
+.role-btn .r-taken { font-weight: 700; color: var(--idle); }
+
+/* Chat: header, card, messages, composer — fills the phone screen. */
+.chat-screen { height: 100dvh; display: flex; flex-direction: column; }
+.chat-head { position: relative; padding: 10px 76px 10px 16px; color: #fff; background: var(--brand-primary, #1F2F5C); padding-top: max(10px, env(safe-area-inset-top)); }
+.chat-head.customer { background: var(--brand-accent, #E8483B); }
+.chat-head .you { font-size: 22px; }
+.chat-head .you b { font-weight: 700; letter-spacing: .04em; }
+.chat-head .sub { font-size: 14.5px; opacity: .95; }
+.chat-head .leave { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 14px; color: #fff; background: transparent; border: 2px solid rgba(255,255,255,.7); border-radius: 10px; min-height: 44px; padding: 0 12px; }
+#card { margin: 8px 10px 0; flex-shrink: 0; }
+#card .card-body { max-height: 34dvh; overflow-y: auto; }
+.chat { flex: 1; min-height: 0; }
+.composer { display: flex; gap: 8px; padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.composer textarea { resize: none; min-height: 52px; max-height: 130px; line-height: 1.35; }
+.composer .send { min-width: 84px; font-size: 18px; }

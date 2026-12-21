@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 80" role="img" aria-label="speak+">
+  <!-- PLACEHOLDER LOGO. Replace this file with your real logo (see README, "Your logo"). -->
+  <text x="6" y="62" font-family="Lexend, Arial Rounded MT Bold, Helvetica, Arial, sans-serif" font-weight="700" font-size="60" fill="#1F2F5C">speak</text>
+  <g transform="translate(186 22) rotate(12)" stroke="#E8483B" stroke-width="9" stroke-linecap="round">
+    <line x1="-14" y1="0" x2="14" y2="0"/>
+    <line x1="0" y1="-14" x2="0" y2="14"/>
+  </g>
+</svg>
