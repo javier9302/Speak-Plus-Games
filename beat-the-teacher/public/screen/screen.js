@@ -2,7 +2,7 @@
 // the address, added by /host) it also shows a small control bar.
 
 import { avatarById } from '/shared/avatars.js';
-import { shapeSvg, $, esc, countdown, fmtClock, gameClock } from '/shared/ui.js';
+import { shapeSvg, $, esc, countdown, fmtClock, gameClock, readsAloud } from '/shared/ui.js';
 import { speak, unlock, stopSpeaking } from '/shared/tts.js';
 import { SFX, unlockAudio } from '/shared/sound.js';
 import { getView } from '/minigames/index.js';
@@ -203,7 +203,9 @@ function questionView(s) {
     tiles.className = `tiles n${q.options.length}`;
     tiles.innerHTML = q.options.map(tileHtml).join('');
     SFX.question();
-    setTimeout(() => speak(q.speak, voice()), 400);
+    const reads = readsAloud(q, S.settings?.readAloud);
+    $('#say').hidden = !reads;
+    if (reads) setTimeout(() => speak(q.speak, voice()), 400);
   }
   if (s.phase === 'question') {
     const on = s.players.filter(p => p.on);
@@ -211,7 +213,7 @@ function questionView(s) {
       `<div class="who-n">${s.answered} / ${on.length} answered</div>`;
   }
 }
-$('#say').addEventListener('click', () => { if (S?.question) speak(S.question.speak, voice()); });
+$('#say').addEventListener('click', () => { if (S?.question && readsAloud(S.question, S.settings?.readAloud)) speak(S.question.speak, voice()); });
 
 function revealView(s) {
   const q = s.question;
@@ -228,7 +230,8 @@ function revealView(s) {
   const right = s.counts ? s.counts[q.correct] : 0;
   $('#who').innerHTML = `<div class="who-n" style="font-size:3.4vmin;color:var(--fg)">${total ? (right === total ? `⭐ Everybody got it! ⭐` : `⭐ ${right} of ${total} got it!`) : 'The answer is…'}</div>`;
   stopSpeaking();
-  setTimeout(() => speak(q.answerWord, voice()), 300);
+  // The answer is read only for questions that are read aloud (the children read the others).
+  if (readsAloud(q, S.settings?.readAloud)) setTimeout(() => speak(q.answerWord, voice()), 300);
 }
 
 function eventView(s) {

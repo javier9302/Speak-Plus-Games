@@ -75,6 +75,12 @@ export function preloadImages(urls, onProgress = () => {}) {
 }
 const keep = [];   // references, so the decoded pictures stay in memory
 
+/**
+ * Is this question read aloud? 'listen' (default): only when no word is on screen
+ * (listen-to-picture), so children read the words themselves. 'all': every question. 'off': never.
+ */
+export const readsAloud = (q, mode = 'listen') => !!q && (mode === 'all' || (mode !== 'off' && q.type === 'listen-to-picture'));
+
 /** "4:05" from milliseconds. */
 export const fmtClock = ms => { const s = Math.max(0, Math.ceil((ms || 0) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 

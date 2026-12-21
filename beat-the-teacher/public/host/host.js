@@ -13,7 +13,11 @@ const socket = window.io({ transports: ['websocket', 'polling'] });
 let room = store.get(HOST_KEY);              // { pin, key }
 let S = null;                                // last state from the server
 let info = null;                             // /api/info: mini-games, limits
-let settings = Object.assign({ minigame: 'robot-run', autoNext: true, tabletVoice: true, mode: 'all', minutes: 5, mg: {} }, store.get(SETTINGS_KEY, {}));
+let settings = Object.assign({ minigame: 'robot-run', autoNext: true, tabletVoice: true, readAloud: 'listen', mode: 'all', minutes: 5, mg: {} }, store.get(SETTINGS_KEY, {}));
+// Read aloud: only questions with no words on screen (default), every question, or never.
+const READ_ALOUD = [['listen', 'Only when there is no word'], ['all', 'Every question'], ['off', 'Never']];
+const voiceHtml = () => `<div class="setting"><span class="legend">Read aloud</span><div class="seg" data-voice="readAloud">${READ_ALOUD.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${settings.readAloud === v}">${l}</button>`).join('')}</div>
+  <p class="hint">${settings.readAloud === 'listen' ? 'Only "listen" questions are read. When the word is on screen (like "play"), the children read it themselves.' : settings.readAloud === 'all' ? 'Every question is read aloud, also when the word is on screen.' : 'Nothing is read aloud. Listen questions need the voice, so leave them out of the quiz.'}</p></div>`;
 const MINUTES = [2, 3, 5, 7, 10, 15];
 
 // The quiz being prepared in this page (kept so it can be sent again if the server restarts).
@@ -260,8 +264,9 @@ function drawSettings() {
     (settings.mode === 'timed' ? `<div class="setting"><span class="legend">Minutes</span>${seg('minutes', MINUTES.map(m => [m, `${m} min`]), settings.minutes)}
       <p class="hint">The questions come shuffled and repeat until the time is up, with new wrong answers and new positions each time. The team wins if it still has a heart when the time runs out.</p></div>`
       : '<p class="hint">Every question once, in the order of quiz.json.</p>');
-  $('#live-settings').innerHTML = html(true) +
-    `<label class="switch"><input type="checkbox" data-flag="tabletVoice" ${settings.tabletVoice ? 'checked' : ''}> Tablets read each question aloud</label>
+  $('#voice-settings').innerHTML = voiceHtml();
+  $('#live-settings').innerHTML = html(true) + voiceHtml() +
+    `<label class="switch"><input type="checkbox" data-flag="tabletVoice" ${settings.tabletVoice ? 'checked' : ''}> Tablets read aloud too (not only the projector)</label>
      <label class="switch"><input type="checkbox" data-flag="autoNext" ${settings.autoNext ? 'checked' : ''}> Go to the next question by itself</label>`;
   $('#tablet-voice').checked = settings.tabletVoice;
   $('#auto-next').checked = settings.autoNext;
@@ -272,9 +277,17 @@ $('#len-settings').addEventListener('click', e => {
   settings[b.parentElement.dataset.len] = JSON.parse(b.dataset.v);
   saveSettings(); drawSettings();
 });
+for (const box of ['#voice-settings', '#live-settings']) {
+  $(box).addEventListener('click', e => {
+    const b = e.target.closest('.seg[data-voice] button');
+    if (!b) return;
+    settings.readAloud = b.dataset.v;
+    saveSettings(); drawSettings();
+  });
+}
 for (const box of ['#mg-settings', '#live-settings']) {
   $(box).addEventListener('click', e => {
-    const b = e.target.closest('.seg button');
+    const b = e.target.closest('.seg[data-key] button');     // mini-game settings only
     if (!b || b.disabled) return;
     settings.mg[b.parentElement.dataset.key] = JSON.parse(b.dataset.v);
     saveSettings(); drawSettings();
