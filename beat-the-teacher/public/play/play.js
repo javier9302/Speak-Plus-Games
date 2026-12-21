@@ -3,7 +3,7 @@
 // that sleeps, loses Wi-Fi or reloads the page comes back as the same player.
 
 import { AVATARS, avatarById } from '/shared/avatars.js';
-import { ANSWER, shapeSvg, $, $$, esc, store, countdown, keepAwake, preloadImages, fmtClock, gameClock } from '/shared/ui.js';
+import { ANSWER, shapeSvg, $, $$, esc, store, countdown, keepAwake, preloadImages, fmtClock, gameClock, readsAloud } from '/shared/ui.js';
 import { speak, unlock, stopSpeaking } from '/shared/tts.js';
 import { SFX, unlockAudio } from '/shared/sound.js';
 import { getView } from '/minigames/index.js';
@@ -251,12 +251,16 @@ function showQuestion(m) {
   const box = $('#answers');
   box.classList.remove('locked');
   box.innerHTML = q.options.map((o, i) => optionHtml(o, i)).join('');
+  // Words on screen are for the children to READ: no voice and no 🔊 then (setting "Read aloud").
+  const reads = readsAloud(q, m.readAloud);
+  $('#say').hidden = !reads;
+  if (!reads) return;
   if (m.tabletVoice) setTimeout(() => sayIt(), 250);
   else $('#say').classList.add('ping');
 }
 
 function sayIt() {
-  if (!me?.question) return;
+  if (!me?.question || !readsAloud(me.question, me.readAloud)) return;
   $('#say').classList.remove('ping');
   speak(me.question.speak, me.voice);
 }

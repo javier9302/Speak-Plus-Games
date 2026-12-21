@@ -17,7 +17,9 @@ import { getMinigame, cleanSettings } from '../minigames/index.js';
 
 export const MAX_PLAYERS = 40;
 export const TIMING = { readyMax: 20000, countdown: 3000, reveal: 6000, allAnswered: 900, lostDelay: 2600 };
-const DEFAULTS = { minigame: 'robot-run', autoNext: true, tabletVoice: true, mode: 'all', minutes: 5, mg: {} };
+const DEFAULTS = { minigame: 'robot-run', autoNext: true, tabletVoice: true, readAloud: 'listen', mode: 'all', minutes: 5, mg: {} };
+// readAloud: 'listen' = only questions with no words on screen (children read the words themselves),
+// 'all' = every question, 'off' = never.
 // Game length: 'all' = every question once, in the JSON's order. 'timed' = play for a number of
 // minutes: the questions come shuffled and repeat (with new wrong answers and new positions).
 export const MINUTES = [2, 3, 5, 7, 10, 15];
@@ -78,6 +80,7 @@ export class Room {
     if (s.minigame && !inGame && getMinigame(s.minigame).id !== this.settings.minigame) { this.settings.minigame = getMinigame(s.minigame).id; switched = true; }
     if (typeof s.autoNext === 'boolean') this.settings.autoNext = s.autoNext;
     if (typeof s.tabletVoice === 'boolean') this.settings.tabletVoice = s.tabletVoice;
+    if (['listen', 'all', 'off'].includes(s.readAloud)) this.settings.readAloud = s.readAloud;
     if (!inGame && ['all', 'timed'].includes(s.mode)) this.settings.mode = s.mode;
     if (!inGame && MINUTES.includes(Number(s.minutes))) this.settings.minutes = Number(s.minutes);
     const def = getMinigame(this.settings.minigame);
@@ -590,7 +593,7 @@ export class Room {
       phase: this.phase, paused: this.paused, countdown: this.countdown, oh: this.endAt !== null, race: this.raceInfo(),
       timeLeft: q && !p.fb ? Math.max(0, p.qEnd - this.clock) : null, result: this.result, game: null,
       me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct, boosts: p.boosts || 0, streak: p.streak || 0, helped: p.helped || 0, levelDone: p.levelDone || 0, target: p.target || 0, done: !!p.done },
-      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice,
+      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice, readAloud: this.settings.readAloud,
       question: q ? {
         qi: p.qn, n: p.levelDone + 1, total: p.target, type: q.type, time: p.qTime,
         prompt: q.prompt, speak: q.speak, image: q.image ? this.imageUrl(q.image) : null,
@@ -618,7 +621,7 @@ export class Room {
       phase: this.phase, paused: this.paused, countdown: this.countdown, oh: this.endAt !== null,
       timeLeft: this.timeLeft(), result: this.result, game: this.gameClock(),
       me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct },
-      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice,
+      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice, readAloud: this.settings.readAloud,
       question: q, myChoice: mine ? mine.choice : null,
       event: this.eventInfo(),
       controls: this.phase === 'event' ? this.mg.controlsFor(id) : null,

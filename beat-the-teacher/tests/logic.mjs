@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, buildRounds, parseQuizText, wordFromFile } from '../public/shared/quiz.js';
+import { readsAloud } from '../public/shared/ui.js';
 import { Room, TIMING } from '../server/game.js';
 import { splitCaps, makeLayout, evaluate, collide, reachable, startSpots, patternFor, PATTERNS } from '../minigames/laser-room.js';
 
@@ -39,8 +40,9 @@ console.log('Sample quiz');
   const r = validateQuiz(sample, sampleImages);
   check('the sample quiz is valid with its pictures', r.ok, JSON.stringify(r.errors.concat(r.missing)));
   check('it has 10 questions', r.quiz.questions.length === 10);
-  check('it uses all four question types', new Set(r.quiz.questions.map(q => q.type)).size === 4);
-  check('unused pictures are listed (cake, apple, hamburger, sushi)', ['apple.jpg', 'cake.jpg', 'hamburger.jpg', 'sushi.jpg'].every(n => r.unused.includes(n)));
+  check('it uses the three word types (no sentence questions)', new Set(r.quiz.questions.map(q => q.type)).size === 3 && !r.quiz.questions.some(q => q.type === 'text'));
+  check('no sentences in the sample: every prompt is one word', r.quiz.questions.every(q => !q.prompt || !/\s|\?/.test(q.prompt.trim()) || q.prompt.split(' ').length <= 2));
+  check('unused pictures are listed (apple, hamburger, sushi)', ['apple.jpg', 'hamburger.jpg', 'sushi.jpg'].every(n => r.unused.includes(n)));
   check('every picture on disk is in files.json', fs.readdirSync(SAMPLE_DIR).filter(f => f.endsWith('.jpg')).sort().join() === [...sampleImages].sort().join());
 }
 
@@ -100,7 +102,13 @@ console.log('Answer options');
   check('answer positions are shuffled', positions.size === 4);
   const rounds = buildRounds(r.quiz, sampleImages, seeded(3));
   check('listen-to-picture has no text to show', rounds[2].prompt === null && rounds[2].speak === 'banana');
-  check('word-to-picture reads the prompt and the word', rounds[0].speak === 'Which one is a fork? … fork');
+  check('a word question has the word, and no sentence is added', rounds[0].prompt === 'fork' && rounds[0].speak === 'fork');
+  const ptw = rounds.find(rd => rd.type === 'picture-to-word');
+  check('picture-to-word without a prompt shows no sentence ("What is this?" is gone)', ptw.prompt === null);
+  const dup = buildRounds(validateQuiz({ questions: [{ type: 'word-to-picture', prompt: 'Fork', say: 'fork', answer: 'a.jpg' }] }, ['a.jpg', 'b.jpg']).quiz, ['a.jpg', 'b.jpg'], seeded(1));
+  check('prompt and "say" the same word → read once, not twice', dup[0].speak === 'fork');
+  check('read aloud (default): only when no word is on screen', readsAloud({ type: 'listen-to-picture' }) && !readsAloud({ type: 'word-to-picture' }) && !readsAloud({ type: 'picture-to-word' }) && !readsAloud({ type: 'text' }));
+  check('read aloud "every question" and "never"', readsAloud({ type: 'word-to-picture' }, 'all') && !readsAloud({ type: 'listen-to-picture' }, 'off'));
 }
 
 console.log('Engine: a full game');
