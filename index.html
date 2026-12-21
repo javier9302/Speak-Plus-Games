@@ -137,6 +137,23 @@
       </article>
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
+          <svg class="ct-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <g class="ct-art-steps"><ellipse cx="30" cy="160" rx="7" ry="11"/><ellipse cx="58" cy="146" rx="7" ry="11"/><ellipse cx="84" cy="160" rx="7" ry="11"/><ellipse cx="112" cy="146" rx="7" ry="11"/></g>
+            <g class="ct-art-thief"><path class="ct-art-coat" d="M188 186v-50q0-24 34-24t34 24v50z"/><circle class="ct-art-head" cx="222" cy="86" r="22"/><path class="ct-art-hat" d="M194 72h56M204 72q0-26 18-26t18 26"/><rect class="ct-art-mask" x="206" y="80" width="32" height="10" rx="5"/></g>
+            <g class="ct-art-lens"><circle cx="150" cy="80" r="34"/><path d="M174 104l30 30"/></g>
+            <g class="ct-art-blanks"><path d="M24 40h20M52 40h20M80 40h20"/></g>
+          </svg>
+        </div>
+        <div class="game-body">
+          <h2>Catch the Thief</h2>
+          <p>A detective game for young kids. Each team uses its own tablet to solve English puzzles, follow clues around the world and catch the thief before time runs out.</p>
+          <div class="tags"><span class="tag">Vocabulary</span><span class="tag">Teams</span><span class="tag">Tablets</span><span class="tag">Ages 4–10</span></div>
+          <p class="tg-note" id="ct-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
+          <a class="btn btn-primary" href="catch-the-thief/index.html">Play Catch the Thief</a>
+        </div>
+      </article>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
           <svg class="li-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
             <path class="li-art-sea" d="M0 150q40-12 80 0t80 0 80 0 80 0V190H0z"/>
             <ellipse class="li-art-land" cx="160" cy="146" rx="112" ry="26"/>
@@ -247,8 +264,8 @@ if (!bttOnline.hidden && !onLaptop) {
   bttOnline.hidden = true;
   document.querySelector('#btt-local-note').hidden = true;
 }
-// Trade Gate and Speak Plus City load JSON and ES modules, so they need a server.
-if (location.protocol === 'file:') for (const id of ['#tg-file-note', '#spc-file-note']) document.querySelector(id).hidden = false;
+// Trade Gate, Speak Plus City and Catch the Thief load JSON and ES modules, so they need a server.
+if (location.protocol === 'file:') for (const id of ['#tg-file-note', '#spc-file-note', '#ct-file-note']) document.querySelector(id).hidden = false;
 </script>
 </body>
 </html>

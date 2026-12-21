@@ -1,0 +1,19 @@
+{
+  "_help": "The 14 countries. flag = which drawing to use (js/art.js). flagColours = the Hard clue, in words. thing = the famous thing: word for Hard, pic (emoji, or svg:name for a drawing) for Easy.",
+  "countries": [
+    { "id": "japan",     "name": "Japan",     "flagColours": ["red", "white"],                   "thing": { "word": "sushi",        "pic": "🍣" } },
+    { "id": "canada",    "name": "Canada",    "flagColours": ["red", "white"],                   "thing": { "word": "maple leaf",   "pic": "🍁" } },
+    { "id": "usa",       "name": "USA",       "flagColours": ["red", "white", "blue"],           "thing": { "word": "hamburger",    "pic": "🍔" } },
+    { "id": "uk",        "name": "UK",        "flagColours": ["red", "white", "blue"],           "thing": { "word": "red bus",      "pic": "svg:bus" } },
+    { "id": "france",    "name": "France",    "flagColours": ["blue", "white", "red"],           "thing": { "word": "Eiffel Tower", "pic": "svg:eiffel" } },
+    { "id": "australia", "name": "Australia", "flagColours": ["blue", "red", "white"],           "thing": { "word": "kangaroo",     "pic": "🦘" } },
+    { "id": "italy",     "name": "Italy",     "flagColours": ["green", "white", "red"],          "thing": { "word": "pizza",        "pic": "🍕" } },
+    { "id": "mexico",    "name": "Mexico",    "flagColours": ["green", "white", "red"],          "thing": { "word": "taco",         "pic": "🌮" } },
+    { "id": "brazil",    "name": "Brazil",    "flagColours": ["green", "yellow", "blue"],        "thing": { "word": "parrot",       "pic": "🦜" } },
+    { "id": "colombia",  "name": "Colombia",  "flagColours": ["yellow", "blue", "red"],          "thing": { "word": "coffee",       "pic": "☕" } },
+    { "id": "china",     "name": "China",     "flagColours": ["red", "yellow"],                  "thing": { "word": "panda",        "pic": "🐼" } },
+    { "id": "india",     "name": "India",     "flagColours": ["orange", "white", "green"],       "thing": { "word": "elephant",     "pic": "🐘" } },
+    { "id": "egypt",     "name": "Egypt",     "flagColours": ["red", "white", "black"],          "thing": { "word": "pyramid",      "pic": "svg:pyramid" } },
+    { "id": "kenya",     "name": "Kenya",     "flagColours": ["black", "red", "green", "white"], "thing": { "word": "lion",         "pic": "🦁" } }
+  ]
+}

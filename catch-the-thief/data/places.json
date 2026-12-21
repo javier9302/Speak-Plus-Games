@@ -1,0 +1,15 @@
+{
+  "_help": "The places a country can have. Each country picks 3 or 4 at random (it depends on the team size).",
+  "places": [
+    { "id": "hotel",       "name": "Hotel",       "pic": "🏨" },
+    { "id": "hospital",    "name": "Hospital",    "pic": "🏥" },
+    { "id": "library",     "name": "Library",     "pic": "📚" },
+    { "id": "park",        "name": "Park",        "pic": "🌳" },
+    { "id": "restaurant",  "name": "Restaurant",  "pic": "🍽️" },
+    { "id": "airport",     "name": "Airport",     "pic": "✈️" },
+    { "id": "zoo",         "name": "Zoo",         "pic": "🦒" },
+    { "id": "museum",      "name": "Museum",      "pic": "🏛️" },
+    { "id": "school",      "name": "School",      "pic": "🏫" },
+    { "id": "supermarket", "name": "Supermarket", "pic": "🛒" }
+  ]
+}

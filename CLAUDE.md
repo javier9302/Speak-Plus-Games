@@ -5,7 +5,7 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 ## Stack
 
 - HTML, CSS y JavaScript sin frameworks ni build. Se abre `index.html` directamente.
-- Una carpeta por juego (`word-drop/`, `city-run/`, `trade-gate/`, `speak-plus-city/`, `dress-up-buddy/`), cada una con su propio `index.html`. El `index.html` de la raíz es solo el menú y enlaza a cada juego. Lo común está en `shared/`: `styles.css` (marca y piezas de interfaz compartidas) y `hub.css` (solo el menú).
+- Una carpeta por juego (`word-drop/`, `city-run/`, `trade-gate/`, `speak-plus-city/`, `dress-up-buddy/`, `catch-the-thief/`), cada una con su propio `index.html`. El `index.html` de la raíz es solo el menú y enlaza a cada juego. Lo común está en `shared/`: `styles.css` (marca y piezas de interfaz compartidas) y `hub.css` (solo el menú).
 - Fuentes de Google Fonts: Lexend (latín) y Zen Kaku Gothic New (japonés).
 - Interfaz en inglés. El contenido de las palabras puede estar en cualquier idioma.
 
@@ -88,6 +88,16 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Modo `line` (impresión): rellenos blancos y líneas negras. Las frases usan a/an según el color y nada para plurales (`plural: true`).
 - Elegir cuerpo, pelo o cara no habla (lo pidió el profesor). Guardado en localStorage `sp-dressup-v1` con try/catch.
 - Tras tocar el dibujo: `node dress-up-buddy/tests/test.mjs` (encaje de cada prenda en los 3 cuerpos, abrigo sobre cada top, a/an, impresión solo contorno) y mirar `tests/sheet.html`.
+
+## Catch the Thief (carpeta `catch-the-thief/`)
+
+- Juego de detectives tipo "Carmen Sandiego" para niños de 4 a 10 años, en inglés muy sencillo: cada equipo (1–4 alumnos) juega en su propia tablet, sin servidor ni login. El diseño completo (fuente de verdad: reglas, números, contenido, sospechosos) lo tiene el profesor en "Catch the Thief – game design"; resumen y estado en `catch-the-thief/README.md`.
+- Sin la marca Speak Plus (es para otro centro): paleta propia, fuente Fredoka, logo de lupa. No enlaza `../shared/`. Solo la tarjeta del hub usa la marca.
+- Módulos ES + `fetch` de `data/*.json`: necesita servidor (la web o `python3 -m http.server`); con `file://` muestra un aviso, y la tarjeta del hub también.
+- Todo el contenido en `data/` (países, sitios, packs de palabras, puzzles, sospechosos con recortes de primer plano, texto del ask place, historias); `checkData` en `js/data.js` lo comprueba al cargar. Reglas y números en `js/rules.js` (sin DOM). 
+- Nunca hay `<input>`/`<textarea>`: todo se escribe con el teclado QWERTY propio (`js/keyboard.js`: `Keyboard`, `TextField`, `Blanks`), así no se abre el teclado del sistema ni la entrada japonesa. Un teclado físico también escribe.
+- Guardado en localStorage `sp-thief-v1` (`{settings, game}`) con try/catch. "Reset game" en Settings solo con pulsación larga (2 s).
+- Pruebas: `node catch-the-thief/tests/play.mjs` (iPad emulado; comprueba que no hay campos editables reales, guardado, reset y la tarjeta del hub).
 
 ## Stealth Squad (carpeta `Commands/stealth-squad/`)
 
