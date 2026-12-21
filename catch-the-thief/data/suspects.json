@@ -1,5 +1,6 @@
 {
-  "_help": "The 12 suspects from the design. Pictures: assets/suspects/NN-front.png and NN-back.png (square). If a file is missing, the game draws a placeholder. crops = close-ups for Easy clues, as [x, y, width, height] fractions of the image (0 to 1): eyes (glasses), hat, shirt, mark (from the front image) and hair (from the back image). Change them to fit the real pictures. clues = the sentences for Hard (and the Detective File); {He}/{he}/{His}/{his} become he/she, his/her.",
+  "_help": "The 12 suspects from the design. Pictures: put assets/suspects/NN-front.png and NN-back.png (square) and set pictures to true; while it is false (or a file is missing) the game draws a placeholder. crops = close-ups for Easy clues, as [x, y, width, height] fractions of the image (0 to 1): eyes (glasses), hat, shirt and mark (from the front image) and hair (from the back image). Change them to fit the real pictures. clues = the sentences for Hard (and the Detective File); {He}/{he}/{His}/{his} become he/she, his/her.",
+  "pictures": false,
   "colours": {
     "hair": {
       "black": "#2B2B2B",
@@ -94,11 +95,11 @@
       "front": "assets/suspects/01-front.png",
       "back": "assets/suspects/01-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.12, 0.5, 0.2, 0.22],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.22, 0.6, 0.15, 0.13],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -115,11 +116,11 @@
       "front": "assets/suspects/02-front.png",
       "back": "assets/suspects/02-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.3, 0.16, 0.4, 0.16],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.33, 0.26, 0.1, 0.1],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -136,11 +137,11 @@
       "front": "assets/suspects/03-front.png",
       "back": "assets/suspects/03-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.36, 0.22, 0.16, 0.12],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.53, 0.28, 0.09, 0.08],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -157,11 +158,11 @@
       "front": "assets/suspects/04-front.png",
       "back": "assets/suspects/04-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.1, 0.66, 0.2, 0.16],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.2, 0.73, 0.12, 0.11],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -178,11 +179,11 @@
       "front": "assets/suspects/05-front.png",
       "back": "assets/suspects/05-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.36, 0.24, 0.28, 0.16],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.37, 0.29, 0.26, 0.14],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -199,11 +200,11 @@
       "front": "assets/suspects/06-front.png",
       "back": "assets/suspects/06-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.2, 0.36, 0.6, 0.3],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.34, 0.39, 0.32, 0.18],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -220,11 +221,11 @@
       "front": "assets/suspects/07-front.png",
       "back": "assets/suspects/07-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.38, 0.37, 0.24, 0.1],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.43, 0.39, 0.14, 0.07],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -241,11 +242,11 @@
       "front": "assets/suspects/08-front.png",
       "back": "assets/suspects/08-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.36, 0.22, 0.28, 0.12],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.39, 0.28, 0.22, 0.06],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -262,11 +263,11 @@
       "front": "assets/suspects/09-front.png",
       "back": "assets/suspects/09-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.38, 0.25, 0.24, 0.09],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.43, 0.28, 0.14, 0.05],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -283,11 +284,11 @@
       "front": "assets/suspects/10-front.png",
       "back": "assets/suspects/10-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.12, 0.5, 0.2, 0.22],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.22, 0.6, 0.15, 0.13],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -304,11 +305,11 @@
       "front": "assets/suspects/11-front.png",
       "back": "assets/suspects/11-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
-        "mark": [0.3, 0.16, 0.4, 0.16],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.33, 0.26, 0.1, 0.1],
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     },
     {
@@ -325,11 +326,11 @@
       "front": "assets/suspects/12-front.png",
       "back": "assets/suspects/12-back.png",
       "crops": {
-        "eyes": [0.34, 0.15, 0.32, 0.09],
-        "hat": [0.28, 0, 0.44, 0.15],
-        "shirt": [0.38, 0.47, 0.24, 0.16],
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
         "mark": [0.3, 0.33, 0.4, 0.14],
-        "hair": [0.25, 0, 0.5, 0.42]
+        "hair": [0.26, 0.02, 0.48, 0.46]
       }
     }
   ]

@@ -44,22 +44,32 @@ Everything the kids see comes from these files. Edit them in any text editor; th
 
 ## Suspect pictures
 
-Put the pictures in `assets/suspects/` as `01-front.png`, `01-back.png` … `12-front.png`, `12-back.png` (square, at least 1024 px; the prompts are in the design doc). Until a picture is there, the game draws a simple placeholder from the feature table. Easy close-ups are crops of the front picture; if a close-up misses the glasses, hat, shirt or mark, change that suspect's `crops` box in `suspects.json` (`[x, y, width, height]`, fractions of the picture from 0 to 1).
+Put the pictures in `assets/suspects/` as `01-front.png`, `01-back.png` … `12-front.png`, `12-back.png` (square, at least 1024 px; the prompts are in the design doc), then set `"pictures": true` in `suspects.json`. Until then the game draws a simple placeholder from the feature table (and a missing file still falls back to it). Easy close-ups are crops of the front picture; if a close-up misses the glasses, hat, shirt or mark, change that suspect's `crops` box in `suspects.json` (`[x, y, width, height]`, fractions of the picture from 0 to 1). `tests/suspects.html` shows every suspect with all its close-ups, so you can check them at a glance (open it through the server).
 
 ## Status
 
 Built in steps:
 
 1. ✅ Hub card, setup screen, team names, on-screen keyboard, saving, long-press reset.
-2. One full case: country, places, puzzles, clues, clock, travel, arrest (placeholder suspects).
-3. Easy/Hard, Board mode, ask place, Detective File.
+2. ✅ One full case: country, places, puzzles, clues (Easy pictures and Hard words), clock with "+1 hour!", travel (wrong country +6 h), arrest with flip-down cards (wrong arrest +3 h, the thief never escapes because of it), escape when the deadline passes. Placeholder suspects. A first Detective File.
+3. Board mode, ask place, Detective File polish.
 4. Several cases, boss, Boss File, win and lose screens.
 5. Polish: sounds, animations, save/resume everywhere, real suspect pictures.
+
+## How a case is made
+
+- Random route of 3 or 4 countries; random places in each; a puzzle from the packs that are on (each pack about as often; Alphabet puzzles only in Hard).
+- Each country except the last: one place gives the flag of the next country, one its famous thing, the rest give thief clues. The last country gives only thief clues, always with the unique mark.
+- Thief clues come in the design's order (he/she, hair, shirt, then glasses, hat); when a team has more clue slots than features, a feature comes again another way (another sentence, or another picture).
+- Travel: 3 countries, the right one and two the thief never visits; if there is one, a decoy has the same flag colours, so Hard needs both clues.
+- Lineup: the thief and 5 others, at least 2 of the same gender. Every case is checked before play (`checkCase` in `js/engine.js`): exactly one option fits the next-country clues, and the thief clues leave exactly one suspect.
 
 ## Tests
 
 ```bash
+node catch-the-thief/tests/engine.mjs
 node catch-the-thief/tests/play.mjs
 ```
 
-Plays the setup on an emulated iPad (landscape, touch) and checks: the place/country/deadline numbers for each team size, typing with the on-screen keyboard, that no real text field ever exists or gets focus, saving across a reload, the long-press reset and the hub card. Needs Playwright and Chromium.
+- `engine.mjs` (Node, no browser): makes 12,000 cases (every team size and level), checks each one can be solved and matches the design tables (places, countries, deadline, clues per country, clue order), plays each one perfectly, and checks every time cost.
+- `play.mjs` (emulated iPad, landscape, touch; needs Playwright and Chromium): the setup and keyboard, then a full case for each team size (1 and 3 Easy, 2 and 4 Hard) with a wrong answer, a wrong country and a wrong arrest, checking counts, owners, blanks, that no real text field ever exists or gets focus, saving across a reload, the escape, the long-press reset and the hub card.

@@ -1,0 +1,237 @@
+// The case: generator, actions and checks. No DOM, so the tests run it in Node.
+// Numbers come from rules.js; words, countries and suspects from data/*.json (passed in as D).
+import { TEAM, COST, deadline, ownerOf } from './rules.js';
+
+export const LINEUP = 6;
+// Clue order from the design: he/she, hair colour, shirt colour first; glasses and hat next;
+// the unique mark only in the last country.
+export const FEATURES = ['gender', 'hair', 'shirt', 'glasses', 'hat'];
+const REPEAT_ORDER = ['hair', 'shirt', 'gender', 'glasses', 'hat', 'mark'];
+
+const pick = (a, rng) => a[Math.floor(rng() * a.length)];
+export function shuffle(a, rng = Math.random) {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+}
+const sameColours = (a, b) => [...a.flagColours].sort().join() === [...b.flagColours].sort().join();
+
+// ---------- puzzles ----------
+export function puzzlePool(D, S) {
+  const pool = {};
+  for (const p of D.wordpacks.packs) {
+    if (!S.packs?.[p.id]) continue;
+    const items = p.id === 'new'
+      ? (S.newWords || []).map(w => ({ say: w, text: '{}', answer: w, ask: 'Listen!' }))
+      : (D.puzzles.puzzles[p.id] || []).filter(q => S.level === 'hard' || q.level !== 'hard');
+    if (items.length) pool[p.id] = items;
+  }
+  return pool;
+}
+
+function puzzlePicker(D, S, rng) {
+  const pool = puzzlePool(D, S);
+  const used = new Set();
+  return () => {
+    // pick a pack first, so every pack that is on comes up about as often
+    for (const pack of shuffle(Object.keys(pool), rng)) {
+      const free = pool[pack].map((q, i) => i).filter(i => !used.has(pack + i));
+      if (!free.length) continue;
+      const i = pick(free, rng);
+      used.add(pack + i);
+      return { pack, ...pool[pack][i] };
+    }
+    used.clear(); // every puzzle used once: start again
+    const pack = pick(Object.keys(pool), rng);
+    return { pack, ...pick(pool[pack], rng) };
+  };
+}
+
+// ---------- thief clues ----------
+// Which thief feature each thief-clue slot gets, country by country.
+export function thiefPlan(size) {
+  const t = TEAM[size];
+  const queue = [...FEATURES];
+  const given = [];
+  let r = 0;
+  const repeat = () => {
+    const order = REPEAT_ORDER.filter(f => given.some(g => g.feature === f));
+    return { feature: order[r++ % order.length], variant: 1 };
+  };
+  const take = () => {
+    const c = queue.length ? { feature: queue.shift(), variant: 0 } : repeat();
+    given.push(c);
+    return c;
+  };
+  const plan = [];
+  for (let i = 0; i < t.countries; i++) {
+    const last = i === t.countries - 1;
+    if (!last) plan.push(Array.from({ length: t.places - 2 }, take));
+    else {
+      const mark = { feature: 'mark', variant: 0 };
+      given.push(mark);
+      plan.push([mark, ...Array.from({ length: t.places - 1 }, take)]);
+    }
+  }
+  return plan;
+}
+
+export function matches(s, clue, thief) {
+  switch (clue.feature) {
+    case 'gender': return s.gender === thief.gender;
+    case 'hair': return s.gender === thief.gender && s.length === thief.length && s.hair === thief.hair;
+    case 'shirt': return s.shirt === thief.shirt;
+    case 'glasses': return s.glasses === thief.glasses;
+    case 'hat': return s.hat === thief.hat;
+    case 'mark': return s.mark === thief.mark;
+    default: return true;
+  }
+}
+
+// ---------- the case ----------
+export function makeCase(D, S, { rng = Math.random, no = 1, thiefId = null, avoid = [], mustInLineup = [] } = {}) {
+  for (let tries = 0; tries < 200; tries++) {
+    const C = tryCase(D, S, rng, no, thiefId, avoid, mustInLineup);
+    if (!checkCase(D, C).length) return C;
+  }
+  throw new Error('Could not make a case that can be solved. Check the data files.');
+}
+
+function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup) {
+  const size = S.size;
+  const t = TEAM[size];
+  const all = D.countries.countries;
+  const route = shuffle(all, rng).slice(0, t.countries).map(c => c.id);
+  const sus = D.suspects.suspects;
+  const thief = thiefId ? sus.find(s => s.id === thiefId) : pick(sus.filter(s => !avoid.includes(s.id)), rng);
+  // Lineup: the thief plus 5 others; at least 2 of the same gender so the first clues matter.
+  const others = shuffle(sus.filter(s => s.id !== thief.id), rng);
+  const must = others.filter(s => mustInLineup.includes(s.id));
+  const same = others.filter(s => s.gender === thief.gender && !must.includes(s));
+  const rest = others.filter(s => !must.includes(s) && !same.slice(0, 2).includes(s));
+  const lineup = shuffle([thief, ...must, ...same.slice(0, 2), ...rest].slice(0, LINEUP), rng).map(s => s.id);
+
+  const nextPuzzle = puzzlePicker(D, S, rng);
+  const plan = thiefPlan(size);
+  const countries = route.map((id, ci) => {
+    const last = ci === route.length - 1;
+    const clues = [...(last ? [] : [{ type: 'flag', country: route[ci + 1] }, { type: 'thing', country: route[ci + 1] }]),
+      ...plan[ci].map(c => ({ type: 'thief', ...c }))];
+    const places = shuffle(D.places.places, rng).slice(0, t.places);
+    const order = shuffle(clues, rng);
+    return {
+      id,
+      places: places.map((p, pi) => ({ id: p.id, owner: ownerOf(pi, size), puzzle: nextPuzzle(), clue: order[pi], state: 'new', tries: 0 })),
+      options: last ? null : travelOptions(all, route, ci, rng),
+      tried: [],
+      asked: false,
+    };
+  });
+  const story = pick(D.stories.stolen, rng);
+  return {
+    no, size, level: S.level, story, thief: thief.id, lineup, route, countries,
+    at: 0, hours: 0, deadline: deadline(size), view: { name: 'intro' },
+    flipped: [], file: [], wrongArrests: [], result: null,
+  };
+}
+
+// 3 countries to choose from: the right one and 2 others the thief never visits.
+// When it can, one of them has the same flag colours, so Hard needs both clues.
+function travelOptions(all, route, ci, rng) {
+  const right = all.find(c => c.id === route[ci + 1]);
+  const pool = shuffle(all.filter(c => !route.includes(c.id)), rng);
+  const twin = pool.find(c => sameColours(c, right));
+  const decoys = [...(twin ? [twin] : []), ...pool.filter(c => c !== twin)].slice(0, 2);
+  return shuffle([right, ...decoys], rng).map(c => c.id);
+}
+
+// ---------- checks (also run by the tests) ----------
+export function checkCase(D, C) {
+  const bad = [];
+  const t = TEAM[C.size];
+  const byId = id => D.countries.countries.find(c => c.id === id);
+  if (C.countries.length !== t.countries) bad.push(`countries ${C.countries.length} ≠ ${t.countries}`);
+  if (C.deadline !== deadline(C.size)) bad.push('deadline');
+  C.countries.forEach((k, ci) => {
+    const last = ci === C.countries.length - 1;
+    if (k.places.length !== t.places) bad.push(`${k.id}: ${k.places.length} places`);
+    const types = k.places.map(p => p.clue.type);
+    const nThief = types.filter(x => x === 'thief').length;
+    if (last) {
+      if (nThief !== t.places) bad.push(`${k.id}: last country must give only thief clues`);
+      if (!k.places.some(p => p.clue.feature === 'mark')) bad.push(`${k.id}: no mark in the last country`);
+    } else {
+      if (!types.includes('flag') || !types.includes('thing')) bad.push(`${k.id}: needs a flag and a famous-thing clue`);
+      if (nThief !== t.places - 2) bad.push(`${k.id}: ${nThief} thief clues`);
+      if (k.places.some(p => p.clue.feature === 'mark')) bad.push(`${k.id}: mark before the last country`);
+      if (k.places.some(p => p.clue.country && p.clue.country !== C.route[ci + 1])) bad.push(`${k.id}: clue points to the wrong country`);
+      // Exactly one option matches both next-country clues, and no two options look alike.
+      const right = byId(C.route[ci + 1]);
+      const opts = k.options.map(byId);
+      if (!k.options.includes(right.id)) bad.push(`${k.id}: the right country is not an option`);
+      const fit = opts.filter(o => sameColours(o, right) && o.thing.word === right.thing.word);
+      if (fit.length !== 1) bad.push(`${k.id}: ${fit.length} options fit the clues`);
+      if (new Set(opts.map(o => o.id)).size !== 3) bad.push(`${k.id}: repeated option`);
+      if (new Set(opts.map(o => o.thing.word)).size !== 3) bad.push(`${k.id}: two options share a famous thing`);
+    }
+  });
+  const lineup = C.lineup.map(id => D.suspects.suspects.find(s => s.id === id));
+  if (lineup.length !== LINEUP || new Set(C.lineup).size !== LINEUP) bad.push('lineup size');
+  if (!C.lineup.includes(C.thief)) bad.push('thief not in lineup');
+  const thief = D.suspects.suspects.find(s => s.id === C.thief);
+  const clues = thiefClues(C).concat(C.extraClues || []);
+  const left = lineup.filter(s => clues.every(c => matches(s, c, thief)));
+  if (left.length !== 1 || left[0].id !== C.thief) bad.push(`clues leave ${left.length} suspects`);
+  return bad;
+}
+
+export const thiefClues = C => C.countries.flatMap(k => k.places.map(p => p.clue)).filter(c => c.type === 'thief');
+
+// ---------- actions (each returns the hours it cost) ----------
+export const country = C => C.countries[C.at];
+export const isLast = C => C.at === C.countries.length - 1;
+export const countryDone = C => country(C).places.every(p => p.state === 'done');
+export const hoursLeft = C => C.deadline - C.hours;
+
+function spend(C, h, { canEscape = true } = {}) {
+  C.hours += h;
+  if (canEscape && C.hours > C.deadline) { C.result = 'escaped'; C.view = { name: 'escaped' }; }
+  return h;
+}
+
+export function visit(C, pi) {
+  const p = country(C).places[pi];
+  if (p.state === 'new') { p.state = 'open'; return spend(C, COST.visit); }
+  return 0; // going back to a place you paid for is free
+}
+
+export function answer(C, pi, correct) {
+  const p = country(C).places[pi];
+  if (correct) {
+    p.state = 'done';
+    C.file.push({ c: C.at, p: pi });
+    return 0;
+  }
+  p.tries++;
+  return spend(C, TEAM[C.size].wrong);
+}
+
+// Travel: right country +3 h; wrong one +6 h in total and back again.
+export function travel(C, id) {
+  const k = country(C);
+  if (id === C.route[C.at + 1]) {
+    C.at++;
+    spend(C, COST.travel);
+    return { ok: true, cost: COST.travel };
+  }
+  if (!k.tried.includes(id)) k.tried.push(id);
+  return { ok: false, cost: spend(C, COST.wrongCountry) };
+}
+
+export function arrest(C, id) {
+  if (id === C.thief) { C.result = 'caught'; C.view = { name: 'caught' }; return { ok: true, cost: 0 }; }
+  if (!C.flipped.includes(id)) C.flipped.push(id);
+  if (!C.wrongArrests.includes(id)) C.wrongArrests.push(id);
+  // Design decision: a wrong arrest costs time, but the thief does not escape.
+  return { ok: false, cost: spend(C, COST.wrongArrest, { canEscape: false }) };
+}

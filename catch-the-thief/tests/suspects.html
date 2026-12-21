@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catch the Thief · suspect sheet</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:16px;background:#fff}
+  h1{font-size:20px} p{color:#555;font-size:14px}
+  .row{display:flex;gap:10px;align-items:flex-end;border-bottom:1px solid #ddd;padding:8px 0}
+  .row b{width:130px;font-size:14px}
+  figure{margin:0;text-align:center;font-size:11px;color:#555}
+  svg{display:block;background:#FFF6E5;border:1px solid #ddd}
+  .big{width:140px;height:140px} .crop{width:80px;height:80px}
+</style>
+</head>
+<body>
+<h1>Suspect sheet</h1>
+<p>Every suspect, front and back, and each close-up crop from data/suspects.json. With the real PNGs in assets/suspects/, check that every close-up shows its feature and nothing that gives away another one. Open it through a server (python3 -m http.server).</p>
+<div id="out"></div>
+<script type="module">
+  import { suspect, probeSuspects } from '../js/art.js';
+  const base = new URL('../', location.href);
+  const D = { suspects: await (await fetch(new URL('data/suspects.json', base))).json() };
+  for (const s of D.suspects.suspects) { s.front = new URL(s.front, base).href; s.back = new URL(s.back, base).href; }
+  await probeSuspects(D.suspects.suspects, D.suspects.pictures === true);
+  const fig = (svg, label) => `<figure>${svg}${label}</figure>`;
+  document.querySelector('#out').innerHTML = D.suspects.suspects.map(s => `<div class="row"><b>${s.id}. ${s.name}<br><small>${s.gender}, ${s.length} ${s.hair}, ${s.shirt}, glasses ${s.glasses ? 'yes' : 'no'}, ${s.hat}, ${s.mark}</small></b>
+    ${fig(suspect(s, D, { cls: 'big' }), 'front')}${fig(suspect(s, D, { side: 'back', cls: 'big' }), 'back')}
+    ${['eyes', 'hat', 'shirt', 'mark'].map(k => fig(suspect(s, D, { crop: s.crops[k], cls: 'crop' }), k)).join('')}
+    ${fig(suspect(s, D, { side: 'back', crop: s.crops.hair, cls: 'crop' }), 'hair (back)')}</div>`).join('');
+</script>
+</body>
+</html>

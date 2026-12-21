@@ -3,6 +3,9 @@ import { loadData } from './data.js';
 import { Keyboard, TextField } from './keyboard.js';
 import * as store from './store.js';
 import { TEAM, deadline, clockText } from './rules.js';
+import { makeCase } from './engine.js';
+import { probeSuspects } from './art.js';
+import * as game from './game.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -135,21 +138,29 @@ export const nameOf = i => S.names[i] || `Detective ${i + 1}`;
 
 $('#team-back').addEventListener('click', () => show('screen-setup'));
 $('#start').addEventListener('click', () => {
-  G = { started: Date.now(), settings: structuredClone(S) };
+  G = { started: Date.now(), settings: structuredClone(S), case: null };
+  G.case = makeCase(D, G.settings, { no: 1 });
   persist();
   openGame();
 });
 
-// ---------- game (step 2 builds the case here) ----------
+// ---------- game ----------
+function newCase(no) {
+  G.case = makeCase(D, G.settings, { no, avoid: G.case ? [G.case.thief] : [] });
+  persist();
+  game.mount(ctx());
+}
+const ctx = () => ({ D, G, kb, persist, nameOf: i => G.settings.names[i] || `Detective ${i + 1}`, newCase });
+
 function openGame() {
   show('screen-game');
-  $('#team-line').textContent = Array.from({ length: G.settings.size }, (_, i) => nameOf(i)).join(' · ');
-  $('#stage').innerHTML = `<div class="big-msg"><p class="kid-title">Ready, detectives!</p><p class="sub">The case starts here (step 2).</p></div>`;
+  $('#team-line').textContent = Array.from({ length: G.settings.size }, (_, i) => G.settings.names[i] || `Detective ${i + 1}`).join(' · ');
+  game.mount(ctx());
 }
 
 // ---------- settings + long-press reset ----------
 $('#open-settings').addEventListener('click', () => { kb.close(); $('#settings').hidden = false; });
-$('#close-settings').addEventListener('click', () => { $('#settings').hidden = true; });
+$('#close-settings').addEventListener('click', () => { $('#settings').hidden = true; if (G) game.mount(ctx()); });
 
 const HOLD_MS = 2000;
 function holdButton(btn, done) {
@@ -185,11 +196,12 @@ holdButton($('#reset'), () => {
       : `Could not load the game data. ${esc(e.message)}`;
     return;
   }
+  await probeSuspects(D.suspects.suspects, D.suspects.pictures === true);
   $('#boot').hidden = true;
   const saved = store.load();
   S = { ...defaults(), ...(saved.settings || {}) };
   S.packs = { ...defaults().packs, ...(S.packs || {}) };
-  G = saved.game || null;
+  G = saved.game?.case ? saved.game : null;
   buildSetup();
   if (G) openGame(); else show('screen-setup');
 })();

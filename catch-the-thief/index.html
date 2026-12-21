@@ -67,6 +67,8 @@
     <span class="logo-lens small"><svg><use href="#i-lens"/></svg></span>
     <span class="team-line" id="team-line"></span>
     <span class="spacer"></span>
+    <span class="clock" id="clock"></span>
+    <span id="file-btn-row"><button class="btn file-btn" id="open-file" type="button">📁 File</button></span>
     <button class="icon-btn" id="open-settings" type="button" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
   </div>
   <main class="stage" id="stage"></main>
@@ -80,6 +82,15 @@
     <button class="btn hold" id="reset" type="button"><span class="hold-fill"></span><span class="hold-label">Hold to reset the game</span></button>
     <a class="btn" href="../index.html">All games</a>
     <button class="btn btn-primary" id="close-settings" type="button">Close</button>
+  </div>
+</div>
+
+<!-- DETECTIVE FILE -->
+<div class="modal" id="file" hidden>
+  <div class="dialog file-dialog" role="dialog" aria-modal="true" aria-labelledby="file-title">
+    <h2 id="file-title">📁 Detective File</h2>
+    <div id="file-body"></div>
+    <button class="btn btn-primary btn-big" id="close-file" type="button">Close</button>
   </div>
 </div>
 

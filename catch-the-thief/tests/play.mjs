@@ -95,12 +95,102 @@ try {
   await p.keyboard.press('Enter');
   if (!(await p.textContent('#new-words')).includes('Owl')) fail('physical keyboard');
 
+  // A full case for each team size: counts from the design, every screen, no system keyboard.
+  const TEAM = { 1: [3, 3], 2: [4, 3], 3: [3, 4], 4: [4, 4] }; // places per country, countries
+  const DEADLINE = { 1: 24, 2: 27, 3: 30, 4: 34 };
+  const C = () => p.evaluate(() => JSON.parse(localStorage['sp-thief-v1']).game.case);
+  const type = async ans => {
+    for (const ch of ans) if (/[a-z]/i.test(ch)) await p.tap(`#kb [data-k="${ch.toLowerCase()}"]`);
+    await p.tap('#kb [data-k="ok"]');
+  };
+  for (const size of [1, 2, 3, 4]) {
+    const level = size % 2 ? 'easy' : 'hard';
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    await p.waitForSelector('#screen-setup:not([hidden])');
+    await p.tap(`#opt-size [data-v="${size}"]`);
+    await p.tap(`#opt-level [data-v="${level}"]`);
+    await p.tap('#to-team');
+    await p.tap('#start');
+    await p.waitForSelector('[data-view="intro"]');
+    await p.tap('[data-act="begin"]');
+    let c = await C();
+    if (c.deadline !== DEADLINE[size]) fail(`size ${size}: deadline ${c.deadline}`);
+    if (c.countries.length !== TEAM[size][1]) fail(`size ${size}: ${c.countries.length} countries`);
+    let first = true;
+    for (;;) {
+      c = await C();
+      const k = c.countries[c.at];
+      if (await p.locator('.place').count() !== TEAM[size][0]) fail(`size ${size}: places on screen`);
+      for (let pi = 0; pi < k.places.length; pi++) {
+        const owner = await p.textContent(`[data-pi="${pi}"] .place-owner`);
+        if (owner !== `Detective ${k.places[pi].owner + 1}`) fail(`owner shown: ${owner}`);
+        await p.tap(`[data-act="place"][data-pi="${pi}"]`);
+        await p.waitForSelector('#blanks .blank');
+        await noSystemKeyboard(`size ${size} puzzle`);
+        const ans = k.places[pi].puzzle.answer;
+        const boxes = await p.locator('#blanks .blank:not(.fixed)').count();
+        if (boxes !== ans.replace(/[^a-z]/gi, '').length) fail(`blanks for "${ans}": ${boxes}`);
+        if (first) { // one wrong answer: costs time and clears the blanks
+          const before = (await C()).hours;
+          await type('q'.repeat(boxes));
+          await p.waitForTimeout(450);
+          const after = (await C()).hours;
+          if (after - before !== (size <= 2 ? 1 : 2)) fail(`size ${size}: wrong answer cost ${after - before}`);
+          if (await p.locator('#blanks .blank.got').count()) fail('blanks not cleared after a wrong answer');
+          if (!(await p.locator('.cost-pop').count())) fail('no time animation');
+          first = false;
+        }
+        await type(ans.toUpperCase()); // capital letters are fine
+        await p.waitForSelector('[data-view="clue"]');
+        if (SHOTS && pi === 0) await shot(p, `size${size}-clue${c.at}`);
+        await p.tap('[data-act="map"]');
+      }
+      c = await C();
+      if (c.at === c.countries.length - 1) break;
+      if (await p.locator('[data-act="to-arrest"]').count()) fail('arrest before the last country');
+      await p.tap('[data-act="to-travel"]');
+      if (await p.locator('.option').count() !== 3) fail('3 countries to choose from');
+      if (c.at === 0) {
+        const bad = c.countries[0].options.find(o => o !== c.route[1]);
+        await p.tap(`[data-act="fly"][data-id="${bad}"]`);
+        await p.waitForSelector('[data-view="nobody"]');
+        await p.tap('[data-act="back-travel"]');
+      }
+      await p.tap(`[data-act="fly"][data-id="${c.route[c.at + 1]}"]`);
+    }
+    await p.tap('#open-file');
+    if (!(await p.locator('#file-body .file-item').count())) fail('empty Detective File');
+    await p.tap('#close-file');
+    await p.tap('[data-act="to-arrest"]');
+    c = await C();
+    if (await p.locator('.suspect-card').count() !== 6) fail('6 suspects');
+    if (SHOTS) await shot(p, `size${size}-arrest`);
+    const wrong = c.lineup.find(id => id !== c.thief);
+    await p.tap(`[data-act="arrest"][data-id="${wrong}"]`);
+    if (!(await p.locator(`[data-act="flip"][data-id="${wrong}"][aria-pressed="true"]`).count())) fail('wrong suspect not flipped');
+    await p.reload(); // a refresh comes back to the same screen
+    await p.waitForSelector('[data-view="arrest"]');
+    await p.tap(`[data-act="arrest"][data-id="${c.thief}"]`);
+    await p.waitForSelector('[data-view="caught"]');
+    if ((await C()).result !== 'caught') fail('not caught');
+  }
+
+  // Running out of time: the thief escapes.
+  await p.evaluate(() => { const s = JSON.parse(localStorage['sp-thief-v1']); s.game.case.hours = s.game.case.deadline; s.game.case.result = null; s.game.case.view = { name: 'travel' }; s.game.case.at = 0; localStorage['sp-thief-v1'] = JSON.stringify(s); });
+  await p.reload();
+  {
+    const c = await C();
+    await p.tap(`[data-act="fly"][data-id="${c.route[1]}"]`);
+    await p.waitForSelector('[data-view="escaped"]');
+  }
+
   // The hub card opens the game.
   const hub = await ctx.newPage();
   hub.on('pageerror', e => errors.push('hub: ' + e.message));
   await hub.goto(srv.url + '/');
   await hub.click('text=Play Catch the Thief');
-  await hub.waitForSelector('#screen-setup:not([hidden])');
+  await hub.waitForSelector('.screen:not([hidden])'); // setup, or the saved game
 
   if (errors.length) fail('console errors:\n' + errors.join('\n'));
   console.log('Catch the Thief: all browser checks passed.');
