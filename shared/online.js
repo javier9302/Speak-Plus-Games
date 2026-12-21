@@ -6,7 +6,7 @@ window.SP_ONLINE = {
   'lantern-island': 'https://lantern-island-flc3.onrender.com',
   'speak-plus-city': 'https://speak-plus-city-flc3.onrender.com',
   'stealth-squad': 'https://stealth-squad-flc3.onrender.com',
-  'robot-run': 'https://robot-run-flc3.onrender.com',          // Beat the Teacher – Robot Run
+  'robot-run': 'https://robot-run-flc3.onrender.com',          // Beat the Teacher – Bot Chase
   'word-catapult': 'https://word-catapult-flc3.onrender.com',
   'contact-center-chat': 'https://contact-center-chat-flc3.onrender.com',
 };

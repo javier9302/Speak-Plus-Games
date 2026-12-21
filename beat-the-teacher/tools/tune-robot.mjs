@@ -1,4 +1,4 @@
-// Balance check for Robot Run: simulates whole games with kids who answer right
+// Balance check for Bot Chase: simulates whole games with kids who answer right
 // with a given probability, and prints how many hearts the robot takes.
 // Run: node tools/tune-robot.mjs
 import rr from '../minigames/robot-run.js';

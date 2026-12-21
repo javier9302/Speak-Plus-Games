@@ -1,4 +1,4 @@
-// Robot Run: drawing only (the rules run on the server, in minigames/robot-run.js).
+// Bot Chase: drawing only (the rules run on the server, in minigames/robot-run.js).
 //
 // Client interface of a mini-game (public/minigames/<id>.js):
 //   createView(canvas, { avatars }) → { snapshot(s), fx(f), destroy() }
@@ -7,6 +7,7 @@
 //   labels                      words the pages show for this mini-game
 
 import { avatarById } from '../shared/avatars.js';
+import { createFx, lightning, grabArm } from './fx.js';
 
 export const labels = {
   intro: 'Answer right to fill your battery and run from the robot!',
@@ -25,6 +26,9 @@ export function createView(canvas) {
   const bot = { x: 0, y: 0, a: Math.PI, init: false };
   const effects = [];                 // { kind, x, y, born, text, id }
   let flash = null;                   // laser beam { born, zone }
+  const P = createFx();               // particles and screen shake (looks only)
+  let grab = null;                    // the robot's grab after a catch (drawn where it was)
+  let nextDust = 0, nextConfetti = 0;
   let scale = 1, ox = 0, oy = 0, last = performance.now(), raf = 0;
   const deco = [];
   for (let i = 0; i < 40; i++) deco.push({ x: Math.random(), y: Math.random(), r: 3 + Math.random() * 5, c: ['#FFF7AE', '#FFD6E0', '#FFFFFF', '#C7F0BD'][i % 4] });
@@ -56,12 +60,22 @@ export function createView(canvas) {
 
   function fx(f) {
     const now = performance.now();
-    if (f.kind === 'catch') effects.push({ kind: 'catch', x: f.x, y: f.y, born: now, life: 2400 });
-    else if (f.kind === 'dodge') { const k = kids.get(f.id); if (k) effects.push({ kind: 'text', text: 'Whoosh!', id: f.id, born: now, life: 900 }); }
-    else if (f.kind === 'results') {
-      for (const id of f.boost) effects.push({ kind: 'text', text: '⚡ Zoom!', id, born: now, life: 1600, color: '#1B7F4B' });
-      for (const id of f.stuck) effects.push({ kind: 'text', text: '💤', id, born: now, life: 1600 });
-    } else if (f.kind === 'laser-fire') flash = { born: now, zone: snap?.zone, hit: new Set(f.hit) };
+    if (f.kind === 'catch') {
+      effects.push({ kind: 'catch', x: f.x, y: f.y, born: now, life: 2400 });
+      // The robot reaches out from where it is now (the server already sent it back to its side).
+      grab = { born: now, fx: bot.x, fy: bot.y, fa: bot.a, kx: f.x, ky: f.y, id: f.id, sparked: false, poofed: false };
+      const k = kids.get(f.id); if (k) k.spinUntil = now + 1100;
+    } else if (f.kind === 'dodge') {
+      const k = kids.get(f.id);
+      if (k) { effects.push({ kind: 'text', text: 'Whoosh!', id: f.id, born: now, life: 900 }); P.burst(k.dx, k.dy + 10, { kind: 'dust', n: 10, speed: 120, size: 10, life: 0.6 }); }
+    } else if (f.kind === 'results') {
+      for (const id of f.boost) { effects.push({ kind: 'text', text: '⚡ Zoom!', id, born: now, life: 1600, color: '#1B7F4B' }); const k = kids.get(id); if (k) P.burst(k.dx, k.dy, { kind: 'star', n: 10, speed: 200, size: 9, life: 0.8 }); }
+      for (const id of f.stuck) { effects.push({ kind: 'text', text: '💤', id, born: now, life: 1600 }); const k = kids.get(id); if (k) P.burst(k.dx, k.dy + 14, { kind: 'dust', n: 8, speed: 90, size: 9, colors: ['#9C7A55'], life: 0.7 }); }
+    } else if (f.kind === 'laser-fire') {
+      flash = { born: now, zone: snap?.zone, hit: new Set(f.hit) };
+      P.shake(f.hit.length ? 12 : 6, 500);
+      for (const id of f.hit) { const k = kids.get(id); if (k) P.burst(k.dx, k.dy, { kind: 'spark', n: 22, speed: 320, size: 6, life: 0.7 }); }
+    } else if (f.kind === 'wake') { P.burst(bot.x, bot.y - (snap?.botR || 36) * 1.55, { kind: 'spark', n: 14, speed: 180, size: 5 }); P.shake(4, 250); }
   }
 
   function draw(now) {
@@ -75,7 +89,8 @@ export function createView(canvas) {
     const W = snap.w, H = snap.h;
     scale = Math.min(cw / W, ch / H);
     ox = (cw - W * scale) / 2; oy = (ch - H * scale) / 2;
-    g.setTransform(scale, 0, 0, scale, ox, oy);
+    const sh = P.offset(now);
+    g.setTransform(scale, 0, 0, scale, ox + sh.x * scale, oy + sh.y * scale);
     const t = now / 1000;
     const k = 1 - Math.exp(-dt * 12);
 
@@ -108,17 +123,54 @@ export function createView(canvas) {
 
     // Robot (smoothed)
     const sb = snap.bot;
+    const px = bot.x, py = bot.y;
     bot.x = ease(bot.x, sb.x, k); bot.y = ease(bot.y, sb.y, k); bot.a = lerpAngle(bot.a, sb.a, k);
+    const botMoving = Math.hypot(bot.x - px, bot.y - py) / Math.max(dt, 0.001) > 15;
+    // Dust from the treads while it stomps after someone.
+    if (sb.mode === 'chase' && botMoving && now > nextDust) {
+      nextDust = now + 140;
+      P.burst(bot.x - Math.cos(bot.a) * snap.botR, bot.y + snap.botR * 0.8, { kind: 'dust', n: 3, speed: 60, size: 10, life: 0.7 });
+    }
+    // Charging the laser: energy pulled into the antenna.
+    if (sb.mode === 'charge') P.charge(bot.x, bot.y - snap.botR * 1.55, 140);
 
     // Avatars, back to front
     const list = [...kids.values()].sort((a, b) => a.dy - b.dy);
     for (const d of list) {
+      const ox0 = d.dx, oy0 = d.dy;
       d.dx = ease(d.dx, d.x, k); d.dy = ease(d.dy, d.y, k); d.da = lerpAngle(d.da, d.a, k);
+      d.vx = (d.dx - ox0) / Math.max(dt, 0.001); d.vy = (d.dy - oy0) / Math.max(dt, 0.001);
+      if (d.boost && d.on) P.trail(d.dx - Math.cos(d.da) * 20, d.dy - Math.sin(d.da) * 20, 'sparkle');
+      if (d.stuck && d.on && Math.random() < dt * 4) P.burst(d.dx, d.dy + 16, { kind: 'dust', n: 2, speed: 50, size: 7, colors: ['#9C7A55'], life: 0.5 });
     }
+    // The end: confetti when the class wins.
+    if (snap.ended === 'won' && now > nextConfetti) { nextConfetti = now + 260; P.burst(60 + Math.random() * (W - 120), -10, { kind: 'confetti', n: 14, speed: 160, size: 12, life: 2.2, gravity: 220 }); }
+    if (snap.ended === 'lost' && Math.random() < dt * 3) P.burst(bot.x, bot.y - snap.botR, { kind: 'sparkle', n: 3, speed: 120, size: 8, life: 0.8 });
     // On a small arena (the split question layout) draw avatars bigger than their real size.
     const cssScale = scale / Math.min(2, window.devicePixelRatio || 1);
     const big = Math.max(1, Math.min(1.5, 0.95 / cssScale));
-    const drawBotNow = () => drawRobot(g, bot.x, bot.y, bot.a, sb.mode, snap.botR * big * (sb.mode === 'dance' ? 2 : 1), t, snap.laser);
+    // During a grab the robot is drawn where it caught the child; it reappears (puff!) on its side after.
+    const ga = grab ? (now - grab.born) / 1000 : 0;
+    if (grab && ga > 1.15) grab = null;
+    const drawBotNow = () => {
+      if (grab && ga < 0.85) return drawGrab();
+      if (grab && !grab.poofed) { grab.poofed = true; for (const [x, y] of [[grab.fx, grab.fy], [bot.x, bot.y]]) P.burst(x, y, { kind: 'smoke', n: 14, speed: 140, size: 22, life: 0.8 }); }
+      g.save();
+      if (grab) g.globalAlpha = Math.min(1, (ga - 0.85) / 0.3);
+      drawRobot(g, bot.x, bot.y, bot.a, sb.mode, snap.botR * big * (sb.mode === 'dance' ? 2 : 1), t, snap.laser, botMoving);
+      g.restore();
+    };
+    function drawGrab() {
+      const kid = kids.get(grab.id);
+      const tx = kid ? kid.dx : grab.kx, ty = kid ? kid.dy : grab.ky;
+      const a = Math.atan2(ty - grab.fy, tx - grab.fx);
+      drawRobot(g, grab.fx, grab.fy, a, 'chase', snap.botR * big, t, null, false);
+      const reach = ga < 0.3 ? 1 - (1 - ga / 0.3) ** 3 : ga < 0.55 ? 1 : Math.max(0, 1 - (ga - 0.55) / 0.3);
+      const sx = grab.fx + Math.cos(a) * snap.botR * big * 0.8, sy = grab.fy - snap.botR * big * 0.1 + Math.sin(a) * snap.botR * big * 0.8;
+      grabArm(g, sx, sy, tx, ty, reach, t);
+      if (reach > 0.85) lightning(g, sx + (tx - sx) * reach, sy + (ty - sy) * reach, tx + Math.sin(t * 30) * 10, ty - 10, t, { width: 4 });
+      if (!grab.sparked && ga >= 0.3) { grab.sparked = true; P.burst(tx, ty, { kind: 'spark', n: 26, speed: 340, size: 7 }); P.shake(14, 450); }
+    }
     let botDrawn = false;
     for (const d of list) {
       if (!botDrawn && d.dy > bot.y) { drawBotNow(); botDrawn = true; }
@@ -137,11 +189,22 @@ export function createView(canvas) {
         g.beginPath(); g.rect(0, 0, W, H);
         if (flash.zone) { g.moveTo(flash.zone.x + flash.zone.r, flash.zone.y); g.arc(flash.zone.x, flash.zone.y, flash.zone.r, 0, Math.PI * 2, true); }
         g.fill('evenodd');
-        g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 14;
-        g.beginPath(); g.moveTo(bot.x, bot.y - 30); g.lineTo(age * 3000 % W, 0); g.stroke();
+        // Sweeping beams from the robot's antenna.
+        const hx = bot.x, hy = bot.y - snap.botR * 1.55;
+        for (let b = 0; b < 3; b++) {
+          const ang = -Math.PI / 2 + (b - 1) * 1.1 + Math.sin(age * 5 + b) * 0.9;
+          g.strokeStyle = `rgba(255,120,110,${a * 0.8})`; g.lineWidth = 18; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(ang) * 1400, hy + Math.sin(ang) * 1400); g.stroke();
+          g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 6;
+          g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(ang) * 1400, hy + Math.sin(ang) * 1400); g.stroke();
+        }
         g.restore();
       }
     }
+
+    // Particles above everything on the field.
+    P.update(dt);
+    P.draw(g);
 
     // Effects
     for (let i = effects.length - 1; i >= 0; i--) {
@@ -182,8 +245,18 @@ function drawKid(g, d, R, t, snap) {
   let x = d.dx, y = d.dy;
   if (d.stuck) x += Math.sin(t * 30) * 2;
   if (snap.ended === 'won') y -= Math.abs(Math.sin(t * 6 + d.bob)) * 18;
+  // Running: a little hop, squash and stretch, and a lean the way they go.
+  const speed = Math.hypot(d.vx || 0, d.vy || 0);
+  const run = d.on && !d.stuck ? Math.min(1, speed / 120) : 0;
+  const hop = Math.abs(Math.sin(t * 13 + d.bob));
+  y -= hop * 5 * run;
   g.save();
   if (!d.on) g.globalAlpha = 0.35;
+  const now = performance.now();
+  const spin = d.spinUntil > now ? (d.spinUntil - now) / 1100 * Math.PI * 4 : 0;
+  const lean = Math.max(-0.25, Math.min(0.25, (d.vx || 0) / 700));
+  const sq = 1 + (hop - 0.5) * 0.12 * run;
+  g.translate(x, y); g.rotate(lean + spin); g.scale(1 / sq, sq); g.translate(-x, -y);
   // shadow
   g.fillStyle = 'rgba(0,0,0,.15)';
   g.beginPath(); g.ellipse(x, d.dy + R * 0.85, R * 0.9, R * 0.35, 0, 0, 7); g.fill();
@@ -228,14 +301,16 @@ function drawKid(g, d, R, t, snap) {
   g.restore();
 }
 
-function drawRobot(g, x, y, a, mode, R, t, laser) {
+function drawRobot(g, x, y, a, mode, R, t, laser, moving = true) {
   g.save();
-  let bob = 0, rot = 0;
-  if (mode === 'dance') { bob = -Math.abs(Math.sin(t * 7)) * 22; rot = Math.sin(t * 7) * 0.35; }
-  if (mode === 'chase') bob = Math.sin(t * 14) * 2;
+  let bob = 0, rot = 0, sq = 1;
+  if (mode === 'dance') { bob = -Math.abs(Math.sin(t * 7)) * 22; rot = Math.sin(t * 7) * 0.35; sq = 1 + Math.sin(t * 14) * 0.06; }
+  if (mode === 'chase' && moving) { bob = -Math.abs(Math.sin(t * 9)) * 6; rot = Math.cos(a) * 0.08 + Math.sin(t * 9) * 0.03; sq = 1 + Math.sin(t * 18) * 0.05; }
+  if (mode === 'charge') { rot = Math.sin(t * 40) * 0.02; sq = 1 + Math.sin(t * 25) * 0.03; }
   if (mode === 'sad') rot = 0.5;
   g.translate(x, y + bob);
   g.rotate(rot);
+  g.scale(1 / sq, sq);
   // shadow
   g.fillStyle = 'rgba(0,0,0,.18)';
   g.beginPath(); g.ellipse(0, R * 1.05 - bob, R * 1.1, R * 0.35, 0, 0, 7); g.fill();

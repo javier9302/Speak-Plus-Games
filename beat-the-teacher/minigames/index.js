@@ -21,7 +21,7 @@
 //   onQuestionResult(results)       [{ id, answered, correct, speed }] speed: 1 = instant, 0 = at the buzzer
 //   onTick(dt, phase)               ~20 times a second; dt in seconds. phase: lobby|ready|question|reveal|event|end
 //   interlude(done, total)          after a question: null, or { kind, title, warn, active, result } (ms)
-//                                   to run a special event (Robot Run: the laser) before the next one
+//                                   to run a special event (Bot Chase: the laser) before the next one
 //   onEvent(stage)                  the event moves on: 'warn' → 'active' → 'result'
 //   onInput(id, input)              a tablet's movement pad during an event: { x, y } from -1 to 1
 //   controlsFor(id)                 null, or { type: 'pad' } when the tablet should show the pad

@@ -1,4 +1,4 @@
-# Beat the Teacher – Robot Run
+# Beat the Teacher – Bot Chase
 
 A quiz-show game for young English learners (about 4–10 years old) on tablets, where **the whole class is one team against the teacher's robot**. Children answer picture and listening questions on their tablet; on the projector, the robot chases their avatars around an arena. Right answers are fuel: they help your avatar run away. If the robot catches anyone, the team loses a heart. Finish the quiz with at least one heart and **you beat the teacher**.
 
@@ -80,7 +80,7 @@ Free-plan notes:
 ## How a game goes
 
 1. **Load a quiz** on `/host`: drop the folder (or pick `quiz.json` + the pictures). The panel shows ✅ OK, ❌ missing pictures, ⚠️ unused pictures and any JSON error with the question number. Press **Load quiz into the game**. The pictures are resized in the browser (600 px, WebP) before sending. Try it with **Try the sample quiz**. How to write quizzes (also with Claude): **[QUIZ_FORMAT.md](QUIZ_FORMAT.md)**.
-2. **Settings**: mini-game (Robot Run), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), **game length**, tablets read aloud, go to the next question by itself.
+2. **Settings**: mini-game (Bot Chase), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), **game length**, tablets read aloud, go to the next question by itself.
    - **All questions once**: every question once, in the order of `quiz.json`.
    - **Play for a time** (2, 3, 5, 7, 10 or 15 minutes): the questions come in a random order and repeat until the time is up. Every round is reshuffled, the same question never comes twice in a row, and a repeated question gets new wrong answers (new random pictures or words) and its right answer moves to a different button. The clock (⏱ on the projector, tablets and teacher page) runs only during questions, answers and lasers, and stops on Pause. When it reaches 0 the current question finishes, then the game ends: the team wins if it still has a heart.
 3. **Children join**: QR code or PIN → pick an animal (that's their name if they don't type one) → ▶ Play.
@@ -89,7 +89,7 @@ Free-plan notes:
 6. **Laser** (every few questions): "LASER!", a green safe zone appears, the tablets become a joystick with a little map, and everybody has 8 seconds to run inside. Anyone outside when it fires = the team loses a heart.
 7. **The end**: all questions done (or the time is up) with at least one heart → "You beat the teacher!". Hearts run out → the robot dances and the teacher page offers **Try again?**.
 
-### Robot Run rules
+### Bot Chase rules
 
 - Every avatar has a battery (fuel) that slowly runs down. Right answer → more fuel and a speed boost away from the robot (a faster answer gives more). Wrong or no answer → stuck in the mud for a moment and less fuel.
 - The robot can only catch a **tired** avatar (battery almost empty, flashing red). An avatar with fuel dodges ("Whoosh!"). So hearts depend on answers, not luck: a class that answers well never loses a heart to the chase.
@@ -99,7 +99,7 @@ Free-plan notes:
 
 ### Robot Race (own pace)
 
-Pick **Robot Race** instead of Robot Run on `/host`. Every child gets **their own questions** (the whole quiz, shuffled, repeating with new answers) and answers at their own speed. The projector shows no question: just a running track, everybody's animal running, and the teacher's big robot chasing from behind.
+Pick **Robot Race** instead of Bot Chase on `/host`. Every child gets **their own questions** (the whole quiz, shuffled, repeating with new answers) and answers at their own speed. The projector shows no question: just a running track, everybody's animal running, and the teacher's big robot chasing from behind.
 
 - Everybody runs a little slower than the robot: answering keeps you ahead. Right answer = a dash forward; wrong or time's up = slowed down for a moment (never stopped). After each answer the tablet shows ✓ or "Nice try! The answer is…" for 1.5 s, then the next question.
 - The robot goes for whoever is **closest** to it (a red **!** shows who). If it catches them, the **team** loses a heart.
@@ -113,6 +113,10 @@ Pick **Robot Race** instead of Robot Run on `/host`. Every child gets **their ow
 ### Teacher controls
 
 On `/host` during a game: **Pause / Resume** (Space), **Next ▶** (→: skip the waiting), **Skip question** (nobody gains or loses), **Stop game**, robot speed and laser frequency at any time, and **✕** next to a player to remove them (click twice). Children can join late; a tablet that sleeps, reloads or loses Wi-Fi comes back as the same player (its identity is kept in `localStorage`).
+
+## Animation
+
+Everything on the projector is drawn in code (no image files): `public/minigames/fx.js` adds particles (sparks, stars, dust, smoke, confetti, sparkles, hearts), lightning and screen shake. The robot stomps (squash and stretch, dust from its treads); when it catches someone its arm shoots out with an electric claw, sparks fly, the screen shakes and the caught animal spins, then the robot vanishes in a puff of smoke. Runners hop, stretch and lean; boosts leave sparkle and rocket trails; help sends hearts to the friend; the laser charges with energy and fires sweeping beams; confetti for new levels and when the class wins. Only looks: nothing changes the game. With "reduce motion" switched on in the system there is no shake and fewer particles.
 
 ## Adding a mini-game
 
@@ -139,7 +143,7 @@ Runs three tests in Chromium:
 
 - `tests/race.mjs`: a Robot Race (own questions, a boost shared, the Laser Room with 2 shots per level and the final laser, less time in level 2, win).
 - `tests/prompt.mjs`: the prompt maker (form, pictures folder, prompt text, checking good / wrapped / wrong / broken AI answers, saving quiz.json).
-- `tests/playthrough.mjs`: a full Robot Run game with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
+- `tests/playthrough.mjs`: a full Bot Chase game with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
 
 ## Files
 

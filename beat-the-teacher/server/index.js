@@ -1,4 +1,4 @@
-// Beat the Teacher – Robot Run: the game server. Run with: npm start
+// Beat the Teacher – Bot Chase: the game server. Run with: npm start
 //
 // One Node process serves the three pages and runs every game room in memory
 // (quizzes and pictures too: nothing is written to disk, so it works on
