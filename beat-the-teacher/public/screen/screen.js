@@ -17,9 +17,10 @@ let shownQ = null, revealedQ = null, lastHearts = null, lastPhase = null, lastSt
 let started = params.get('sound') === 'off';
 const clock = countdown(ms => drawClock(ms));
 const game = gameClock();           // timed games: the minutes left
-setInterval(() => { if (S && S.game && S.phase !== 'lobby' && S.phase !== 'end') $('#qcount').textContent = qcountText(S); }, 250);
+const raceClock = gameClock();      // Robot Race: the time left in this level
+setInterval(() => { if (S && (S.game || S.race) && S.phase !== 'lobby' && S.phase !== 'end') $('#qcount').textContent = qcountText(S); }, 250);
 function qcountText(s) {
-  if (s.race) return `Level ${Math.max(1, s.race.level)} / ${s.race.levels}${s.race.total ? ` · ⭐ Team ${s.race.done} / ${s.race.total}` : ''}`;
+  if (s.race) { const left = raceClock.get(); return `Level ${Math.max(1, s.race.level)} / ${s.race.levels}${s.phase === 'race' && left !== null ? ` · ⏱ ${fmtClock(left)}` : ''}`; }
   if (s.game) return `⏱ ${fmtClock(game.get())}${s.game.up ? ' · Last question!' : ''}${s.question ? ` · Question ${s.question.n}` : ''}`;
   return s.question ? `Question ${s.question.n} / ${s.question.total}` : '';
 }
@@ -123,6 +124,7 @@ function render(s) {
   const n = s.players.length;
   $('#players-count').textContent = n ? `${n} ${n === 1 ? 'player is' : 'players are'} in! 🎉` : 'Waiting for players…';
   game.set(s.game);
+  raceClock.set(s.race && s.phase === 'race' ? s.race : null);
   $('#qcount').textContent = grid === 'ph-lobby' || phase === 'end' ? '' : qcountText(s);
   if (phase === 'levelup' && lastPhase !== 'levelup') {
     banner(`🚀 Level ${s.race.level + 1}: less time! 🚀`, 'calm');
@@ -137,6 +139,8 @@ function render(s) {
   $('#ctl').hidden = !key;
   $('#ctl-pause').textContent = s.paused ? '▶ Resume' : '⏸ Pause';
   $('#ctl-again').hidden = phase !== 'end';
+  for (const id of ['#ctl-slower', '#ctl-faster']) $(id).hidden = !s.race || phase === 'end';
+  $('#ctl-skip').hidden = !!s.race;
 
   if (phase !== 'ready') $('#count').hidden = true;
   if (phase === 'lobby') { shownQ = revealedQ = null; banner(null); endSpoken = null; }

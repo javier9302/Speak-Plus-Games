@@ -37,7 +37,7 @@ The players are young English learners in Japan (about 4 to 10 years old), some 
 | `title` | recommended | Shown on the projector. |
 | `defaultTime` | no (20) | Seconds per question, 5–120. |
 | `voice` | no (`"en-US"`) | Language of the voice that reads aloud: `"en-US"`, `"en-GB"`, `"en-AU"`… |
-| `questions` | **yes** | The list of questions, played in this order (1 to 100). |
+| `questions` | **yes** | The list of questions, played in this order (1 to 300). |
 
 ## The 4 question types
 

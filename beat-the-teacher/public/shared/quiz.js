@@ -6,7 +6,7 @@
 export const TYPES = ['word-to-picture', 'picture-to-word', 'listen-to-picture', 'text'];
 export const PICTURE_TYPES = ['word-to-picture', 'listen-to-picture'];   // the answers are pictures
 export const IMAGE_EXT = /\.(jpe?g|png|webp|gif|svg|avif|bmp|heic|heif)$/i;
-export const LIMITS = { minTime: 5, maxTime: 120, maxQuestions: 100, maxImages: 200 };
+export const LIMITS = { minTime: 5, maxTime: 120, maxQuestions: 300, maxImages: 200 };
 
 const TOP_KEYS = ['title', 'defaultTime', 'voice', 'questions'];
 const Q_KEYS = {

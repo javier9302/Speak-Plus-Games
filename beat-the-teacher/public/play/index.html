@@ -69,11 +69,6 @@
       <span class="hearts" id="q-hearts"></span>
     </header>
     <div class="timer"><span id="timer-fill"></span></div>
-    <div class="boostbar" id="boostbar" hidden>
-      <button class="boost-btn use" type="button" data-give="0"><span class="emoji">🚀</span> Use it</button>
-      <button class="boost-btn give" type="button" data-give="1"><span class="emoji">🤝</span> Help a friend</button>
-      <span class="boost-count emoji" id="boost-count"></span>
-    </div>
     <div class="qbody">
       <div class="prompt" id="prompt"></div>
       <div class="answers" id="answers"></div>
@@ -95,15 +90,15 @@
     <div class="right-answer" id="fb-answer"></div>
   </section>
 
-  <!-- Race: my questions for this level are done -->
-  <section class="view center" id="v-done" hidden>
-    <div class="me-big emoji bounce" id="done-avatar"></div>
-    <p class="big-msg">Level done! <span class="emoji">⭐</span></p>
-    <p class="fb-sub">Wait for your friends…</p>
-    <div class="boostbar big" id="boostbar-done" hidden>
-      <button class="boost-btn give" type="button" data-give="1"><span class="emoji">🤝</span> Help a friend</button>
-      <span class="boost-count emoji" id="boost-count-done"></span>
+  <!-- Race: 3 right in a row = a BOOST. Full screen: the next question waits until they choose. -->
+  <section class="view center boost-view" id="v-boost" hidden>
+    <p class="boost-title"><span class="emoji">🚀</span> BOOST! <span class="emoji">🚀</span></p>
+    <p class="fb-sub">3 in a row! Choose:</p>
+    <div class="boost-choice">
+      <button class="boost-btn use" type="button" data-give="0"><span class="emoji big-emoji" id="boost-me"></span><span>Me!</span></button>
+      <button class="boost-btn give" type="button" data-give="1"><span class="emoji big-emoji" id="boost-friend"></span><span id="boost-friend-name">Help a friend</span></button>
     </div>
+    <div class="boost-timer"><span id="boost-fill"></span></div>
   </section>
 
   <!-- Race: next level -->

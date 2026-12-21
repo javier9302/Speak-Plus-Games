@@ -91,6 +91,12 @@
         <span class="legend">How many of each question</span>
         <div class="types" id="types"></div>
         <div class="row"><span class="total" id="total"></span><button class="chip-btn" id="balance" type="button">Suggest a mix for this age</button></div>
+        <div class="row">
+          <label for="how-many" class="hint">How many questions?</label>
+          <input type="number" id="how-many" min="1" max="300" inputmode="numeric" style="width:6em">
+          <button class="chip-btn" id="share-out" type="button">Share out by type</button>
+          <span class="hint">More questions = fewer repeats (e.g. 19 pictures → 57 questions).</span>
+        </div>
         <p class="warn" id="read-warn" hidden></p>
       </div>
 
@@ -177,10 +183,24 @@ $('#types').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]');
   if (!b) return;
   const i = Number(b.dataset.i);
-  state.counts[i] = Math.max(0, Math.min(30, state.counts[i] + Number(b.dataset.d)));
+  state.counts[i] = Math.max(0, Math.min(300, state.counts[i] + Number(b.dataset.d)));
   update();
 });
 $('#balance').addEventListener('click', () => { state.counts = MIX[state.age].slice(); update(); });
+// "How many questions": share the total out by type, in the same proportions as this age's mix.
+function shareOut(n) {
+  const mix = MIX[state.age] || MIX.early, sum = mix.reduce((a, b) => a + b, 0);
+  const counts = mix.map(m => Math.floor(n * m / sum));
+  const order = mix.map((m, i) => i).sort((a, b) => (n * mix[b] / sum % 1) - (n * mix[a] / sum % 1));
+  for (let k = 0; counts.reduce((a, b) => a + b, 0) < n; k++) counts[order[k % order.length]]++;
+  return counts;
+}
+$('#share-out').addEventListener('click', () => {
+  const n = Math.max(1, Math.min(300, Math.round(Number($('#how-many').value) || 0)));
+  if (!n) return;
+  state.counts = shareOut(n);
+  update();
+});
 $('#age').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -238,7 +258,10 @@ function makePrompt() {
   let pictures;
   if (state.havePics && pics.length) {
     pictures = `PICTURES: use ONLY these picture files, with these exact names:\n${pics.join(', ')}\n` +
-      `Every "answer" and "image" that is a picture must be one of them. Use each picture for at most one question's answer if you can. ` +
+      `Every "answer" and "image" that is a picture must be one of them. ` +
+      (total > pics.length
+        ? `There are more questions than pictures, so use each picture in up to 3 questions, each time with a DIFFERENT question type (for example once "listen-to-picture", once "word-to-picture", once "picture-to-word"). Spread the pictures evenly. Never repeat the same question. `
+        : `Use each picture for at most one question's answer if you can. `) +
       `Pictures you don't use are fine: the game uses them as extra wrong answers.` +
       (pics.length < 4 && picturesUsed ? `\nThere are fewer than 4 pictures, so picture questions will have fewer than 4 answers.` : '');
   } else if (picturesUsed) {

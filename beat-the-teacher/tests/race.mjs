@@ -40,16 +40,17 @@ try {
   await host.page.click('#load');
   await host.page.waitForSelector('#loaded:not([hidden])', { timeout: 20000 });
   await host.page.click('#mg-pick input[value="robot-race"]');
-  await host.page.waitForSelector('#mg-settings .seg[data-key="perLevel"]');
+  await host.page.waitForSelector('#mg-settings .seg[data-key="levelMinutes"]');
   check('the teacher can pick Robot Race', true);
   check('"Game length" is hidden for the race (levels set the length)', await host.page.locator('#len-settings').isHidden());
-  await host.page.click('#mg-settings .seg[data-key="perLevel"] button:has-text("5")');
+  await host.page.click('#mg-settings .seg[data-key="levelMinutes"] button:has-text("1")');
   await host.page.click('#mg-settings .seg[data-key="levels"] button:has-text("3")');
   await host.page.click('#mg-settings .seg[data-key="laserShots"] button:has-text("2")');
   await host.page.click('#mg-settings .seg[data-key="robotSpeed"] button:has-text("Easy")');
   await sleep(200);
   const room = app.rooms.get(pin);
-  check('race settings reach the server', room.settings.minigame === 'robot-race' && room.settings.mg.perLevel === 5 && room.settings.mg.levels === 3 && room.settings.mg.laserShots === 2);
+  check('race settings reach the server', room.settings.minigame === 'robot-race' && room.settings.mg.levelMinutes === 1 && room.settings.mg.levels === 3 && room.settings.mg.laserShots === 2);
+  room.settings.mg.levelMinutes = 0.4;      // the test: 24-second levels instead of 1 minute
   await shot(host.page, 'r01-host-race-settings');
 
   const screen = await open(`/screen?pin=${pin}`, { width: 1600, height: 900 }, 'screen');
@@ -77,12 +78,12 @@ try {
   console.log('Race');
   const shotsSeen = [];
   let sawFinal = false, capsShot = false;
-  let helped = false, laser = false, level2Time = null, level1Time = player('Cat').qTime / player('Cat').q.time;   // share of the question's own time
+  let helped = false, boostCard = false, speedTried = false, laser = false, level2Time = null, level1Time = player('Cat').qTime / player('Cat').q.time;   // share of the question's own time
   for (let guard = 0; guard < 2500 && room.phase !== 'end'; guard++) {
     if (room.phase === 'race' && !room.paused) {
       for (const k of kids) {
         const p = player(k.name);
-        if (!p.q || p.fb || p.done) continue;
+        if (!p.q || p.fb) continue;
         const visible = await k.page.locator('#v-question:not([hidden]) #answers .ans').count();
         if (!visible || (await k.page.locator('#answers.locked').count())) continue;
         // Cat answers right (gets boosts), Panda right, Dog wrong on every 2nd question.
@@ -90,17 +91,26 @@ try {
         const choice = k.name === 'Dog' && p.answered % 2 === 0 ? (right + 1) % p.q.options.length : right;
         await k.page.locator('#answers .ans').nth(choice).click().catch(() => {});
       }
-      // Cat shares a boost with the friend closest to the robot.
-      if (!helped && player('Cat').boosts > 0) {
-        const btn = kids[0].page.locator('#boostbar:not([hidden]) .give, #boostbar-done:not([hidden]) .give').first();
-        if (await btn.count()) {
-          await shot(kids[0].page, 'r04-tablet-boost');
-          await btn.click();
+      // The boost card fills the screen: Cat helps the friend closest to the robot, the others use it.
+      for (const k of kids) {
+        if (!(await k.page.locator('#v-boost:not([hidden])').count())) continue;
+        if (k.name === 'Cat' && !helped) {
+          boostCard = !(await k.page.locator('#v-boost .give').isHidden()) && /Help /.test(await k.page.textContent('#boost-friend-name'));
+          await shot(k.page, 'r04-tablet-boost');
+          await k.page.click('#v-boost .give', { timeout: 2000 });
           await waitFor(() => player('Cat').helped === 1, 4000, 'help');
           helped = true;
           await sleep(500);
           await shot(screen.page, 'r05-screen-help');
-        }
+        } else await k.page.click('#v-boost .use', { timeout: 800 }).catch(() => {});
+      }
+      // The teacher makes the robot faster, then slower again.
+      if (!speedTried && room.level === 1) {
+        await host.page.click('#faster');
+        await waitFor(() => room.settings.mg.robotSpeed === 'normal', 3000, 'faster');
+        await host.page.click('#slower');
+        await waitFor(() => room.settings.mg.robotSpeed === 'easy', 3000, 'slower');
+        speedTried = true;
       }
       if (room.level === 2 && level2Time === null && player('Cat').q) level2Time = player('Cat').qTime / player('Cat').q.time;
     }
@@ -145,14 +155,13 @@ try {
       if (rm.pattern === 'spaces') await shot(screen.page, 'r13-screen-room-fired');
     }
     if (room.phase === 'levelup') { await kids[1].page.waitForSelector('#v-level:not([hidden])'); await shot(screen.page, 'r07-screen-levelup'); await shot(kids[1].page, 'r08-tablet-levelup'); await waitFor(() => room.phase !== 'levelup', 8000, 'levelup'); }
-    if (room.phase === 'race' && player('Panda').done && !player('Dog').done) {
-      if (await kids[1].page.locator('#v-done:not([hidden])').count()) await shot(kids[1].page, 'r09-tablet-done');
-    }
     await sleep(80);
   }
   console.log('     Cat:', JSON.stringify({ a: player('Cat').answered, c: player('Cat').correct, b: player('Cat').boosts, h: player('Cat').helped }));
   check('taps on the tablets count (Cat answered everything right)', player('Cat').correct === player('Cat').answered && player('Cat').answered >= 10);
+  check('the boost card fills the tablet and names the friend to help', boostCard);
   check('a tablet shared a boost with a friend ("Help a friend")', helped);
+  check('the teacher changed the robot speed during the race (🐇 then 🐢)', speedTried);
   check('the laser came between level 1 and 2', laser);
   check('Laser Room: 2 shots each, harder each level (big → small zones → zones with spaces)', shotsSeen.join() === 'big-1,big-2,zones-1,zones-2,spaces-1,spaces-2', shotsSeen.join());
   check('after the last level came the FINAL LASER', sawFinal);
