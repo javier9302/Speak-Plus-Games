@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher · Speak Plus Contact Center Chat</title>
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/teacher/teacher.css">
+</head>
+<body>
+<div class="conn" id="conn" hidden>Connection lost. Reconnecting…</div>
+
+<!-- Login -->
+<main class="login" id="login" hidden>
+  <form class="login-box" id="login-form">
+    <img class="logo big" src="/logo" alt="Speak Plus">
+    <h1><span data-app>Contact Center Chat</span> · Teacher</h1>
+    <label class="field" for="password">Teacher password</label>
+    <input class="input" id="password" type="password" autocomplete="current-password" required>
+    <p class="error" id="login-error" hidden>Wrong password.</p>
+    <button class="btn block" type="submit">Log in</button>
+  </form>
+</main>
+
+<!-- Dashboard -->
+<div id="dash" hidden>
+  <header class="top">
+    <div class="brand"><img class="logo" src="/logo" alt="Speak Plus"><span><span data-app>Contact Center Chat</span> <span class="app">· Teacher</span></span></div>
+    <div class="join">
+      <img class="qr" id="qr" src="/qr.svg" alt="QR code to join" title="Click to show it big">
+      <div><div class="join-label">Students open</div><div class="join-url" id="join-url">…</div></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="new-room">+ New room</button>
+      <label class="proj">
+        <span>Projector:</span>
+        <select class="input" id="proj-select" aria-label="What the projector shows"></select>
+      </label>
+      <a class="btn ghost" id="open-projector" href="/projector" target="sp-projector">Open projector window</a>
+      <a class="btn ghost" id="export-all">Export all</a>
+      <button class="btn danger" id="end-all">End all rooms</button>
+    </div>
+  </header>
+  <p class="warn" id="scenario-error" hidden></p>
+  <main class="tiles" id="tiles"></main>
+  <p class="empty" id="no-rooms">No rooms yet. Click <b>+ New room</b> to start.</p>
+</div>
+
+<!-- One room, full size -->
+<section class="full" id="full" hidden aria-modal="true" role="dialog">
+  <header class="full-head">
+    <div>
+      <h2><span id="f-name"></span> <button class="link" id="f-rename" title="Rename">✎</button></h2>
+      <div class="f-sub">PIN <b class="pin" id="f-pin"></b> · <span id="f-status"></span></div>
+    </div>
+    <div class="full-actions">
+      <button class="btn small ghost" id="f-project">Show on projector</button>
+      <a class="btn small ghost" id="f-export">Export</a>
+      <button class="btn small ghost" id="f-reset">Reset chat</button>
+      <button class="btn small danger" id="f-end">End room</button>
+      <button class="btn small" id="f-close" aria-label="Close">✕ Close</button>
+    </div>
+  </header>
+  <div class="full-body">
+    <div class="full-chat">
+      <div class="chat" id="f-chat"></div>
+      <div class="typing" id="f-typing"></div>
+      <form class="composer" id="f-composer" autocomplete="off">
+        <div class="as" id="f-as"></div>
+        <div class="row">
+          <textarea class="input" id="f-text" rows="2" maxlength="1000" placeholder="Type as the customer…"></textarea>
+          <button class="btn" id="f-send" type="submit">Send</button>
+        </div>
+      </form>
+    </div>
+    <aside class="full-side">
+      <h3>Students</h3>
+      <div id="f-players"></div>
+      <h3>Scenario</h3>
+      <select class="input" id="f-scenario"></select>
+      <div id="f-cards"></div>
+    </aside>
+  </div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/teacher/teacher.js"></script>
+</body>
+</html>

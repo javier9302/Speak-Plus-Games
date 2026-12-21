@@ -107,6 +107,11 @@ a.btn{text-decoration:none}
 .btt-art-hearts path{fill:var(--accent)}
 
 /* Word Catapult */
+.cc-art{position:absolute;inset:0;width:100%;height:100%}
+.cc-art-phone{fill:var(--surface);stroke:var(--fg);stroke-width:4}
+.cc-art-me{fill:var(--primary)}
+.cc-art-them{fill:none;stroke:var(--accent);stroke-width:3}
+.cc-art-wave{fill:none;stroke:var(--sky);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 9}
 .wc-art{position:absolute;inset:0;width:100%;height:100%}
 .wc-art-ground{fill:none;stroke:var(--field-line);stroke-width:6}
 .wc-art-castle{fill:var(--primary)}

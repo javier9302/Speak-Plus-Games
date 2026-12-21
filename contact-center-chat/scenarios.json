@@ -1,0 +1,193 @@
+{
+  "scenarios": [
+    {
+      "id": "late-delivery",
+      "title": "Late delivery",
+      "level": "Easy",
+      "customer": {
+        "who": "You are Sam (or use your own name). You live in Osaka.",
+        "problem": "You ordered a pair of running shoes from QuickBox 8 days ago. Order number: QB-4471. The website said 3 to 5 days. The shoes are not here.",
+        "want": "You want to know where your shoes are and when they will arrive.",
+        "complication": "Halfway through, say: \"I need the shoes for a race this Sunday!\" Ask if they can send them faster."
+      },
+      "agent": {
+        "company": "QuickBox Online Shop",
+        "about": "You work at the QuickBox help desk. QuickBox sells clothes and shoes online.",
+        "policies": [
+          "Normal delivery: 3 to 5 days.",
+          "Express delivery: next day, 800 yen. You can upgrade a late order to Express for free.",
+          "Order QB-4471 is stuck at the Osaka delivery center. It can arrive tomorrow.",
+          "If an order is more than 3 days late, the customer gets a 500 yen coupon."
+        ],
+        "phrases": [
+          "Thank you for contacting QuickBox. How can I help you today?",
+          "Could I have your order number, please?",
+          "Let me check that for you. One moment, please.",
+          "I'm sorry for the delay.",
+          "Your order will arrive tomorrow.",
+          "I can upgrade your delivery to Express for free.",
+          "Is there anything else I can help you with?"
+        ]
+      }
+    },
+    {
+      "id": "wrong-item",
+      "title": "Wrong item received",
+      "level": "Easy",
+      "customer": {
+        "who": "You are Alex (or use your own name).",
+        "problem": "You ordered a blue sweater, size M, from Hana Style. Today the box arrived, but inside there is a red sweater, size L. Order number: HS-2093.",
+        "want": "You want the correct sweater (blue, size M).",
+        "complication": "Halfway through, say: \"Also, the box was wet and a little broken.\" Ask what you should do with the red sweater."
+      },
+      "agent": {
+        "company": "Hana Style",
+        "about": "You work at the Hana Style customer service chat. Hana Style is an online fashion shop.",
+        "policies": [
+          "If the shop sent the wrong item, returns are free.",
+          "The customer can print a free return label from the email.",
+          "A new item is sent as soon as the return is booked. Delivery: 2 to 3 days.",
+          "The blue sweater in size M is in stock.",
+          "Damaged boxes: ask the customer for a photo."
+        ],
+        "phrases": [
+          "Hello, this is Hana Style customer service. How may I help you?",
+          "I'm very sorry about that.",
+          "Could you tell me your order number?",
+          "What did you receive?",
+          "We will send you the correct sweater right away.",
+          "You can send the red sweater back for free.",
+          "Could you send us a photo of the box, please?",
+          "Thank you for your patience."
+        ]
+      }
+    },
+    {
+      "id": "refund-request",
+      "title": "Refund request",
+      "level": "Easy to Intermediate",
+      "customer": {
+        "who": "You are Jordan (or use your own name).",
+        "problem": "You bought wireless headphones from SoundMart 20 days ago for 9,800 yen. They work, but they hurt your ears. You don't like them.",
+        "want": "You want your money back.",
+        "complication": "Halfway through, say: \"I opened the box and threw it away.\" (You don't have the original box.)"
+      },
+      "agent": {
+        "company": "SoundMart",
+        "about": "You work at SoundMart customer support. SoundMart sells electronics online.",
+        "policies": [
+          "Refund window: 30 days from delivery.",
+          "Items must be in good condition. The original box is preferred, but not required.",
+          "Without the original box there is a 1,000 yen fee.",
+          "Refunds go back to the customer's card in 5 to 7 business days.",
+          "Customers can choose store credit instead: no fee, and 10% extra."
+        ],
+        "phrases": [
+          "Thank you for contacting SoundMart. What can I do for you?",
+          "When did you receive the item?",
+          "May I ask why you want to return it?",
+          "You are still within our 30-day refund window.",
+          "I'm afraid there is a small fee without the original box.",
+          "Would you like a refund or store credit?",
+          "The money will be back on your card in 5 to 7 business days."
+        ]
+      }
+    },
+    {
+      "id": "hotel-booking",
+      "title": "Hotel booking change",
+      "level": "Intermediate",
+      "customer": {
+        "who": "You are Taylor (or use your own name). You booked a hotel in Kyoto.",
+        "problem": "You booked 2 nights at Hotel Sakura, from March 14 to March 16. Booking number: SK-558. Your plans changed.",
+        "want": "You want to change the dates to March 15 to March 17.",
+        "complication": "Halfway through, say: \"My friend is coming too. Can we change to a twin room?\""
+      },
+      "agent": {
+        "company": "Hotel Sakura, Kyoto",
+        "about": "You work at the reservations desk of Hotel Sakura.",
+        "policies": [
+          "Date changes are free up to 3 days before check-in.",
+          "Single room: 9,000 yen per night. Twin room: 14,000 yen per night.",
+          "March 15 and 16: single and twin rooms are available.",
+          "Breakfast: 1,500 yen per person. Check-in from 3 p.m., check-out by 11 a.m.",
+          "The guest pays at the hotel."
+        ],
+        "phrases": [
+          "Good morning, Hotel Sakura reservations. How can I help?",
+          "May I have your booking number, please?",
+          "Let me check availability for those dates.",
+          "Good news: we have a room for those dates.",
+          "There is no charge for the change.",
+          "The twin room is 14,000 yen per night.",
+          "Would you like to add breakfast?",
+          "Your new booking is confirmed."
+        ]
+      }
+    },
+    {
+      "id": "internet-down",
+      "title": "Internet not working (tech support)",
+      "level": "Intermediate",
+      "customer": {
+        "who": "You are Casey (or use your own name). You work from home.",
+        "problem": "Since this morning your home internet does not work. The light on the router is red. You have an important online meeting at 3 p.m.",
+        "want": "You want the internet to work again before 3 p.m.",
+        "complication": "Halfway through, say: \"I restarted the router, but now no lights are on at all.\""
+      },
+      "agent": {
+        "company": "NetLink Japan",
+        "about": "You work at NetLink technical support. NetLink is an internet company.",
+        "policies": [
+          "First step: ask the customer to turn the router off, wait 30 seconds, and turn it on again.",
+          "Red light = no connection. No lights = check the power cable and the socket.",
+          "There is no problem in the customer's area today.",
+          "If it still doesn't work, a technician can visit. Next visit: today 4 to 6 p.m., or tomorrow morning.",
+          "Customers can use their phone as a hotspot. NetLink gives 10 GB of free mobile data while the internet is down."
+        ],
+        "phrases": [
+          "NetLink technical support, how can I help you?",
+          "What color is the light on your router?",
+          "Could you turn the router off and on again, please?",
+          "Please wait 30 seconds, then turn it back on.",
+          "Is the power cable connected?",
+          "I can book a technician for you.",
+          "In the meantime, you can use your phone as a hotspot.",
+          "Is the connection working now?"
+        ]
+      }
+    },
+    {
+      "id": "billing-complaint",
+      "title": "Angry complaint about billing",
+      "level": "Intermediate",
+      "customer": {
+        "who": "You are Morgan (or use your own name). You are angry, but stay polite!",
+        "problem": "Your phone bill from Hikari Mobile this month is 12,400 yen. It is usually 4,200 yen. You did not travel or buy anything.",
+        "want": "You want to know why the bill is so high, and you want your money back.",
+        "complication": "Halfway through, say: \"This is the second time! Last year the same thing happened. I want to cancel my contract.\""
+      },
+      "agent": {
+        "company": "Hikari Mobile",
+        "about": "You work at Hikari Mobile customer care. Stay calm and polite, even if the customer is angry.",
+        "policies": [
+          "The extra 8,200 yen is for a video service that started automatically after a free trial.",
+          "The agent can cancel the video service and refund the last month (8,200 yen).",
+          "Refunds appear on the next bill.",
+          "Cancelling the contract costs 0 yen, but the customer loses their 20% loyalty discount.",
+          "To keep a customer, the agent can offer 1 month of free data (5 GB)."
+        ],
+        "phrases": [
+          "Thank you for calling Hikari Mobile. How can I help?",
+          "I understand. I'm really sorry about this.",
+          "Let me look at your bill.",
+          "I can see the problem.",
+          "I will cancel the service and refund the money.",
+          "I completely understand how you feel.",
+          "Before you decide, may I make you an offer?",
+          "Thank you for being a Hikari Mobile customer."
+        ]
+      }
+    }
+  ]
+}
