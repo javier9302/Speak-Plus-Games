@@ -2,7 +2,7 @@
 // so tests can drive a room directly. The room is the only source of truth:
 // screens and tablets only draw what it sends, and send taps and pad moves.
 //
-// Together (Robot Run: everyone on the same question):
+// Together (Bot Chase: everyone on the same question):
 //   lobby → ready (tablets load the pictures, 3-2-1) → question → reveal
 //   → [event: warn → active → result]  → question … → end (won | lost)
 // Race (Robot Race, a mini-game with pace 'own': every child has their own questions):

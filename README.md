@@ -34,7 +34,7 @@ Games/
 │   ├── index.html          Escape Room completo en un solo archivo (para móviles)
 │   └── tests/play.mjs      Prueba automática: juega las 5 partidas con dos "móviles"
 ├── speak-plus-city/        Speak Plus City: juego de tablero con dos ventanas, con su propio README, start.command/start.bat y tests/
-├── beat-the-teacher/       Beat the Teacher – Robot Run: quiz en tablets con servidor Node, con su propio README y QUIZ_FORMAT.md
+├── beat-the-teacher/       Beat the Teacher – Bot Chase: quiz en tablets con servidor Node, con su propio README y QUIZ_FORMAT.md
 ├── CLAUDE.md               Contexto del proyecto para Claude Code
 └── README.md
 ```
@@ -97,7 +97,7 @@ Escape room cooperativo para parejas (nivel A2–B1, 14 años o más). Cada alum
 
 Aventura cooperativa en pixel art: los alumnos entran desde el móvil con un código QR y mueven su personaje por una isla que se ve en la pantalla de clase. Necesita Node.js y se arranca con `npm start` dentro de `lantern-island/`, así que no tiene tarjeta en el menú. Ver `lantern-island/README.md`.
 
-## Beat the Teacher – Robot Run
+## Beat the Teacher – Bot Chase
 
 Quiz tipo concurso para niños de 4 a 10 años con tablets: toda la clase es un equipo contra el robot del profesor. Las respuestas correctas dan combustible para huir del robot; si atrapa a alguien, el equipo pierde un corazón, y cada pocas preguntas dispara un láser y todos corren a la zona segura con un joystick en la tablet. Tres páginas: `/host` (profesor), `/screen` (proyector) y `/play` (tablets, con QR o PIN de 4 cifras). El profesor sube un `quiz.json` y las imágenes (se pueden escribir con Claude: ver `beat-the-teacher/QUIZ_FORMAT.md`).
 

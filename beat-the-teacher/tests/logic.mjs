@@ -1,5 +1,5 @@
 // Tests without a browser or network: the quiz format (validation, options),
-// the game engine and Robot Run. Run: node tests/logic.mjs
+// the game engine and Bot Chase. Run: node tests/logic.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

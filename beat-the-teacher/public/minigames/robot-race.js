@@ -5,6 +5,7 @@
 
 import { avatarById } from '../shared/avatars.js';
 import { drawMini } from './robot-run.js';
+import { createFx, lightning, grabArm } from './fx.js';
 export { drawMini };
 
 export const labels = {
@@ -26,6 +27,9 @@ export function createView(canvas) {
   const effects = [];
   const puffs = [];                     // robot exhaust and dust
   let flash = null;
+  const P = createFx();                 // particles and screen shake (looks only)
+  let grab = null;                      // the robot's arm reaching the runner it caught
+  let nextConfetti = 0;
   // Scenery: hills and trees placed along the track (repeat forever).
   const hills = [...Array(8)].map((_, i) => ({ x: i * 420 + Math.random() * 200, h: 90 + Math.random() * 90, w: 300 + Math.random() * 200 }));
   const trees = [...Array(10)].map((_, i) => ({ x: i * 260 + Math.random() * 120, s: 0.8 + Math.random() * 0.5, kind: i % 3 }));
@@ -56,13 +60,29 @@ export function createView(canvas) {
   function fx(f) {
     const now = performance.now();
     const at = id => kids.get(id);
-    if (f.kind === 'catch') { const k = at(f.id); effects.push({ kind: 'catch', id: f.id, x: k?.dx ?? bot.x + 60, y: k?.dy ?? bot.y, born: now, life: 2400 }); }
-    else if (f.kind === 'zoom') effects.push({ kind: 'text', id: f.id, text: '⚡', born: now, life: 900, color: '#1B7F4B' });
-    else if (f.kind === 'oops') effects.push({ kind: 'text', id: f.id, text: '💦', born: now, life: 900 });
-    else if (f.kind === 'boost') effects.push({ kind: 'text', id: f.id, text: '🚀 Boost!', born: now, life: 1600, color: '#E8483B' });
-    else if (f.kind === 'got-boost') effects.push({ kind: 'text', id: f.id, text: '🚀', born: now, life: 1200 });
-    else if (f.kind === 'help') effects.push({ kind: 'help', from: f.from, to: f.to, born: now, life: 2200 });
-    else if (f.kind === 'laser-fire') flash = { born: now, zones: (snap?.zones || []).filter((z, i) => !f.over.includes(i)) };
+    const k = at(f.id);
+    if (f.kind === 'catch') {
+      effects.push({ kind: 'catch', id: f.id, x: k?.dx ?? bot.x + 60, y: k?.dy ?? bot.y, born: now, life: 2400 });
+      grab = { born: now, id: f.id, sparked: false };
+      if (k) k.spinUntil = now + 1100;
+    }
+    else if (f.kind === 'zoom') { effects.push({ kind: 'text', id: f.id, text: '⚡', born: now, life: 900, color: '#1B7F4B' }); if (k) P.burst(k.dx, k.dy, { kind: 'star', n: 6, speed: 150, size: 7, life: 0.6 }); }
+    else if (f.kind === 'oops') { effects.push({ kind: 'text', id: f.id, text: '💦', born: now, life: 900 }); if (k) P.burst(k.dx, k.dy + 20, { kind: 'dust', n: 5, speed: 70, size: 8, colors: ['#9C7A55'], life: 0.6 }); }
+    else if (f.kind === 'boost') { effects.push({ kind: 'text', id: f.id, text: '🚀 Boost!', born: now, life: 1600, color: '#E8483B' }); if (k) { P.burst(k.dx, k.dy, { kind: 'spark', n: 18, speed: 260, size: 6 }); k.rocketUntil = now + 1800; } }
+    else if (f.kind === 'got-boost') { effects.push({ kind: 'text', id: f.id, text: '🚀', born: now, life: 1200 }); if (k) P.burst(k.dx, k.dy - 20, { kind: 'star', n: 12, speed: 200, size: 9 }); }
+    else if (f.kind === 'help') {
+      effects.push({ kind: 'help', from: f.from, to: f.to, born: now, life: 2200 });
+      const to = at(f.to);
+      if (to) { setTimeout(() => { P.burst(to.dx, to.dy, { kind: 'heart', n: 8, speed: 160, size: 8, life: 1 }); P.burst(to.dx, to.dy, { kind: 'sparkle', n: 14, speed: 200, size: 8 }); }, 650); to.rocketUntil = now + 2200; }
+    }
+    else if (f.kind === 'level') { for (let i = 0; i < 5; i++) P.burst(100 + i * 200, -10, { kind: 'confetti', n: 18, speed: 200, size: 12, life: 2.2, gravity: 220 }); }
+    else if (f.kind === 'wake') { P.burst(bot.x, bot.y - (snap?.botR || 70) * 2, { kind: 'spark', n: 14, speed: 180, size: 5 }); P.shake(5, 300); }
+    else if (f.kind === 'laser-fire') {
+      flash = { born: now, zones: (snap?.zones || []).filter((z, i) => !f.over.includes(i)) };
+      P.shake(f.lostHeart ? 12 : 6, 500);
+      for (const id of f.hit) { const h = at(id); if (h) P.burst(h.dx, h.dy, { kind: 'spark', n: 22, speed: 320, size: 6, life: 0.7 }); }
+      if (!f.lostHeart) for (const z of snap?.zones || []) P.burst(z.x, z.y, { kind: 'star', n: 10, speed: 180, size: 9 });
+    }
   }
 
   function draw(now) {
@@ -75,10 +95,11 @@ export function createView(canvas) {
     if (!snap) return;
     const W = snap.w, H = snap.h;
     const scale = Math.min(cw / W, ch / H);
-    g.setTransform(scale, 0, 0, scale, (cw - W * scale) / 2, (ch - H * scale) / 2);
+    const sh = P.offset(now);
+    g.setTransform(scale, 0, 0, scale, (cw - W * scale) / 2 + sh.x * scale, (ch - H * scale) / 2 + sh.y * scale);
     const t = now / 1000;
     const k = 1 - Math.exp(-dt * 10);
-    if (snap.view === 'room') return drawRoom(now, t, k);
+    if (snap.view === 'room') return drawRoom(now, t, k, dt);
     cam = ease(cam, snap.cam, k);
     const running = !snap.laser && !snap.ended && snap.bot.mode !== 'sleep';
 
@@ -134,7 +155,15 @@ export function createView(canvas) {
       g.beginPath(); g.arc(p.x - a * 60, p.y - a * 30, p.r + a * 22, 0, 7); g.fill();
     }
     const list = [...kids.values()];
-    for (const d of list) { d.dx = ease(d.dx, d.x, k); d.dy = ease(d.dy, d.y, k); d.step += dt * (d.dash ? 20 : running ? 11 : 3); }
+    for (const d of list) {
+      d.dx = ease(d.dx, d.x, k); d.dy = ease(d.dy, d.y, k); d.step += dt * (d.dash ? 20 : running ? 11 : 3);
+      // Dust at the feet when dashing, rocket sparkles after a boost.
+      if (d.dash && running && Math.random() < dt * 14) P.burst(d.dx - 14, d.dy + snap.kidR * 1.1, { kind: 'dust', n: 2, speed: 60, size: 8, life: 0.5 });
+      if (d.rocketUntil > now) { P.trail(d.dx - snap.kidR * 1.2, d.dy + 4, 'spark', '#FFB347'); P.trail(d.dx - snap.kidR * 1.4, d.dy, 'sparkle'); }
+    }
+    if (snap.ended === 'won' && now > nextConfetti) { nextConfetti = now + 260; P.burst(60 + Math.random() * (W - 120), -10, { kind: 'confetti', n: 14, speed: 160, size: 12, life: 2.2, gravity: 220 }); }
+    if (snap.ended === 'lost' && Math.random() < dt * 3) P.burst(bot.x, bot.y - snap.botR * 1.6, { kind: 'sparkle', n: 3, speed: 120, size: 8, life: 0.8 });
+    if (snap.bot.mode === 'chase' && running && Math.random() < dt * 6) P.burst(bot.x - snap.botR * 0.6, bot.y + snap.botR * 1.25, { kind: 'dust', n: 3, speed: 70, size: 12, life: 0.7 });
     list.sort((a, b) => a.dy - b.dy);
     let botDone = false;
     for (const d of list) {
@@ -142,6 +171,21 @@ export function createView(canvas) {
       drawRunner(g, d, snap.kidR, t, snap, running);
     }
     if (!botDone) drawRobot(g, bot.x, bot.y, snap.bot.mode, snap.botR, t, running);
+
+    // ---- the robot's grab: arm, electric claw, sparks, shake ----
+    if (grab) {
+      const ga = (now - grab.born) / 1000, kid = kids.get(grab.id);
+      if (ga > 0.9 || !kid) grab = null;
+      else {
+        const reach = ga < 0.25 ? 1 - (1 - ga / 0.25) ** 3 : ga < 0.5 ? 1 : Math.max(0, 1 - (ga - 0.5) / 0.35);
+        const sx = bot.x + snap.botR * 0.85, sy = bot.y - snap.botR * 0.1;
+        grabArm(g, sx, sy, kid.dx, kid.dy, reach, t);
+        if (reach > 0.85) lightning(g, sx + (kid.dx - sx) * reach, sy + (kid.dy - sy) * reach, kid.dx + Math.sin(t * 30) * 10, kid.dy - 12, t, { width: 4 });
+        if (!grab.sparked && ga >= 0.25) { grab.sparked = true; P.burst(kid.dx, kid.dy, { kind: 'spark', n: 26, speed: 340, size: 7 }); P.shake(14, 450); }
+      }
+    }
+    P.update(dt);
+    P.draw(g);
 
     // ---- laser beam ----
     if (flash) {
@@ -202,7 +246,7 @@ export function createView(canvas) {
     }
   }
   /** The Laser Room: no robot, no track. Zones (with how many fit), walls, lasers on the walls. */
-  function drawRoom(now, t, k) {
+  function drawRoom(now, t, k, dt) {
     const W = snap.w, H = snap.h;
     g.save();
     roundRect(g, 0, 0, W, H, 26); g.clip();
@@ -212,6 +256,11 @@ export function createView(canvas) {
     for (let y = 40; y < H; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     // laser emitters along the walls, charging
     const charge = snap.laser === 'active' ? 0.5 + 0.5 * Math.sin(t * 8) : snap.laser === 'warn' ? 0.3 : 0.15;
+    // Energy flowing into the emitters while the laser charges.
+    if (snap.laser === 'active' || snap.laser === 'warn') for (let i = 0; i < 2; i++) {
+      const top = Math.random() < 0.5, ex = 60 + Math.floor(Math.random() * 9) * 110;
+      P.charge(top ? ex : (Math.random() < 0.5 ? 8 : W - 8), top ? (Math.random() < 0.5 ? 8 : H - 8) : 70 + Math.floor(Math.random() * 5) * 110, 70);
+    }
     for (let x = 60; x < W; x += 110) for (const y of [8, H - 8]) { g.fillStyle = `rgba(255,90,80,${0.35 + charge * 0.6})`; g.beginPath(); g.arc(x, y, 9 + charge * 5, 0, 7); g.fill(); }
     for (let y = 70; y < H; y += 110) for (const x of [8, W - 8]) { g.fillStyle = `rgba(255,90,80,${0.35 + charge * 0.6})`; g.beginPath(); g.arc(x, y, 9 + charge * 5, 0, 7); g.fill(); }
     g.restore();
@@ -244,7 +293,7 @@ export function createView(canvas) {
     const list = [...kids.values()];
     for (const d of list) { d.dx = ease(d.dx, d.x, k); d.dy = ease(d.dy, d.y, k); d.step += 0.05; }
     list.sort((a, b) => a.dy - b.dy);
-    for (const d of list) drawRunner(g, { ...d, target: false }, snap.kidR, t, { ...snap, laser: snap.laser }, false);
+    for (const d of list) drawRunner(g, { ...d, target: false }, snap.kidR, t, { ...snap, laser: snap.laser }, snap.laser === 'active');
     // laser flash: red everywhere except the zones that were safe
     if (flash) {
       const age = (now - flash.born) / 1000;
@@ -256,11 +305,19 @@ export function createView(canvas) {
         g.beginPath(); g.rect(0, 0, W, H);
         for (const z of flash.zones) { g.moveTo(z.x + z.r, z.y); g.arc(z.x, z.y, z.r, 0, Math.PI * 2, true); }
         g.fill('evenodd');
-        g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 6;
-        for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i % 2 ? 0 : W, 70 + i * 90); g.lineTo(i % 2 ? W : 0, 40 + i * 95); g.stroke(); }
+        // Beams sweeping across the room from the walls.
+        for (let i = 0; i < 6; i++) {
+          const y0 = 70 + i * 90, y1 = (40 + i * 95 + Math.sin(age * 6 + i) * 120 + H) % H;
+          g.strokeStyle = `rgba(255,120,110,${a * 0.8})`; g.lineWidth = 16;
+          g.beginPath(); g.moveTo(i % 2 ? 0 : W, y0); g.lineTo(i % 2 ? W : 0, y1); g.stroke();
+          g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(i % 2 ? 0 : W, y0); g.lineTo(i % 2 ? W : 0, y1); g.stroke();
+        }
         g.restore();
       }
     }
+    P.update(dt);
+    P.draw(g);
   }
 
   raf = requestAnimationFrame(draw);
@@ -288,6 +345,11 @@ function drawRunner(g, d, R, t, snap, running) {
   const x = d.dx, y = d.dy - bob;
   g.save();
   if (!d.on) g.globalAlpha = 0.3;
+  // Squash and stretch with each step, lean forward when dashing, spin when the robot grabs.
+  const now = performance.now();
+  const spin = d.spinUntil > now ? (d.spinUntil - now) / 1100 * Math.PI * 4 : 0;
+  const sq = moving ? 1 + (Math.abs(Math.sin(d.step)) - 0.5) * 0.12 : 1;
+  g.translate(x, d.dy); g.rotate((d.dash ? 0.18 : 0) + spin); g.scale(1 / sq, sq); g.translate(-x, -d.dy);
   // shadow
   g.fillStyle = 'rgba(0,0,0,.15)';
   g.beginPath(); g.ellipse(x, d.dy + R * 1.15, R * 0.9, R * 0.3, 0, 0, 7); g.fill();
@@ -326,12 +388,15 @@ function drawRunner(g, d, R, t, snap, running) {
 function drawRobot(g, x, y, mode, R, t, running) {
   g.save();
   let bob = 0, rot = 0;
-  if (mode === 'chase' && running) { bob = Math.sin(t * 12) * 3; rot = Math.sin(t * 6) * 0.03; }
+  let sq = 1;
+  if (mode === 'chase' && running) { bob = -Math.abs(Math.sin(t * 8)) * 7; rot = 0.06 + Math.sin(t * 8) * 0.035; sq = 1 + Math.sin(t * 16) * 0.045; }
+  if (mode === 'charge') { rot = Math.sin(t * 40) * 0.02; sq = 1 + Math.sin(t * 25) * 0.03; }
   if (mode === 'dance') { bob = -Math.abs(Math.sin(t * 6)) * 26; rot = Math.sin(t * 6) * 0.3; }
   if (mode === 'sad') rot = 0.35;
   if (mode === 'frozen') rot = Math.sin(t * 20) * 0.05;
   g.translate(x, y + bob);
   g.rotate(rot);
+  g.scale(1 / sq, sq);
   const u = R / 70;                          // all sizes relative to the robot's radius
   g.scale(u, u);
   // shadow
