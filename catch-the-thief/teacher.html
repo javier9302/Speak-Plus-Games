@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catch the Thief · Teacher sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/sheet.css">
+</head>
+<body>
+<header class="top">
+  <a class="btn" href="index.html">← Game</a>
+  <h1>🔍 Teacher sheet <span>· all the answers</span></h1>
+  <button class="btn btn-primary" id="print" type="button">🖨️ Print</button>
+</header>
+
+<main>
+  <p class="hint">Each place picks a puzzle at random. Find the picture or sentence the kids see; the answer is in <b class="answer">blue</b>.
+    Pictures can repeat in different packs (🍓 is "red" in Colours and "strawberry" in Fruits): the question above the picture tells them apart.</p>
+
+  <section class="now" id="now" hidden></section>
+
+  <section class="filters" aria-label="What to show">
+    <div class="row"><b>Level</b><span class="seg" id="level"></span><span class="note" id="level-note"></span></div>
+    <div class="row"><b>Word packs</b><span class="packs" id="packs"></span></div>
+    <p class="note" id="from-tablet" hidden>Showing the level and word packs this tablet's game uses.</p>
+  </section>
+
+  <div id="sheet"></div>
+  <p class="error" id="error" hidden></p>
+</main>
+
+<script type="module" src="js/sheet.js"></script>
+</body>
+</html>
