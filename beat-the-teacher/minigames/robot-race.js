@@ -37,10 +37,11 @@ export const LEVELS = {
   super:    { speed: 70, perLevel: 0.10, label: 'Super' }
 };
 export const SPEEDS = Object.keys(LEVELS);
-// Right answers only keep you about level with the robot; wrong answers slow you down.
-// The BOOST (3 right in a row) is what gets you away. Dashes are in "seconds of robot running".
-const KID_BASE = 0.9;                          // × robot speed, when not dashing
-const DASH = { right: 0.6, fast: 0.3, boost: 6.5, rate: 3.5 };   // rate = extra × robot speed while dashing
+// Children ALWAYS run a bit slower than the robot. Right answers don't speed you up (they only
+// end a slow-down); wrong answers slow you down. Only a BOOST (3 right in a row) makes you faster
+// than the robot, for about 2 seconds. Boost size is in "seconds of robot running".
+const KID_BASE = 0.93;                         // × robot speed, when not boosting
+const DASH = { boost: 6.5, rate: 3.5 };        // rate = extra × robot speed while boosting
 const SLOW = { ms: 3000, mult: 0.2 };
 const CATCH = { knock: 230, frozen: 1.6, shield: 2.2 };
 const LASER_SPEED = 240;
@@ -139,7 +140,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
     onAnswer(id, { correct, speed = 0.5 }) {
       const k = kids.get(id);
       if (!k) return;
-      if (correct) { k.dash += robotSpeed() * (DASH.right + DASH.fast * clamp(speed, 0, 1)); k.slow = 0; }
+      if (correct) k.slow = 0;              // right: no speed-up (only a boost makes you faster than the robot)
       else k.slow = t + SLOW.ms / 1000;
       emit({ kind: correct ? 'zoom' : 'oops', id });
     },

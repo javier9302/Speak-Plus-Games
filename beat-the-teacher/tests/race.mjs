@@ -47,6 +47,7 @@ try {
   await host.page.click('#mg-settings .seg[data-key="levels"] button:has-text("3")');
   await host.page.click('#mg-settings .seg[data-key="laserShots"] button:has-text("2")');
   await host.page.click('#mg-settings .seg[data-key="robotSpeed"] button:has-text("Easy")');
+  await host.page.click('#mg-settings .seg[data-key="hearts"] button:has-text("5")');
   await sleep(200);
   const room = app.rooms.get(pin);
   check('race settings reach the server', room.settings.minigame === 'robot-race' && room.settings.mg.levelMinutes === 1 && room.settings.mg.levels === 3 && room.settings.mg.laserShots === 2);
@@ -78,7 +79,7 @@ try {
   console.log('Race');
   const shotsSeen = [];
   let sawFinal = false, capsShot = false;
-  let helped = false, boostCard = false, speedTried = false, laser = false, level2Time = null, level1Time = player('Cat').qTime / player('Cat').q.time;   // share of the question's own time
+  let laserLost = 0, helped = false, boostCard = false, speedTried = false, laser = false, level2Time = null, level1Time = player('Cat').qTime / player('Cat').q.time;   // share of the question's own time
   for (let guard = 0; guard < 2500 && room.phase !== 'end'; guard++) {
     if (room.phase === 'race' && !room.paused) {
       for (const k of kids) {
@@ -132,6 +133,7 @@ try {
         goal.set(k.name, { x: z.x + Math.cos(a) * d, y: z.y + Math.sin(a) * d });
       }
       if (snap0.zones.some(z => z.cap) && !capsShot) { capsShot = true; await sleep(300); await shot(screen.page, 'r11-screen-room-spaces-warn'); }
+      const heartsBefore = room.mg.status().hearts;
       const until = Date.now() + 12000;
       while (Date.now() < until && room.event?.stage === 'active') {
         const snap = room.mg.snapshot();
@@ -152,6 +154,7 @@ try {
       if (rm.pattern === 'spaces') await shot(kids[0].page, 'r12-tablet-room-spaces');
       await waitFor(() => room.event?.stage !== 'active', 15000, 'shot fired');
       await sleep(300);
+      laserLost += heartsBefore - room.mg.status().hearts;
       if (rm.pattern === 'spaces') await shot(screen.page, 'r13-screen-room-fired');
     }
     if (room.phase === 'levelup') { await kids[1].page.waitForSelector('#v-level:not([hidden])'); await shot(screen.page, 'r07-screen-levelup'); await shot(kids[1].page, 'r08-tablet-levelup'); await waitFor(() => room.phase !== 'levelup', 8000, 'levelup'); }
@@ -165,7 +168,7 @@ try {
   check('the laser came between level 1 and 2', laser);
   check('Laser Room: 2 shots each, harder each level (big → small zones → zones with spaces)', shotsSeen.join() === 'big-1,big-2,zones-1,zones-2,spaces-1,spaces-2', shotsSeen.join());
   check('after the last level came the FINAL LASER', sawFinal);
-  check('children who share out the zones keep all their hearts in the Laser Room', room.mg.status().hearts === room.mg.status().maxHearts, room.mg.status().hearts);
+  check('children who share out the zones keep all their hearts in the Laser Room', laserLost === 0, `${laserLost} lost in the laser, ${room.mg.status().hearts} left`);
   check('level 2 gave less time per question (85 %)', level1Time === 1 && level2Time !== null && level2Time < 0.95, `${level1Time} → ${level2Time}`);
   check('after the last level the team wins', room.result === 'won', room.result);
   await screen.page.waitForSelector('#end.won:not([hidden])');

@@ -404,6 +404,22 @@ function drawEvent(v) {
 }
 
 const pad = $('#pad');
+// The pad can be moved and resized on each tablet (some tablets are small, some children
+// find the right edge hard to reach). Remembered on this tablet.
+const PAD_KEY = 'sp-btt-pad-v1';
+const SIDES = ['middle', 'left', 'right'], SIZES = ['s', 'm', 'l'];
+const padPref = Object.assign({ side: 'middle', size: 'm' }, store.get(PAD_KEY) || {});
+function applyPad() {
+  const v = $('#v-event');
+  for (const s of SIDES) v.classList.toggle(`side-${s}`, padPref.side === s);
+  for (const s of SIZES) v.classList.toggle(`pad-${s}`, padPref.size === s);
+  $('#pad-size').textContent = padPref.size.toUpperCase();
+  $('#pad-side').textContent = { middle: '⬇', left: '⬅', right: '➡' }[padPref.side] || '⇆';
+  store.set(PAD_KEY, padPref);
+}
+$('#pad-side').addEventListener('click', () => { padPref.side = SIDES[(SIDES.indexOf(padPref.side) + 1) % SIDES.length]; applyPad(); });
+$('#pad-size').addEventListener('click', () => { padPref.size = SIZES[(SIZES.indexOf(padPref.size) + 1) % SIZES.length]; applyPad(); });
+applyPad();
 function padMove(e) {
   if (!padOn) return;
   const r = pad.getBoundingClientRect();
