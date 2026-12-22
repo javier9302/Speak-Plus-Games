@@ -66,7 +66,7 @@ export function createView(canvas) {
       grab = { born: now, id: f.id, sparked: false };
       if (k) k.spinUntil = now + 1100;
     }
-    else if (f.kind === 'zoom') { effects.push({ kind: 'text', id: f.id, text: '⚡', born: now, life: 900, color: '#1B7F4B' }); if (k) P.burst(k.dx, k.dy, { kind: 'star', n: 6, speed: 150, size: 7, life: 0.6 }); }
+    else if (f.kind === 'zoom') { effects.push({ kind: 'text', id: f.id, text: '⭐', born: now, life: 900, color: '#1B7F4B' }); if (k) P.burst(k.dx, k.dy, { kind: 'star', n: 6, speed: 150, size: 7, life: 0.6 }); }
     else if (f.kind === 'oops') { effects.push({ kind: 'text', id: f.id, text: '💦', born: now, life: 900 }); if (k) P.burst(k.dx, k.dy + 20, { kind: 'dust', n: 5, speed: 70, size: 8, colors: ['#9C7A55'], life: 0.6 }); }
     else if (f.kind === 'boost') { effects.push({ kind: 'text', id: f.id, text: '🚀 Boost!', born: now, life: 1600, color: '#E8483B' }); if (k) { P.burst(k.dx, k.dy, { kind: 'spark', n: 18, speed: 260, size: 6 }); k.rocketUntil = now + 1800; } }
     else if (f.kind === 'got-boost') { effects.push({ kind: 'text', id: f.id, text: '🚀', born: now, life: 1200 }); if (k) P.burst(k.dx, k.dy - 20, { kind: 'star', n: 12, speed: 200, size: 9 }); }

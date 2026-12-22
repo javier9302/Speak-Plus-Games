@@ -107,16 +107,31 @@ body{background:linear-gradient(160deg,#FDF6E3 0%,#E9F1FF 100%)}
 .ev-status.danger{background:#E8483B}
 .ev-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;align-items:center}
 #minimap{width:100%;flex:1;min-height:120px;max-height:45%}
-.pad{position:relative;flex:none;width:min(80vw,46vh,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#4A3A66 0%,#3A2A55 70%);border:6px solid #6E5A99;touch-action:none}
+.pad{position:relative;flex:none;--pad-max:340px;width:calc(var(--pad-k,1) * min(78vw,40vh,var(--pad-max)));width:calc(var(--pad-k,1) * min(78vw,40dvh,var(--pad-max)));aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#4A3A66 0%,#3A2A55 70%);border:6px solid #6E5A99;touch-action:none}
 .pad.off{opacity:.4}
 .pad .arrow{position:absolute;font-size:34px;color:rgba(255,255,255,.6);pointer-events:none}
 .pad .up{top:6%;left:50%;transform:translateX(-50%)} .pad .down{bottom:6%;left:50%;transform:translateX(-50%)}
 .pad .left{left:7%;top:50%;transform:translateY(-50%)} .pad .right{right:7%;top:50%;transform:translateY(-50%)}
 .knob{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;margin:-17% 0 0 -17%;border-radius:50%;background:var(--c,#fff);border:5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:min(13vw,8vh,60px);pointer-events:none;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+/* Each tablet can move the pad (left / middle / right) and change its size (S / M / L). */
+#v-event{position:absolute}
+.ev-body{overflow:hidden;width:100%}
+.pad-tools{position:absolute;top:max(8px,env(safe-area-inset-top));right:10px;display:flex;gap:6px;z-index:2}
+.pad-tools button{width:44px;height:44px;border-radius:12px;border:2px solid #6E5A99;background:#3A2A55;color:#fff;font-weight:700;font-size:18px}
+#v-event.pad-s{--pad-k:.75} #v-event.pad-l{--pad-k:1.25}
+#v-event.side-left .pad{align-self:flex-start} #v-event.side-right .pad{align-self:flex-end}
 @media (orientation:landscape) and (min-aspect-ratio:5/4){
-  .ev-body{flex-direction:row}
-  #minimap{max-height:100%;height:100%;flex:1.4}
-  .pad{width:min(40vw,70vh,340px)}
+  .ev-head{font-size:clamp(20px,4vh,34px)}
+  .ev-status{font-size:clamp(18px,4vh,28px);padding:4px 8px}
+  .ev-body{flex-direction:row;align-items:center}
+  #minimap{max-height:100%;height:100%;flex:1.4;min-width:0}
+  .pad{width:calc(var(--pad-k,1) * min(38vw,62vh,var(--pad-max)));width:calc(var(--pad-k,1) * min(38vw,62dvh,var(--pad-max)))}
+  /* side: where the pad sits. Middle (default) = map on both sides is wasted, so map left + pad, centred in its half. */
+  #v-event.side-left .ev-body{flex-direction:row-reverse}
+  #v-event.side-left .pad,#v-event.side-right .pad{align-self:center}
+  #v-event.side-middle .ev-body{flex-direction:column}
+  #v-event.side-middle #minimap{flex:1;height:auto;width:100%;min-height:0}
+  #v-event.side-middle .pad{width:calc(var(--pad-k,1) * min(38vw,40vh,var(--pad-max)));width:calc(var(--pad-k,1) * min(38vw,40dvh,var(--pad-max)))}
 }
 
 /* End */

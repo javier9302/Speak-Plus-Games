@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { validateQuiz, buildRounds, parseQuizText, wordFromFile } from '../public/shared/quiz.js';
 import { readsAloud } from '../public/shared/ui.js';
 import { Room, TIMING } from '../server/game.js';
+import robotRace from '../minigames/robot-race.js';
 import { splitCaps, makeLayout, evaluate, collide, reachable, startSpots, patternFor, PATTERNS } from '../minigames/laser-room.js';
 
 /** Test helper: during a Laser Room shot, put every child in a zone with free space (a class that gets it right). */
@@ -393,6 +394,22 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
     room.tick(50);
   }
   check('race: the robot catches the closest runner and the team can lose', room.result === 'lost' && fx.some(f => f.kind === 'catch'));
+}
+
+{
+  // Children always run slower than the robot: answering right (even very fast) never outruns it; only a boost does.
+  const mg = robotRace.create({ settings: { robotSpeed: 'normal', hearts: 99, laser: 'off' }, rnd: seeded(3), emit: () => {} });
+  mg.addPlayer({ id: 'a', name: 'A', avatar: 'cat' });
+  mg.start(); mg.onLevelStart(1);
+  for (let i = 0; i < 40; i++) mg.onTick(0.05, 'race');          // the robot wakes up
+  const gap = () => mg.snapshot().kids[0].gap;
+  const g0 = gap();
+  for (let s = 0; s < 20; s++) { mg.onAnswer('a', { correct: true, speed: 1 }); for (let i = 0; i < 20; i++) mg.onTick(0.05, 'race'); }
+  const g1 = gap();
+  check('race: right answers (one every second, no boost) never outrun the robot', g1 < g0, `${g0} → ${g1}`);
+  mg.boost('a');
+  for (let i = 0; i < 40; i++) mg.onTick(0.05, 'race');
+  check('race: a boost makes a child faster than the robot for a moment', gap() > g1 + 100, `${g1} → ${gap()}`);
 }
 
 console.log('Laser Room');
