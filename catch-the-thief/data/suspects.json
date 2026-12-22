@@ -1,0 +1,337 @@
+{
+  "_help": "The 12 suspects from the design. Pictures: put assets/suspects/NN-front.png and NN-back.png (square) and set pictures to true; while it is false (or a file is missing) the game draws a placeholder. crops = close-ups for Easy clues, as [x, y, width, height] fractions of the image (0 to 1): eyes (glasses), hat, shirt and mark (from the front image) and hair (from the back image). Change them to fit the real pictures. clues = the sentences for Hard (and the Detective File); {He}/{he}/{His}/{his} become he/she, his/her.",
+  "pictures": false,
+  "colours": {
+    "hair": {
+      "black": "#2B2B2B",
+      "brown": "#7B4A2A",
+      "blonde": "#F2C94C",
+      "red": "#D9480F"
+    },
+    "shirt": {
+      "red": "#E63946",
+      "blue": "#1D70D6",
+      "green": "#2BA84A",
+      "yellow": "#FFD23F"
+    }
+  },
+  "clues": {
+    "gender": {
+      "he": [
+        "The thief is a man.",
+        "Look for a man."
+      ],
+      "she": [
+        "The thief is a woman.",
+        "Look for a woman."
+      ]
+    },
+    "hair": [
+      "{He} has {length} {hair} hair.",
+      "{His} hair is {hair}."
+    ],
+    "shirt": [
+      "{He} has a {shirt} shirt.",
+      "{His} shirt is {shirt}."
+    ],
+    "glasses": {
+      "yes": [
+        "{He} wears glasses.",
+        "{He} has glasses."
+      ],
+      "no": [
+        "{He} doesn't wear glasses.",
+        "No glasses!"
+      ]
+    },
+    "hat": {
+      "cap": [
+        "{He} wears a cap.",
+        "Look for a cap!"
+      ],
+      "hat": [
+        "{He} wears a hat.",
+        "Look for a hat!"
+      ],
+      "none": [
+        "{He} doesn't wear a hat.",
+        "No hat, no cap!"
+      ]
+    },
+    "mark": [
+      "{He} has {mark}.",
+      "Look for {mark}!"
+    ]
+  },
+  "boss": {
+    "gender": {
+      "he": "The boss is a man.",
+      "she": "The boss is a woman."
+    },
+    "hair": "The boss has {length} {hair} hair.",
+    "shirt": "The boss has a {shirt} shirt.",
+    "glasses": {
+      "yes": "The boss wears glasses.",
+      "no": "The boss doesn't wear glasses."
+    },
+    "hat": {
+      "cap": "The boss wears a cap.",
+      "hat": "The boss wears a hat.",
+      "none": "The boss doesn't wear a hat."
+    }
+  },
+  "suspects": [
+    {
+      "id": 1,
+      "name": "Rocky Rat",
+      "gender": "he",
+      "length": "short",
+      "hair": "black",
+      "glasses": true,
+      "hat": "cap",
+      "shirt": "red",
+      "mark": "star",
+      "markText": "a star tattoo on his arm",
+      "front": "assets/suspects/01-front.png",
+      "back": "assets/suspects/01-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.22, 0.6, 0.15, 0.13],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 2,
+      "name": "Lulu Lynx",
+      "gender": "she",
+      "length": "long",
+      "hair": "black",
+      "glasses": true,
+      "hat": "none",
+      "shirt": "red",
+      "mark": "earrings",
+      "markText": "big gold earrings",
+      "front": "assets/suspects/02-front.png",
+      "back": "assets/suspects/02-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.33, 0.26, 0.1, 0.1],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 3,
+      "name": "Ben Bandit",
+      "gender": "he",
+      "length": "short",
+      "hair": "brown",
+      "glasses": false,
+      "hat": "cap",
+      "shirt": "blue",
+      "mark": "scar",
+      "markText": "a scar on his cheek",
+      "front": "assets/suspects/03-front.png",
+      "back": "assets/suspects/03-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.53, 0.28, 0.09, 0.08],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 4,
+      "name": "Mimi Mask",
+      "gender": "she",
+      "length": "long",
+      "hair": "brown",
+      "glasses": true,
+      "hat": "hat",
+      "shirt": "blue",
+      "mark": "flower",
+      "markText": "a flower tattoo on her hand",
+      "front": "assets/suspects/04-front.png",
+      "back": "assets/suspects/04-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.2, 0.73, 0.12, 0.11],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 5,
+      "name": "Tom Trick",
+      "gender": "he",
+      "length": "short",
+      "hair": "blonde",
+      "glasses": true,
+      "hat": "none",
+      "shirt": "green",
+      "mark": "beard",
+      "markText": "a beard",
+      "front": "assets/suspects/05-front.png",
+      "back": "assets/suspects/05-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.37, 0.29, 0.26, 0.14],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 6,
+      "name": "Sally Sneak",
+      "gender": "she",
+      "length": "long",
+      "hair": "blonde",
+      "glasses": false,
+      "hat": "cap",
+      "shirt": "green",
+      "mark": "backpack",
+      "markText": "a backpack",
+      "front": "assets/suspects/06-front.png",
+      "back": "assets/suspects/06-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.34, 0.39, 0.32, 0.18],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 7,
+      "name": "Max Mischief",
+      "gender": "he",
+      "length": "short",
+      "hair": "red",
+      "glasses": false,
+      "hat": "hat",
+      "shirt": "yellow",
+      "mark": "bowtie",
+      "markText": "a bow tie",
+      "front": "assets/suspects/07-front.png",
+      "back": "assets/suspects/07-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.43, 0.39, 0.14, 0.07],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 8,
+      "name": "Rita Robber",
+      "gender": "she",
+      "length": "long",
+      "hair": "red",
+      "glasses": true,
+      "hat": "cap",
+      "shirt": "yellow",
+      "mark": "freckles",
+      "markText": "freckles",
+      "front": "assets/suspects/08-front.png",
+      "back": "assets/suspects/08-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.39, 0.28, 0.22, 0.06],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 9,
+      "name": "Jack Jumper",
+      "gender": "he",
+      "length": "short",
+      "hair": "black",
+      "glasses": false,
+      "hat": "hat",
+      "shirt": "blue",
+      "mark": "moustache",
+      "markText": "a moustache",
+      "front": "assets/suspects/09-front.png",
+      "back": "assets/suspects/09-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.43, 0.28, 0.14, 0.05],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 10,
+      "name": "Nina Nimble",
+      "gender": "she",
+      "length": "long",
+      "hair": "brown",
+      "glasses": false,
+      "hat": "none",
+      "shirt": "red",
+      "mark": "heart",
+      "markText": "a heart tattoo on her arm",
+      "front": "assets/suspects/10-front.png",
+      "back": "assets/suspects/10-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.22, 0.6, 0.15, 0.13],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 11,
+      "name": "Leo Loot",
+      "gender": "he",
+      "length": "short",
+      "hair": "blonde",
+      "glasses": true,
+      "hat": "hat",
+      "shirt": "yellow",
+      "mark": "earring",
+      "markText": "one earring",
+      "front": "assets/suspects/11-front.png",
+      "back": "assets/suspects/11-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.33, 0.26, 0.1, 0.1],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    },
+    {
+      "id": 12,
+      "name": "Kiki Crook",
+      "gender": "she",
+      "length": "long",
+      "hair": "red",
+      "glasses": false,
+      "hat": "none",
+      "shirt": "green",
+      "mark": "scarf",
+      "markText": "a striped scarf",
+      "front": "assets/suspects/12-front.png",
+      "back": "assets/suspects/12-back.png",
+      "crops": {
+        "eyes": [0.38, 0.2, 0.24, 0.085],
+        "hat": [0.28, 0.02, 0.44, 0.2],
+        "shirt": [0.42, 0.54, 0.16, 0.15],
+        "mark": [0.3, 0.33, 0.4, 0.14],
+        "hair": [0.26, 0.02, 0.48, 0.46]
+      }
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 # Speak Plus Games
 
 Juegos y actividades para profesores de inglés, con la marca de Speak Plus (スピークプラス).
-Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room**, **Beat the Teacher** y **Contact Center Chat** (chat de role-play en red local, con su propio README).
+Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room**, **Beat the Teacher**, **Catch the Thief** y **Contact Center Chat** (chat de role-play en red local, con su propio README).
 
 ## Cómo abrirlo
 
 No necesita instalación ni servidor. Abre `index.html` en el navegador.
 
-**Trade Gate** y **Speak Plus City** son la excepción: necesitan un servidor local. **Beat the Teacher** necesita su propio servidor Node (ver abajo). Usa Live Server, o ejecuta `python3 -m http.server` en esta carpeta y abre <http://localhost:8000>.
+**Trade Gate**, **Speak Plus City** y **Catch the Thief** son la excepción: necesitan un servidor local. **Beat the Teacher** necesita su propio servidor Node (ver abajo). Usa Live Server, o ejecuta `python3 -m http.server` en esta carpeta y abre <http://localhost:8000>.
 
 En VS Code también puedes usar la extensión **Live Server** (clic derecho en `index.html` → *Open with Live Server*) para que la página se recargue sola al guardar cambios.
 
@@ -34,6 +34,7 @@ Games/
 │   ├── index.html          Escape Room completo en un solo archivo (para móviles)
 │   └── tests/play.mjs      Prueba automática: juega las 5 partidas con dos "móviles"
 ├── speak-plus-city/        Speak Plus City: juego de tablero con dos ventanas, con su propio README, start.command/start.bat y tests/
+├── catch-the-thief/        Catch the Thief: detectives en tablets, con su propio README, data/ (JSON editable) y tests/
 ├── beat-the-teacher/       Beat the Teacher – Bot Chase: quiz en tablets con servidor Node, con su propio README y QUIZ_FORMAT.md
 ├── CLAUDE.md               Contexto del proyecto para Claude Code
 └── README.md

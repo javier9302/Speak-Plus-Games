@@ -1,0 +1,25 @@
+{
+  "_help": "The poster word lists (Content section of the design). Each pack can be turned on or off on the setup screen; on = on by default. The puzzles for each pack are in puzzles.json. New words: the teacher types them on the setup screen.",
+  "packs": [
+    { "id": "colours",     "name": "Colours",      "on": true, "words": ["orange", "red", "pink", "green", "blue", "purple", "yellow", "brown", "rainbow", "white", "gray", "black"] },
+    { "id": "farm",        "name": "Farm animals", "on": true, "words": ["pig", "dog", "turkey", "hen", "chicken", "cat", "cow", "rabbit", "sheep", "rooster", "mouse", "horse", "donkey", "duck", "duckling", "goose", "goat", "calf"] },
+    { "id": "wild",        "name": "Wild animals", "on": true, "words": ["elephant", "crocodile", "leopard", "bear", "panda", "rhinoceros", "monkey", "lion", "fox", "ostrich", "deer", "giraffe", "zebra", "camel", "koala", "raccoon", "hedgehog", "owl", "squirrel"] },
+    { "id": "occupations", "name": "Occupations",  "on": true, "words": ["doctor", "artist", "reporter", "farmer", "carpenter", "fireman", "postman", "cashier", "cook", "teacher", "clown", "photographer", "mechanic", "nurse", "player", "coach", "vet", "policeman", "pilot", "driver"] },
+    { "id": "fruits",      "name": "Fruits",       "on": true, "words": ["strawberry", "cherry", "apple", "lemon", "peach", "banana", "grape", "orange", "watermelon", "pineapple", "melon", "mango", "pitaya", "kiwi", "pear", "avocado", "blueberry", "plum"] },
+    { "id": "vegetables",  "name": "Vegetables",   "on": true, "words": ["tomato", "potato", "mushroom", "pumpkin", "garlic", "leek", "eggplant", "onion", "peas", "turnip", "cucumber", "broccoli", "cabbage", "pepper", "carrot", "corn"] },
+    { "id": "numbers",     "name": "Numbers",      "on": true, "words": ["1–20"] },
+    { "id": "alphabet",    "name": "Alphabet",     "on": true, "words": ["apple", "ball", "car", "duck", "elephant", "flower", "guitar", "house", "igloo", "jam", "kangaroo", "ladder", "mouse", "net", "octopus", "peg", "queen", "rainbow", "sun", "television", "umbrella", "van", "watch", "x-ray", "yacht", "zebra"] },
+    { "id": "opposites",   "name": "Opposites",    "on": true, "words": ["big / small", "more / less", "hot / cold", "light / heavy", "fast / slow", "close / open", "young / old", "tall / short", "sweet / sour", "dry / wet", "girl / boy", "stop / go"] },
+    { "id": "clothes",     "name": "Clothes",      "on": true, "words": ["sweater", "socks", "mittens", "bow tie", "suit", "pants", "tie", "jeans", "watch", "belt", "hat", "sunglasses", "cap", "shoes", "vest", "swimsuit", "shirt", "blouse", "coat", "raincoat", "dress", "skirt", "pajamas", "scarf", "T-shirt", "shorts"] },
+    { "id": "emotions",    "name": "Emotions",     "on": true, "words": ["happy", "crying", "sad", "excited", "angry", "shy", "tired", "scared", "bored", "proud", "surprised", "confused", "sick", "calm", "silly", "worried"] },
+    { "id": "body",        "name": "Body parts",   "on": true, "words": ["hair", "forehead", "eye", "nose", "hand", "arm", "stomach", "hip", "knee", "foot", "toe", "leg", "ankle", "finger", "elbow", "chest", "shoulder", "neck", "mouth", "tooth", "ear", "eyebrow"] },
+    { "id": "senses",      "name": "Five senses",  "on": true, "words": ["sight", "hearing", "smell", "touch", "taste"] },
+    { "id": "myday",       "name": "My day",       "on": true, "words": ["wake up", "get up", "brush my teeth", "comb my hair", "get dressed", "make the bed", "have breakfast", "go to school", "read", "have lunch", "write", "get home", "do homework", "do exercise", "play with friends", "have dinner", "wash the dishes", "surf the net", "watch TV", "take a shower", "get undressed", "go to bed"] },
+    { "id": "seasons",     "name": "Seasons",      "on": true, "words": ["spring", "summer", "autumn", "winter"] },
+    { "id": "weather",     "name": "Weather",      "on": true, "words": ["sunny", "cloudy", "stormy", "partly sunny", "windy", "rainy", "snowy", "foggy"] },
+    { "id": "calendar",    "name": "Calendar",     "on": true, "words": ["Monday–Sunday", "January–December"] },
+    { "id": "classrules",  "name": "Class rules",  "on": true, "words": ["Listen to the teacher.", "Always do your best.", "Be nice, play nice.", "Don't scream."] },
+    { "id": "games",       "name": "Games",        "on": true, "words": ["Hoot owl hoot!", "Jenga", "Zingo", "Life"] },
+    { "id": "new",         "name": "New words",    "on": true, "words": [] }
+  ]
+}

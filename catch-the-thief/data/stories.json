@@ -1,0 +1,18 @@
+{
+  "_help": "Case intros. One is picked at random for each case. {thing} is what was stolen.",
+  "stolen": [
+    { "thing": "the golden cake",   "pic": "🎂" },
+    { "thing": "the king's crown",  "pic": "👑" },
+    { "thing": "the big diamond",   "pic": "💎" },
+    { "thing": "the magic hat",     "pic": "🎩" },
+    { "thing": "the gold medal",    "pic": "🥇" },
+    { "thing": "the dinosaur egg",  "pic": "🥚" },
+    { "thing": "the teddy bear",    "pic": "🧸" },
+    { "thing": "the treasure map",  "pic": "🗺️" }
+  ],
+  "intro": "Someone stole {thing}!",
+  "go": "Find the thief!",
+  "bossIntro": "The boss stole {thing}!",
+  "bossGo": "Catch the boss!",
+  "bossHint": "You need the Boss File!"
+}

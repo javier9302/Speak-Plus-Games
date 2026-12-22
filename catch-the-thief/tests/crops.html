@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catch the Thief · close-up boxes</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:16px;background:#fff;color:#222}
+  h1{font-size:20px;margin:0 0 4px} p{color:#555;font-size:14px;margin:4px 0 10px;max-width:70ch}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .bar button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #bbb;border-radius:8px;background:#f6f6f6;cursor:pointer}
+  .bar button[aria-pressed="true"]{background:#2F6FED;color:#fff;border-color:#2F6FED}
+  .bar button.changed::after{content:" •";color:#FF6B4A}
+  .work{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+  .pad{position:relative;width:480px;height:480px;border:1px solid #ccc;background:#FFF6E5;touch-action:none;cursor:crosshair;user-select:none}
+  .pad svg{width:100%;height:100%;display:block;pointer-events:none}
+  .box{position:absolute;border:3px solid #FF6B4A;background:rgba(255,107,74,.12);pointer-events:none}
+  .side figure{margin:0 0 12px;font-size:13px;color:#555}
+  .side svg{width:180px;height:180px;border:3px solid #26334D;border-radius:18px;background:#FFF6E5;display:block}
+  code{display:block;font-size:13px;background:#f3f3f3;padding:8px;border-radius:8px;margin:8px 0;white-space:pre-wrap}
+  .go{font-size:16px!important;background:#22A06B!important;color:#fff!important;border-color:#22A06B!important}
+</style>
+</head>
+<body>
+<h1>Close-up boxes</h1>
+<p>For the real suspect pictures. Pick a suspect and a close-up, then drag on the picture to draw a new box: the preview on the right is exactly what the kids will see in Easy. The box must show the feature and nothing that gives away another one (no earrings in the eyes box, no tattoo in the shirt box…). When every box is right, press <b>Download suspects.json</b> and put the file in <b>catch-the-thief/data/</b>. Hair uses the back picture.</p>
+<div class="bar" id="who"></div>
+<div class="bar" id="what"></div>
+<div class="work">
+  <div class="pad" id="pad"></div>
+  <div class="side"><figure id="preview"></figure><code id="numbers"></code>
+    <div class="bar"><button type="button" id="undo">Undo this box</button><button type="button" class="go" id="download">Download suspects.json</button></div></div>
+</div>
+<script type="module">
+  import { suspect, probeSuspects } from '../js/art.js';
+  const $ = s => document.querySelector(s);
+  const base = new URL('../', location.href);
+  const file = await (await fetch(new URL('data/suspects.json', base))).json();
+  const D = { suspects: structuredClone(file) };
+  for (const s of D.suspects.suspects) { s.front = new URL(s.front, base).href; s.back = new URL(s.back, base).href; }
+  await probeSuspects(D.suspects.suspects, D.suspects.pictures === true);
+  const KEYS = [['eyes', 'Glasses (eyes)'], ['hat', 'Hat'], ['shirt', 'Shirt'], ['mark', 'Mark'], ['hair', 'Hair (back)']];
+  const original = structuredClone(file.suspects.map(s => s.crops));
+  let si = 0, key = 'eyes';
+  const sus = () => D.suspects.suspects[si];
+  const round = v => Math.round(v * 1000) / 1000;
+
+  function paint() {
+    $('#who').innerHTML = D.suspects.suspects.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === si}"
+      class="${JSON.stringify(s.crops) !== JSON.stringify(original[i]) ? 'changed' : ''}">${s.id}. ${s.name}</button>`).join('');
+    $('#what').innerHTML = KEYS.map(([k, label]) => `<button type="button" data-k="${k}" aria-pressed="${k === key}">${label}${k === 'mark' ? ` (${sus().mark})` : ''}</button>`).join('');
+    const s = sus(), side = key === 'hair' ? 'back' : 'front', c = s.crops[key];
+    $('#pad').innerHTML = suspect(s, D, { side }) + `<div class="box" style="left:${c[0] * 100}%;top:${c[1] * 100}%;width:${c[2] * 100}%;height:${c[3] * 100}%"></div>`;
+    $('#preview').innerHTML = suspect(s, D, { side, crop: c }) + 'What the kids see';
+    $('#numbers').textContent = `"${key}": [${c.join(', ')}]`;
+  }
+  $('#who').onclick = e => { const b = e.target.closest('button'); if (b) { si = +b.dataset.i; paint(); } };
+  $('#what').onclick = e => { const b = e.target.closest('button'); if (b) { key = b.dataset.k; paint(); } };
+  $('#undo').onclick = () => { sus().crops[key] = [...original[si][key]]; paint(); };
+
+  // Drag to draw the box (mouse, pen or finger).
+  let start = null;
+  const at = e => { const r = $('#pad').getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  $('#pad').addEventListener('pointerdown', e => { start = at(e); $('#pad').setPointerCapture(e.pointerId); });
+  $('#pad').addEventListener('pointermove', e => {
+    if (!start) return;
+    const [x, y] = at(e);
+    const box = [Math.min(start[0], x), Math.min(start[1], y), Math.abs(x - start[0]), Math.abs(y - start[1])].map(round);
+    if (box[2] > 0.02 && box[3] > 0.02) { sus().crops[key] = box; paint(); }
+  });
+  addEventListener('pointerup', () => { start = null; });
+
+  $('#download').onclick = () => {
+    const out = structuredClone(file);
+    out.suspects.forEach((s, i) => { s.crops = D.suspects.suspects[i].crops; });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2).replace(/\[\s+([-\d.,\s]+?)\s+\]/g, (m, n) => `[${n.split(/,\s*/).join(', ')}]`) + '\n'], { type: 'application/json' }));
+    a.download = 'suspects.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  paint();
+</script>
+</body>
+</html>

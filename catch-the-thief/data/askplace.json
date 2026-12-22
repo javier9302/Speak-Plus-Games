@@ -1,0 +1,7 @@
+{
+  "_help": "The ask place. Its name is set on the setup screen (default below). The app does not check the question: the teacher answers out loud.",
+  "defaultName": "?????",
+  "pic": "❓",
+  "title": "Ask the teacher in English!",
+  "questions": ["What colour is it?", "Is it an animal?", "Where is it?"]
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catch the Thief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/thief.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="currentColor"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M14.5 14.5 20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<p class="boot" id="boot">Loading…</p>
+
+<!-- TEACHER SETUP -->
+<section class="screen" id="screen-setup" hidden>
+  <div class="wrap">
+    <a class="link-back" href="../index.html"><svg><use href="#i-back"/></svg> All games</a>
+    <header class="setup-head">
+      <span class="logo-lens"><svg><use href="#i-lens"/></svg></span>
+      <div><h1>Catch the Thief</h1><p class="sub">Teacher setup for this tablet</p></div>
+    </header>
+    <div class="setup-grid">
+      <div class="panel">
+        <div class="opt"><span class="opt-name">Team size</span><div class="seg" id="opt-size"></div><p class="hint" id="size-note"></p></div>
+        <div class="opt"><span class="opt-name">Level</span><div class="seg" id="opt-level"></div></div>
+        <div class="opt"><span class="opt-name">Answer mode</span><div class="seg" id="opt-mode"></div></div>
+        <div class="opt"><span class="opt-name">Cases before the boss</span><div class="seg" id="opt-cases"></div></div>
+        <div class="opt"><span class="opt-name">Ask place name</span><div class="tfield" id="opt-ask" role="textbox" tabindex="0" aria-label="Ask place name"></div></div>
+      </div>
+      <div class="panel">
+        <div class="opt"><div class="row-between"><span class="opt-name">Word packs</span><span><button class="chip-link" id="packs-all" type="button">All</button> · <button class="chip-link" id="packs-none" type="button">None</button></span></div>
+          <div class="packs" id="opt-packs"></div><p class="hint">The puzzles at each place use the words from the packs that are on.</p></div>
+        <div class="opt" id="new-words-box"><span class="opt-name">New words</span>
+          <div class="packs" id="new-words"></div>
+          <div class="tfield" id="new-word" role="textbox" tabindex="0" aria-label="Add a new word"></div>
+          <p class="hint">Tap the box and type a word, then OK. New words become listening puzzles (the tablet says the word).</p></div>
+      </div>
+    </div>
+    <p class="error" id="setup-error" role="alert" hidden></p>
+    <div class="actions"><button class="btn btn-primary btn-big" id="to-team" type="button">Next: team names</button></div>
+  </div>
+</section>
+
+<!-- TEAM NAMES -->
+<section class="screen" id="screen-team" hidden>
+  <div class="wrap">
+    <button class="link-back" id="team-back" type="button"><svg><use href="#i-back"/></svg> Setup</button>
+    <h1 class="kid-title">Who are the detectives?</h1>
+    <div class="names" id="names"></div>
+    <div class="actions"><button class="btn btn-primary btn-big" id="start" type="button">Start!</button></div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section class="screen" id="screen-game" hidden>
+  <div class="topbar">
+    <span class="logo-lens small"><svg><use href="#i-lens"/></svg></span>
+    <span class="team-line" id="team-line"></span>
+    <span class="spacer"></span>
+    <span class="clock" id="clock"></span>
+    <span id="file-btn-row"><button class="btn file-btn" id="open-file" type="button">📁 File</button></span>
+    <button class="icon-btn" id="open-settings" type="button" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </div>
+  <main class="stage" id="stage"></main>
+</section>
+
+<!-- SETTINGS (in game) -->
+<div class="modal" id="settings" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <p class="hint">For the teacher.</p>
+    <button class="btn" id="sound-btn" type="button" aria-pressed="true">🔊 Sounds: on</button>
+    <p class="save-warn" id="save-warn" hidden>⚠️ This browser is not saving the game (private mode or full storage). A refresh will start again.</p>
+    <button class="btn hold" id="reset" type="button"><span class="hold-fill"></span><span class="hold-label">Hold to reset the game</span></button>
+    <a class="btn" href="../index.html">All games</a>
+    <button class="btn btn-primary" id="close-settings" type="button">Close</button>
+  </div>
+</div>
+
+<!-- DETECTIVE FILE -->
+<div class="modal" id="file" hidden>
+  <div class="dialog file-dialog" role="dialog" aria-modal="true" aria-labelledby="file-title">
+    <h2 id="file-title">📁 Detective File</h2>
+    <div id="file-body"></div>
+    <button class="btn btn-primary btn-big" id="close-file" type="button">Close</button>
+  </div>
+</div>
+
+<!-- ON-SCREEN KEYBOARD -->
+<div class="kb" id="kb" hidden></div>
+<p class="boot-note" id="resume-note" hidden></p>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
