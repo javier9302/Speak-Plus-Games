@@ -11,7 +11,9 @@ food-words/
 └── …
 ```
 
-The players are young English learners (about 4 to 10 years old), some can't read yet. Keep words short and common.
+The players are young English learners in Japan (about 4 to 10 years old), some can't read yet. **Use single words, never sentences**: a question is just the word ("play") and 4 pictures.
+
+**Read aloud:** by default only questions with no word on screen (`listen-to-picture`) are read aloud. When the word is written (like "play"), the children read it themselves: it is not read and there is no 🔊 button. The teacher can change this on `/host` (*Read aloud*: only when there is no word · every question · never).
 
 ## The file
 
@@ -21,8 +23,8 @@ The players are young English learners (about 4 to 10 years old), some can't rea
   "defaultTime": 20,
   "voice": "en-US",
   "questions": [
-    { "type": "word-to-picture", "prompt": "Which one is a fork?", "say": "fork", "answer": "fork.jpg" },
-    { "type": "picture-to-word", "prompt": "What is this?", "image": "spoon.jpg", "answer": "spoon" },
+    { "type": "word-to-picture", "prompt": "fork", "answer": "fork.jpg" },
+    { "type": "picture-to-word", "image": "spoon.jpg", "answer": "spoon" },
     { "type": "listen-to-picture", "say": "banana", "answer": "banana.jpg" },
     { "type": "text", "prompt": "What do you say to the waiter?", "image": "waiter.jpg",
       "answers": ["Can I have the menu, please?", "Give menu!", "Menu me.", "I am menu."], "correct": 0 }
@@ -35,32 +37,32 @@ The players are young English learners (about 4 to 10 years old), some can't rea
 | `title` | recommended | Shown on the projector. |
 | `defaultTime` | no (20) | Seconds per question, 5–120. |
 | `voice` | no (`"en-US"`) | Language of the voice that reads aloud: `"en-US"`, `"en-GB"`, `"en-AU"`… |
-| `questions` | **yes** | The list of questions, played in this order (1 to 100). |
+| `questions` | **yes** | The list of questions, played in this order (1 to 300). |
 
 ## The 4 question types
 
 Every question has 4 answer buttons (red ▲, blue ◆, yellow ●, green ■), shuffled every time.
 
-### `word-to-picture` — read/hear a word, tap the picture
+### `word-to-picture` — read a word, tap the picture
 
 ```json
-{ "type": "word-to-picture", "prompt": "Which one is a fork?", "say": "fork", "answer": "fork.jpg" }
+{ "type": "word-to-picture", "prompt": "play", "answer": "play.jpg" }
 ```
 
-- `prompt` (required): the question, shown and read aloud.
-- `say` (optional): the key word, read aloud after the prompt ("Which one is a fork? … fork").
+- `prompt` (required): **just the word**, shown on screen. The children read it (it is not read aloud unless the teacher picks *Read aloud: every question*).
+- `say` (optional): what is read aloud in that case, if different from the prompt.
 - `answer` (required): the picture file of the right answer.
 - The 3 wrong pictures are picked at random from **all the other pictures you uploaded** with this quiz (never the same picture twice).
 
 ### `picture-to-word` — look at a picture, tap the word
 
 ```json
-{ "type": "picture-to-word", "prompt": "What is this?", "image": "spoon.jpg", "answer": "spoon" }
+{ "type": "picture-to-word", "image": "spoon.jpg", "answer": "spoon" }
 ```
 
 - `image` (required): the picture the children look at.
 - `answer` (required): the right word.
-- `prompt` (optional, default `"What is this?"`).
+- `prompt` (optional): leave it out for young learners (nothing but the picture is shown).
 - The 3 wrong words are taken at random from the other questions' words (the `answer` of other picture-to-word questions and short `say` words), unless you give `"wrong"`.
 - This type needs reading, so it suits the older children.
 
@@ -74,7 +76,9 @@ Every question has 4 answer buttons (red ▲, blue ◆, yellow ●, green ■), 
 - `answer` (required): the right picture. Wrong pictures as in word-to-picture.
 - Don't add a `prompt`: it is never shown.
 
-### `text` — a question with 2 to 4 written answers
+### `text` — a question with 2 to 4 written answers (older readers only)
+
+Not for young beginners: it needs reading sentences. The prompt maker never uses it.
 
 ```json
 { "type": "text", "prompt": "What do you say to the waiter?", "image": "waiter.jpg",

@@ -1,4 +1,4 @@
-# Beat the Teacher – Robot Run
+# Beat the Teacher – Bot Chase
 
 A quiz-show game for young English learners (about 4–10 years old) on tablets, where **the whole class is one team against the teacher's robot**. Children answer picture and listening questions on their tablet; on the projector, the robot chases their avatars around an arena. Right answers are fuel: they help your avatar run away. If the robot catches anyone, the team loses a heart. Finish the quiz with at least one heart and **you beat the teacher**.
 
@@ -18,8 +18,8 @@ No second screen? On `/host` press **Use this laptop as the projector**: the scr
 Open **`/prompt`** (or **✨ Make a quiz with AI** on the teacher page):
 
 1. **Your quiz**: topic, the children's age (can't read yet / reading a little / can read), how many of each question type (**Suggest a mix for this age** fills it in), optional target words and sentences, seconds per question and voice. **Pictures**: type the file names or press **Choose the pictures folder** (only the names are read, nothing is uploaded). No pictures yet? Untick *I already have the pictures*: the AI invents simple names and lists the pictures you need to find.
-2. **Copy the prompt** and paste it into an AI chat (Claude, ChatGPT…). The prompt contains all the format rules, so you don't need to paste `QUIZ_FORMAT.md`.
-3. **Paste the AI's answer** back (all of it, the ```json block is found by itself). It is checked with the game's own rules: picture names not in your list, missing fields with the question number, broken JSON. If something is wrong, **Copy a "please fix" message** for the AI. When it says ✅, **Save quiz.json**, put it in the folder with the pictures and drop the folder on the teacher page.
+2. **Copy the prompt** and paste it into an AI chat (Claude, ChatGPT…). The prompt contains all the format rules, so you don't need to paste `QUIZ_FORMAT.md`. It asks for **single words only, never sentences** (a question is just "play" and 4 pictures), with 3 question types: listen → picture, word → picture, picture → word.
+3. **Paste the AI's answer** back (all of it, the ```json block is found by itself). It is checked with the game's own rules, and sentences are refused ("Which one is a fork?" → use only "fork"; no sentence questions): picture names not in your list, missing fields with the question number, broken JSON. If something is wrong, **Copy a "please fix" message** for the AI. When it says ✅, **Save quiz.json**, put it in the folder with the pictures and drop the folder on the teacher page.
 
 The form is remembered in the browser for next time.
 
@@ -80,16 +80,16 @@ Free-plan notes:
 ## How a game goes
 
 1. **Load a quiz** on `/host`: drop the folder (or pick `quiz.json` + the pictures). The panel shows ✅ OK, ❌ missing pictures, ⚠️ unused pictures and any JSON error with the question number. Press **Load quiz into the game**. The pictures are resized in the browser (600 px, WebP) before sending. Try it with **Try the sample quiz**. How to write quizzes (also with Claude): **[QUIZ_FORMAT.md](QUIZ_FORMAT.md)**.
-2. **Settings**: mini-game (Robot Run), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), **game length**, tablets read aloud, go to the next question by itself.
+2. **Settings**: mini-game (Bot Chase), robot speed (Easy / Normal / Hard), team hearts (1–5), laser (off, every 2–5 questions), **game length**, tablets read aloud, go to the next question by itself.
    - **All questions once**: every question once, in the order of `quiz.json`.
    - **Play for a time** (2, 3, 5, 7, 10 or 15 minutes): the questions come in a random order and repeat until the time is up. Every round is reshuffled, the same question never comes twice in a row, and a repeated question gets new wrong answers (new random pictures or words) and its right answer moves to a different button. The clock (⏱ on the projector, tablets and teacher page) runs only during questions, answers and lasers, and stops on Pause. When it reaches 0 the current question finishes, then the game ends: the team wins if it still has a heart.
 3. **Children join**: QR code or PIN → pick an animal (that's their name if they don't type one) → ▶ Play.
 4. **Start**: every tablet loads all the pictures first (no waiting mid-question), then 3-2-1.
-5. **Each question**: the projector and the tablets read it aloud (🔊 repeats it). Tap one of the 4 coloured shapes. When everybody has answered, or the time is up, the right answer shows: happy sounds and confetti, or a kind "Nice try! The answer is…". Never a ranking.
+5. **Each question**: questions with no word on screen ("listen") are read aloud on the projector and the tablets (🔊 repeats it). When the word is written ("play"), the children read it: no voice and no 🔊 (teacher setting *Read aloud*: only when there is no word · every question · never). Tap one of the 4 coloured shapes. When everybody has answered, or the time is up, the right answer shows: happy sounds and confetti, or a kind "Nice try! The answer is…". Never a ranking.
 6. **Laser** (every few questions): "LASER!", a green safe zone appears, the tablets become a joystick with a little map, and everybody has 8 seconds to run inside. Anyone outside when it fires = the team loses a heart.
 7. **The end**: all questions done (or the time is up) with at least one heart → "You beat the teacher!". Hearts run out → the robot dances and the teacher page offers **Try again?**.
 
-### Robot Run rules
+### Bot Chase rules
 
 - Every avatar has a battery (fuel) that slowly runs down. Right answer → more fuel and a speed boost away from the robot (a faster answer gives more). Wrong or no answer → stuck in the mud for a moment and less fuel.
 - The robot can only catch a **tired** avatar (battery almost empty, flashing red). An avatar with fuel dodges ("Whoosh!"). So hearts depend on answers, not luck: a class that answers well never loses a heart to the chase.
@@ -99,20 +99,25 @@ Free-plan notes:
 
 ### Robot Race (own pace)
 
-Pick **Robot Race** instead of Robot Run on `/host`. Every child gets **their own questions** (the whole quiz, shuffled, repeating with new answers) and answers at their own speed. The projector shows no question: just a running track, everybody's animal running, and the teacher's big robot chasing from behind.
+Pick **Robot Race** instead of Bot Chase on `/host`. Every child gets **their own questions** (the whole quiz, shuffled, repeating with new answers) and answers at their own speed. The projector shows no question: just a running track, everybody's animal running, and the teacher's big robot chasing from behind.
 
-- Everybody runs a little slower than the robot: answering keeps you ahead. Right answer = a dash forward; wrong or time's up = slowed down for a moment (never stopped). After each answer the tablet shows ✓ or "Nice try! The answer is…" for 1.5 s, then the next question.
+- Everybody runs a little slower than the robot. A right answer is a short dash that only keeps you about level with it (nobody outruns the robot by answering); wrong or time's up = slowed down for a moment (never stopped). The **boost** is what gets you away. After each answer the tablet shows ✓ or "Nice try! The answer is…" for 1.5 s, then the next question.
 - The robot goes for whoever is **closest** to it (a red **!** shows who). If it catches them, the **team** loses a heart.
-- **Boosts:** 3 right answers in a row = 🚀. On the tablet: **Use it** (a big dash) or **Help a friend** (the dash goes to the friend closest to the robot; the projector shows "🐼 helped 🦊!").
-- **Levels:** when every child has answered the level's questions (5, 8, **10** or 15), everybody stops and goes to the **Laser Room**, then the next level: the robot is a bit faster and there is 15 % less time per question (never under 6 s). Children who finish early wait ("Level done!") and can still help friends with their boosts.
+- **Boosts:** 3 right answers in a row = 🚀. The boost card **fills the whole tablet** and the next question waits until the child chooses: **Me!** (a big dash) or **Help 🐶 Dog** (the dash goes to the friend closest to the robot, shown with their animal; the projector shows "🐼 helped 🦊!"). Nobody taps within 12 s → it is used for the child.
+- **Levels are timed** (Minutes per level: 1–7, default **3**): everybody keeps answering until the level clock runs out, so fast children never wait. Then everybody goes to the **Laser Room**, then the next level: the robot is a bit faster and there is 15 % less time per question (never under 6 s). The projector and the teacher page show the level clock ⏱.
+- **Robot speed during the race:** **🐢 Slower** / **Faster 🐇** next to Pause on the teacher page (and in the projector's control bar). Speeds: Easy, Normal, Hard, Very hard, Super.
 - **Laser Room** (`minigames/laser-room.js`): no robot and no track, a room of its own. **1–4 shots** (default 3); each shot shows new safe zones, the tablets become a joystick with a little map, and everybody has 8–12 s to move. A shot fails (the team loses 1 heart) if anyone is outside a zone, or a zone has more children than its number. Afterwards everybody goes back to their place on the track. Layouts, easiest first: **one big zone** → **small zones** → **zones with spaces** (each zone says how many fit: 2 children → 1 + 1, 3 → 2 + 1, 4 → 2 + 2, 5 → 2 + 2 + 1…) → **walls** to run around → **walls + spaces**. "Harder each level" (default) uses the next layout each level; the teacher can also pick one layout. After the last level comes the **FINAL LASER**: survive it to beat the teacher. Every layout is checked so zones never overlap, walls never cover a zone and every child can reach every zone.
-- The team wins after the last level (1–5, default 3) with at least one heart. A sleeping tablet never holds up a level; a child who joins late only answers what the others have left.
-- Settings: robot speed, hearts, questions per level, levels, Laser Room on/off, shots each time, and the Laser Room layout. On the teacher page **End level ▶** ends the level now; the player list shows each child's progress (7 / 10), boosts 🚀 and help given 🤝.
-- Balance (`node tools/tune-race.mjs`, 12 children, 3 levels × 10): at 75 % right the team loses ~0 hearts on Easy/Normal; at 50 % it usually loses. Three struggling children among good ones cost ~4 hearts if nobody helps, ~0 if friends share boosts. Slow readers (8–18 s per answer): use Easy.
+- The team wins after the last level (1–5, default 3) with at least one heart. A child who joins late starts answering straight away.
+- Settings: robot speed, hearts, minutes per level, levels, Laser Room on/off, shots each time, and the Laser Room layout. On the teacher page **End level ▶** ends the level now; the player list shows each child's answers in this level, boosts used 🚀 and help given 🤝.
+- Balance (`node tools/tune-race.mjs`, 12 children, 3 levels × 3 min): at 75 % right the team loses ~0 hearts on Easy/Normal, ~1 on Hard; at 60 % or less it usually loses. Three struggling children among good ones cost ~1 heart when friends share boosts, ~13 if nobody helps. Slow readers (8–18 s per answer): use Easy or 🐢 Slower.
 
 ### Teacher controls
 
 On `/host` during a game: **Pause / Resume** (Space), **Next ▶** (→: skip the waiting), **Skip question** (nobody gains or loses), **Stop game**, robot speed and laser frequency at any time, and **✕** next to a player to remove them (click twice). Children can join late; a tablet that sleeps, reloads or loses Wi-Fi comes back as the same player (its identity is kept in `localStorage`).
+
+## Animation
+
+Everything on the projector is drawn in code (no image files): `public/minigames/fx.js` adds particles (sparks, stars, dust, smoke, confetti, sparkles, hearts), lightning and screen shake. The robot stomps (squash and stretch, dust from its treads); when it catches someone its arm shoots out with an electric claw, sparks fly, the screen shakes and the caught animal spins, then the robot vanishes in a puff of smoke. Runners hop, stretch and lean; boosts leave sparkle and rocket trails; help sends hearts to the friend; the laser charges with energy and fires sweeping beams; confetti for new levels and when the class wins. Only looks: nothing changes the game. With "reduce motion" switched on in the system there is no shake and fewer particles.
 
 ## Adding a mini-game
 
@@ -139,7 +144,7 @@ Runs three tests in Chromium:
 
 - `tests/race.mjs`: a Robot Race (own questions, a boost shared, the Laser Room with 2 shots per level and the final laser, less time in level 2, win).
 - `tests/prompt.mjs`: the prompt maker (form, pictures folder, prompt text, checking good / wrapped / wrong / broken AI answers, saving quiz.json).
-- `tests/playthrough.mjs`: a full Robot Run game with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
+- `tests/playthrough.mjs`: a full Bot Chase game with `/host`, `/screen` and 3 tablets: the sample quiz through the file picker (with a missing picture first), every question, a tablet that loses Wi-Fi, one that reloads, 3 laser events with the touch pad, the win screen, Try again, pause, kick, projector mode, and a game the robot wins. Needs Playwright with Chromium. `SHOTS=dir npm run test:browser` saves screenshots.
 
 ## Files
 

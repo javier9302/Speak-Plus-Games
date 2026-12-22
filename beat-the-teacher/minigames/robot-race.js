@@ -28,13 +28,19 @@ const MAX_LEAD = 820;                          // nobody runs off the right edge
 const START_GAP = 380;
 
 // Balance (checked with tools/tune-race.mjs): robot speed per level, kids run a bit slower.
-const LEVELS = {
-  easy:   { speed: 32, perLevel: 0.07 },
-  normal: { speed: 40, perLevel: 0.08 },
-  hard:   { speed: 48, perLevel: 0.10 }
+// The teacher can change it during the race (🐢 / 🐇 buttons).
+export const LEVELS = {
+  easy:     { speed: 32, perLevel: 0.07, label: 'Easy' },
+  normal:   { speed: 40, perLevel: 0.08, label: 'Normal' },
+  hard:     { speed: 48, perLevel: 0.10, label: 'Hard' },
+  veryhard: { speed: 58, perLevel: 0.10, label: 'Very hard' },
+  super:    { speed: 70, perLevel: 0.10, label: 'Super' }
 };
-const KID_BASE = 0.92;                         // × robot speed, when not dashing
-const DASH = { right: 95, fast: 30, boost: 260, rate: 320 };   // units; rate = extra units per second while dashing
+export const SPEEDS = Object.keys(LEVELS);
+// Right answers only keep you about level with the robot; wrong answers slow you down.
+// The BOOST (3 right in a row) is what gets you away. Dashes are in "seconds of robot running".
+const KID_BASE = 0.9;                          // × robot speed, when not dashing
+const DASH = { right: 0.6, fast: 0.3, boost: 6.5, rate: 3.5 };   // rate = extra × robot speed while dashing
 const SLOW = { ms: 3000, mult: 0.2 };
 const CATCH = { knock: 230, frozen: 1.6, shield: 2.2 };
 const LASER_SPEED = 240;
@@ -47,11 +53,11 @@ export default {
   blurb: 'Everybody answers their own questions at their own speed and runs along a track. The robot chases from behind and goes for whoever is closest. 3 right answers in a row = a boost: use it, or help a friend! After every level everybody goes to the LASER ROOM (a few shots: get into the safe zones, sometimes with a number = how many fit, sometimes with walls), then the next level is faster.',
   settings: [
     { key: 'robotSpeed', label: 'Robot speed', live: true, default: 'normal',
-      options: [{ value: 'easy', label: 'Easy' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }] },
+      options: SPEEDS.map(v => ({ value: v, label: LEVELS[v].label })) },
     { key: 'hearts', label: 'Team hearts', live: false, default: 3,
       options: [1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) })) },
-    { key: 'perLevel', label: 'Questions per level (each child)', live: false, default: 10,
-      options: [5, 8, 10, 15].map(n => ({ value: n, label: String(n) })) },
+    { key: 'levelMinutes', label: 'Minutes per level', live: false, default: 3,
+      options: [1, 2, 3, 4, 5, 7].map(n => ({ value: n, label: String(n) })) },
     { key: 'levels', label: 'Levels', live: false, default: 3,
       options: [1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) })) },
     { key: 'laser', label: 'Laser room after each level', live: true, default: 'on',
@@ -133,7 +139,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
     onAnswer(id, { correct, speed = 0.5 }) {
       const k = kids.get(id);
       if (!k) return;
-      if (correct) { k.dash += DASH.right + DASH.fast * clamp(speed, 0, 1); k.slow = 0; }
+      if (correct) { k.dash += robotSpeed() * (DASH.right + DASH.fast * clamp(speed, 0, 1)); k.slow = 0; }
       else k.slow = t + SLOW.ms / 1000;
       emit({ kind: correct ? 'zoom' : 'oops', id });
     },
@@ -141,11 +147,13 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
     /** A child finished this level's questions: they keep pace with the robot until the others finish. */
     setDone(id, done) { const k = kids.get(id); if (k) k.done = done; },
 
+    /** Who "Help a friend" would help right now. */
+    closestOther(id) { return closest(kids.get(id))?.id || null; },
     /** "Use it": a big dash for me. */
     boost(id) {
       const k = kids.get(id);
       if (!k) return null;
-      k.dash += DASH.boost; k.slow = 0;
+      k.dash += robotSpeed() * DASH.boost; k.slow = 0;
       emit({ kind: 'boost', id });
       return id;
     },
@@ -154,7 +162,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
       const from = kids.get(fromId);
       const to = closest(from);
       if (!from || !to) return null;
-      to.dash += DASH.boost; to.slow = 0; to.shield = Math.max(to.shield, t + 1.5);
+      to.dash += robotSpeed() * DASH.boost; to.slow = 0; to.shield = Math.max(to.shield, t + 1.5);
       emit({ kind: 'help', from: fromId, to: to.id });
       return to.id;
     },
@@ -197,7 +205,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
         if (!k.on) continue;
         let v = k.done ? vR : vR * KID_BASE;
         if (k.slow > t) v *= SLOW.mult;
-        if (k.dash > 0) { const d = Math.min(k.dash, DASH.rate * dt); k.dash -= d; k.dist += d; }
+        if (k.dash > 0) { const d = Math.min(k.dash, DASH.rate * vR * dt); k.dash -= d; k.dist += d; }
         k.dist += v * dt;
         k.dist = Math.min(k.dist, bot.dist + MAX_LEAD);
         k.y += (k.lane - k.y) * Math.min(1, dt * 2);

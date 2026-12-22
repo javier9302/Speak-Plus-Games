@@ -5,7 +5,7 @@ import rr, { BOOST_EVERY } from '../minigames/robot-race.js';
 
 function seeded(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
 
-function race({ speed, kids = 12, acc, secs = [4, 12], perLevel = 10, levels = 3, seed = 1, time = 20, help = 0.5 }) {
+function race({ speed, kids = 12, acc, secs = [4, 12], minutes = 3, levels = 3, seed = 1, time = 20, help = 0.5 }) {
   const rnd = seeded(seed);
   let catches = 0;
   const mg = rr.create({ settings: { robotSpeed: speed, hearts: 99, laser: 'off' }, rnd, emit: f => { if (f.kind === 'catch') catches++; } });
@@ -16,21 +16,19 @@ function race({ speed, kids = 12, acc, secs = [4, 12], perLevel = 10, levels = 3
   for (let L = 1; L <= levels; L++) {
     const limit = Math.max(6, Math.round(time * 0.85 ** (L - 1)));
     mg.onLevelStart(L);
-    for (const k of K) { k.done = 0; k.next = 1.5 + Math.min(limit, k.pace * (0.6 + rnd() * 0.8)); k.streak = 0; mg.setDone(k.id, false); }
+    for (const k of K) { k.next = 1.5 + Math.min(limit, k.pace * (0.6 + rnd() * 0.8)); k.streak = 0; }
     let tt = 0;
-    while (K.some(k => k.done < perLevel)) {
+    while (tt < minutes * 60) {     // timed levels: everybody answers until the clock runs out
       tt += dt;
       mg.onTick(dt, 'race');
       for (const k of K) {
-        if (k.done >= perLevel || tt < k.next) continue;
+        if (tt < k.next) continue;
         const took = Math.min(limit, k.pace * (0.6 + rnd() * 0.8));
         const timeout = took >= limit;
         const right = !timeout && rnd() < k.acc;
         mg.onAnswer(k.id, { correct: right, speed: 1 - took / limit });
         k.streak = right ? k.streak + 1 : 0;
         if (right && k.streak % BOOST_EVERY === 0) { if (rnd() < help) mg.give(k.id); else mg.boost(k.id); }
-        k.done++;
-        if (k.done >= perLevel) mg.setDone(k.id, true);
         k.next = tt + 1.5 + Math.min(limit, k.pace * (0.6 + rnd() * 0.8));
       }
     }
@@ -39,14 +37,14 @@ function race({ speed, kids = 12, acc, secs = [4, 12], perLevel = 10, levels = 3
 }
 
 const cases = [['90% right', 0.9], ['75%', 0.75], ['60%', 0.6], ['50%', 0.5]];
-for (const speed of ['easy', 'normal', 'hard']) {
+for (const speed of ['easy', 'normal', 'hard', 'veryhard', 'super']) {
   const row = [];
   for (const [label, acc] of cases) {
     let total = 0; const runs = 10;
     for (let s = 1; s <= runs; s++) total += race({ speed, acc, seed: s * 31 });
     row.push(`${label}: ${(total / runs).toFixed(1)}`);
   }
-  console.log(speed.padEnd(7), 'hearts lost, 12 kids, 3 levels × 10 →', row.join('  '));
+  console.log(speed.padEnd(8), 'hearts lost, 12 kids, 3 levels × 3 min →', row.join('  '));
 }
 let slow = 0; for (let s = 1; s <= 10; s++) slow += race({ speed: 'normal', acc: 0.8, secs: [8, 18], seed: s * 7 });
 console.log('normal, slow readers (8–18 s per answer), 80% right →', (slow / 10).toFixed(1));

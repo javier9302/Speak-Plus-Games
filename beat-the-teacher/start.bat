@@ -1,5 +1,5 @@
 @echo off
-rem Beat the Teacher - Robot Run: double-click on Windows.
+rem Beat the Teacher - Bot Chase: double-click on Windows.
 rem Starts the game server and opens the teacher page. Needs Node.js (nodejs.org).
 cd /d "%~dp0"
 if "%PORT%"=="" set PORT=3000

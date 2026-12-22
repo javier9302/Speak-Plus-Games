@@ -1,4 +1,4 @@
-// Robot Run: the whole class is one team. The teacher's robot chases the
+// Bot Chase: the whole class is one team. The teacher's robot chases the
 // children's avatars around an arena while they answer the quiz.
 //
 //   Fuel      every avatar has fuel (0–1) that slowly runs out. Fuel = speed.
@@ -51,7 +51,7 @@ function segmentDist(p, a, b) {
 
 export default {
   id: 'robot-run',
-  name: 'Robot Run',
+  name: 'Bot Chase',
   blurb: 'The class is one team. Right answers are fuel: run away from the teacher\'s robot! If it catches anyone, the team loses a heart. Sometimes it fires a LASER: everybody runs to the safe zone.',
   settings: [
     { key: 'robotSpeed', label: 'Robot speed', live: true, default: 'normal',

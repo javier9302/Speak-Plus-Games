@@ -27,6 +27,11 @@ const browser = await chromium.launch();
 
 async function open(url, viewport, name, extra = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: !!extra.touch, ...extra.ctx });
+  // Record what the page reads aloud (instead of really speaking).
+  await ctx.addInitScript(() => {
+    window.__spoken = [];
+    if (window.speechSynthesis) window.speechSynthesis.speak = u => { window.__spoken.push(String(u.text)); };
+  });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_INTERNET_DISCONNECTED|net::ERR/.test(m.text())) errors.push(`${name} console: ${m.text()}`); });
@@ -127,8 +132,18 @@ try {
       answered.add(r.qi);
       const qi = r.qi;
       if (process.env.DEBUG) console.log('     question', qi, Math.round(r.timeLeft()));
-      if (qi === 0) { await shot(screen.page, '05-screen-question'); await shot(kids[0].page, '06-tablet-question'); await shot(kids[1].page, '06b-tablet-question-landscape'); }
+      if (qi === 0) {
+        await shot(screen.page, '05-screen-question'); await shot(kids[0].page, '06-tablet-question'); await shot(kids[1].page, '06b-tablet-question-landscape');
+        // "fork" is written on screen: the children read it, nobody reads it for them.
+        await sleep(1200);
+        const said = [...await screen.page.evaluate(() => window.__spoken), ...await kids[0].page.evaluate(() => window.__spoken)].join(' | ');
+        check('word on screen ("fork"): not read aloud on the projector or the tablet', !/fork/i.test(said), said);
+        check('word on screen: no 🔊 button on the projector or the tablet', await screen.page.locator('#say').isHidden() && await kids[0].page.locator('#say').isHidden());
+      }
       if (qi === 2) {
+        await sleep(1200);
+        check('listen question (no word on screen): "banana" is read aloud on the projector and the tablet', (await screen.page.evaluate(() => window.__spoken)).includes('banana') && (await kids[0].page.evaluate(() => window.__spoken)).includes('banana'));
+        check('listen question: the 🔊 button is there to hear it again', await screen.page.locator('#say').isVisible() && await kids[0].page.locator('#say').isVisible());
         check('listen-to-picture: no text on the tablet', (await kids[0].page.locator('#prompt .q-text').count()) === 0);
         check('listen-to-picture: no text on the screen', !(await screen.page.textContent('#qtext')).match(/[a-z]/i));
       }

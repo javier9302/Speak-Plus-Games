@@ -2,7 +2,7 @@
 // so tests can drive a room directly. The room is the only source of truth:
 // screens and tablets only draw what it sends, and send taps and pad moves.
 //
-// Together (Robot Run: everyone on the same question):
+// Together (Bot Chase: everyone on the same question):
 //   lobby → ready (tablets load the pictures, 3-2-1) → question → reveal
 //   → [event: warn → active → result]  → question … → end (won | lost)
 // Race (Robot Race, a mini-game with pace 'own': every child has their own questions):
@@ -17,12 +17,14 @@ import { getMinigame, cleanSettings } from '../minigames/index.js';
 
 export const MAX_PLAYERS = 40;
 export const TIMING = { readyMax: 20000, countdown: 3000, reveal: 6000, allAnswered: 900, lostDelay: 2600 };
-const DEFAULTS = { minigame: 'robot-run', autoNext: true, tabletVoice: true, mode: 'all', minutes: 5, mg: {} };
+const DEFAULTS = { minigame: 'robot-run', autoNext: true, tabletVoice: true, readAloud: 'listen', mode: 'all', minutes: 5, mg: {} };
+// readAloud: 'listen' = only questions with no words on screen (children read the words themselves),
+// 'all' = every question, 'off' = never.
 // Game length: 'all' = every question once, in the JSON's order. 'timed' = play for a number of
 // minutes: the questions come shuffled and repeat (with new wrong answers and new positions).
 export const MINUTES = [2, 3, 5, 7, 10, 15];
 // Race: right/wrong shows on the tablet this long; each level gives a bit less time per question.
-export const RACE = { feedback: 1500, levelup: 3500, timeFactor: 0.85, minTime: 6, boostEvery: 3, maxBoosts: 3 };
+export const RACE = { feedback: 1500, levelup: 3500, timeFactor: 0.85, minTime: 6, boostEvery: 3, maxBoosts: 3, boostWait: 12000 };
 
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
@@ -78,6 +80,7 @@ export class Room {
     if (s.minigame && !inGame && getMinigame(s.minigame).id !== this.settings.minigame) { this.settings.minigame = getMinigame(s.minigame).id; switched = true; }
     if (typeof s.autoNext === 'boolean') this.settings.autoNext = s.autoNext;
     if (typeof s.tabletVoice === 'boolean') this.settings.tabletVoice = s.tabletVoice;
+    if (['listen', 'all', 'off'].includes(s.readAloud)) this.settings.readAloud = s.readAloud;
     if (!inGame && ['all', 'timed'].includes(s.mode)) this.settings.mode = s.mode;
     if (!inGame && MINUTES.includes(Number(s.minutes))) this.settings.minutes = Number(s.minutes);
     const def = getMinigame(this.settings.minigame);
@@ -126,8 +129,7 @@ export class Room {
     if (this.isRace) {
       // A sleeping tablet's question waits for it (no time-outs while away).
       if (!on) p.offAt = this.clock;
-      else if (p.offAt !== undefined && p.q) { const away = this.clock - p.offAt; p.qEnd += away; if (p.fb) p.fb.until += away; }
-      if (!on) this.checkLevelDone();
+      else if (p.offAt !== undefined) { const away = this.clock - p.offAt; if (p.q) p.qEnd += away; if (p.fb) p.fb.until += away; if (p.boostPending) p.boostUntil += away; }
     }
     // If everybody still here has answered, don't wait for the one who left.
     if (!on && this.phase === 'question') this.checkAllAnswered();
@@ -144,7 +146,6 @@ export class Room {
     this.mg.removePlayer(id);
     if (this.phase === 'question') this.checkAllAnswered();
     this.checkReady();
-    this.checkLevelDone();
     this.changed();
     return p;
   }
@@ -375,23 +376,25 @@ export class Room {
   advance() {
     if (this.phase === 'ready') { if (!this.countdown) return this.beginCountdown(); return this.isRace ? this.startLevel(1) : this.startQuestion(0); }
     if (this.phase === 'levelup') return this.startLevel(this.level + 1);
+    if (this.phase === 'race') return this.endLevel();            // the level clock ran out
     if (this.phase === 'question') return this.reveal();
     if (this.phase === 'reveal') return this.afterQuestion();
     if (this.phase === 'event') return this.advanceEvent();
   }
 
   // ---- race: every child has their own questions ----------------------------
-  get raceSettings() { return { perLevel: this.settings.mg.perLevel || 10, levels: this.settings.mg.levels || 3 }; }
-  raceReset(p) {
-    Object.assign(p, { deck: [], lastCorrect: new Map(), qn: 0, q: null, qEnd: 0, fb: null, levelDone: 0, target: 0, done: false, streak: 0, boosts: 0, helped: 0, offAt: undefined });
+  /** Levels are timed: everybody keeps answering until the level clock runs out (nobody waits). */
+  get raceSettings() {
+    const min = Number(this.settings.mg.levelMinutes) || 3;
+    return { levelMs: min * 60000, levels: this.settings.mg.levels || 3 };
   }
-  /** A child who joins in the middle of a race: as many questions as the slowest friend has left. */
+  raceReset(p) {
+    Object.assign(p, { deck: [], lastCorrect: new Map(), qn: 0, q: null, qEnd: 0, fb: null, levelDone: 0, streak: 0, boostPending: false, boostUntil: 0, boosts: 0, helped: 0, offAt: undefined });
+  }
+  /** A child who joins in the middle of a race starts answering straight away. */
   raceJoin(p) {
     this.raceReset(p);
     if (this.phase !== 'race') return;
-    const others = this.connected().filter(o => o !== p && o.deck);
-    const minDone = others.length ? Math.min(...others.map(o => (o.done ? o.target : o.levelDone))) : 0;
-    p.target = Math.max(1, this.raceSettings.perLevel - minDone);
     this.mg.setDone(p.id, false);
     this.raceNext(p);
   }
@@ -423,21 +426,21 @@ export class Room {
   }
   startLevel(n) {
     this.level = n;
-    const { perLevel } = this.raceSettings;
+    const { levelMs } = this.raceSettings;
     this.event = null;
     for (const p of this.players.values()) {
       if (!p.deck) this.raceReset(p);
-      Object.assign(p, { levelDone: 0, target: perLevel, done: false, fb: null });
+      Object.assign(p, { levelDone: 0, fb: null, boostPending: false });
       this.raceNext(p);
       this.mg.setDone(p.id, false);
     }
-    this.setPhase('race');
+    this.setPhase('race', levelMs);
     this.mg.onLevelStart(n);
     this.listeners.fx({ kind: 'level', level: n, levels: this.raceSettings.levels });
   }
   raceAnswer(id, qn, choice) {
     const p = this.players.get(id);
-    if (!p || this.phase !== 'race' || this.paused || this.endAt !== null || !p.q || p.fb || p.done || qn !== p.qn) return false;
+    if (!p || this.phase !== 'race' || this.paused || this.endAt !== null || !p.q || p.fb || p.boostPending || qn !== p.qn) return false;
     if (!Number.isInteger(choice) || choice < 0 || choice >= p.q.options.length) return false;
     this.raceResolve(p, choice);
     return true;
@@ -447,7 +450,8 @@ export class Room {
     p.answered++; p.levelDone++;
     if (correct) {
       p.correct++; p.streak++;
-      if (p.streak % RACE.boostEvery === 0 && p.boosts < RACE.maxBoosts) { p.boosts++; this.listeners.fx({ kind: 'got-boost', id: p.id }); }
+      // 3 right in a row = a boost, chosen straight away on a full-screen card (Me / Help a friend).
+      if (p.streak % RACE.boostEvery === 0) { p.boostPending = true; this.listeners.fx({ kind: 'got-boost', id: p.id }); }
     } else p.streak = 0;
     const speed = Math.max(0, 1 - (this.clock - p.qStart) / (p.qTime * 1000));
     this.mg.onAnswer(p.id, { correct, speed });
@@ -456,25 +460,20 @@ export class Room {
   }
   raceTick() {
     for (const p of this.players.values()) {
-      if (!p.on || !p.deck || p.done) continue;
+      if (!p.on || !p.deck) continue;
       if (p.fb && this.clock >= p.fb.until) {
-        if (p.levelDone >= p.target) {
-          p.done = true; p.q = null; p.fb = null;
-          this.mg.setDone(p.id, true);
-          this.changed();
-          this.checkLevelDone();
-          if (this.phase !== 'race') return;
-        } else { this.raceNext(p); this.changed(); }
-      } else if (!p.fb && p.q && this.clock >= p.qEnd) this.raceResolve(p, null);   // time's up = wrong
+        if (p.boostPending) { p.q = null; p.fb = null; p.boostUntil = this.clock + RACE.boostWait; }
+        else this.raceNext(p);
+        this.changed();
+      } else if (p.boostPending && !p.q && this.clock >= p.boostUntil) this.useBoost(p.id, false);   // nobody tapped: use it
+      else if (!p.fb && p.q && this.clock >= p.qEnd) this.raceResolve(p, null);   // time's up = wrong
     }
   }
-  checkLevelDone() {
-    if (!this.isRace || this.phase !== 'race' || this.endAt !== null) return;
-    const here = this.connected();
-    if (here.length && here.every(p => p.done)) this.endLevel();
-  }
   endLevel() {
-    for (const p of this.players.values()) { p.q = null; p.fb = null; }
+    for (const p of this.players.values()) {
+      if (p.boostPending) { this.mg.boost(p.id); p.boostPending = false; }   // a boost not chosen yet still counts
+      p.q = null; p.fb = null;
+    }
     // After every level the Laser Room; after the last one it is the FINAL LASER, then the team wins.
     const last = this.level >= this.raceSettings.levels;
     const ev = this.mg.interlude({ final: last });
@@ -486,26 +485,44 @@ export class Room {
   /** A boost: use it myself, or give it to the friend closest to the robot. */
   useBoost(id, give) {
     const p = this.players.get(id);
-    if (!p || !this.isRace || this.phase !== 'race' || this.paused || this.endAt !== null || !(p.boosts > 0)) return { ok: false };
-    const to = give ? this.mg.give(id) : this.mg.boost(id);
-    if (!to) return { ok: false };
-    p.boosts--;
-    if (give) p.helped++;
+    if (!p || !this.isRace || this.phase !== 'race' || this.paused || this.endAt !== null || !p.boostPending) return { ok: false };
+    let to = give ? this.mg.give(id) : null;
+    if (!to) to = this.mg.boost(id);
+    p.boostPending = false;
+    p.boosts++;
+    if (give && to !== id) p.helped++;
+    if (!p.q && !p.fb) this.raceNext(p);
     this.changed();
+    if (!to) return { ok: false };
     return { ok: true, to, toName: this.players.get(to)?.name, toAvatar: this.players.get(to)?.avatar };
+  }
+  /** Who a boost would help: the friend closest to the robot (not me). */
+  helpTarget(id) {
+    const to = this.mg.closestOther?.(id);
+    const o = to && this.players.get(to);
+    return o ? { name: o.name, avatar: o.avatar } : null;
   }
   raceInfo() {
     if (!this.isRace || this.phase === 'lobby') return null;
-    const { perLevel, levels } = this.raceSettings;
-    const here = this.connected();
+    const { levelMs, levels } = this.raceSettings;
     return {
-      level: this.level, levels, perLevel,
-      done: here.reduce((s, p) => s + Math.min(p.target || perLevel, p.done ? (p.target || perLevel) : (p.levelDone || 0)), 0),
-      total: here.reduce((s, p) => s + (p.target || perLevel), 0)
+      level: this.level, levels, levelMs,
+      left: this.phase === 'race' ? Math.round(this.timeLeft() ?? 0) : null,
+      running: this.phase === 'race' && !this.paused,
+      answered: this.connected().reduce((s, p) => s + (p.levelDone || 0), 0)
     };
   }
 
   // ---- teacher controls ---------------------------------------------------
+  /** Robot Race: the teacher makes the robot slower (-1) or faster (+1) during the race. */
+  changeSpeed(dir) {
+    const opt = this.mgDef.settings.find(o => o.key === 'robotSpeed');
+    if (!opt) return;
+    const vals = opt.options.map(o => o.value);
+    const i = Math.max(0, vals.indexOf(this.settings.mg.robotSpeed ?? opt.default));
+    const to = vals[Math.max(0, Math.min(vals.length - 1, i + (dir > 0 ? 1 : -1)))];
+    this.setSettings({ mg: { robotSpeed: to } });
+  }
   pause() { if (!['lobby', 'end'].includes(this.phase) && !this.paused) { this.paused = true; this.changed(); } }
   resume() { if (this.paused) { this.paused = false; this.changed(); } }
   /** Next: skip the waiting (reveal, event, get ready). */
@@ -577,22 +594,24 @@ export class Room {
       players: [...this.players.values()].map(p => ({
         id: p.id, name: p.name, avatar: p.avatar, on: p.on, correct: p.correct, answeredCount: p.answered, ready: p.ready,
         answered: this.answers.has(p.id),
-        ...(this.isRace ? { levelDone: p.levelDone || 0, target: p.target || 0, done: !!p.done, boosts: p.boosts || 0, helped: p.helped || 0 } : {})
+        ...(this.isRace ? { levelDone: p.levelDone || 0, boostPending: !!p.boostPending, boosts: p.boosts || 0, helped: p.helped || 0 } : {})
       }))
     };
   }
 
   /** Race: this child's own question (never its answer until they have answered). */
   racePlayerState(p) {
-    const q = this.phase === 'race' && p.q && !p.done ? p.q : null;
+    const q = this.phase === 'race' && p.q ? p.q : null;
     const st = this.mg.status();
     return {
       phase: this.phase, paused: this.paused, countdown: this.countdown, oh: this.endAt !== null, race: this.raceInfo(),
       timeLeft: q && !p.fb ? Math.max(0, p.qEnd - this.clock) : null, result: this.result, game: null,
-      me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct, boosts: p.boosts || 0, streak: p.streak || 0, helped: p.helped || 0, levelDone: p.levelDone || 0, target: p.target || 0, done: !!p.done },
-      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice,
+      me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct, boosts: p.boosts || 0, streak: p.streak || 0, helped: p.helped || 0, levelDone: p.levelDone || 0,
+        boostPending: this.phase === 'race' && !!p.boostPending && !p.fb,
+        helpTarget: this.phase === 'race' && p.boostPending ? this.helpTarget(p.id) : null },
+      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice, readAloud: this.settings.readAloud,
       question: q ? {
-        qi: p.qn, n: p.levelDone + 1, total: p.target, type: q.type, time: p.qTime,
+        qi: p.qn, n: p.levelDone + 1, total: null, type: q.type, time: p.qTime,
         prompt: q.prompt, speak: q.speak, image: q.image ? this.imageUrl(q.image) : null,
         options: q.options.map(o => (o.image ? { image: this.imageUrl(o.image) } : { text: o.text }))
       } : null,
@@ -618,7 +637,7 @@ export class Room {
       phase: this.phase, paused: this.paused, countdown: this.countdown, oh: this.endAt !== null,
       timeLeft: this.timeLeft(), result: this.result, game: this.gameClock(),
       me: { id: p.id, name: p.name, avatar: p.avatar, stars: p.correct },
-      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice,
+      voice: this.quiz?.voice || 'en-US', tabletVoice: this.settings.tabletVoice, readAloud: this.settings.readAloud,
       question: q, myChoice: mine ? mine.choice : null,
       event: this.eventInfo(),
       controls: this.phase === 'event' ? this.mg.controlsFor(id) : null,

@@ -2,7 +2,7 @@
 // the address, added by /host) it also shows a small control bar.
 
 import { avatarById } from '/shared/avatars.js';
-import { shapeSvg, $, esc, countdown, fmtClock, gameClock } from '/shared/ui.js';
+import { shapeSvg, $, esc, countdown, fmtClock, gameClock, readsAloud } from '/shared/ui.js';
 import { speak, unlock, stopSpeaking } from '/shared/tts.js';
 import { SFX, unlockAudio } from '/shared/sound.js';
 import { getView } from '/minigames/index.js';
@@ -17,9 +17,10 @@ let shownQ = null, revealedQ = null, lastHearts = null, lastPhase = null, lastSt
 let started = params.get('sound') === 'off';
 const clock = countdown(ms => drawClock(ms));
 const game = gameClock();           // timed games: the minutes left
-setInterval(() => { if (S && S.game && S.phase !== 'lobby' && S.phase !== 'end') $('#qcount').textContent = qcountText(S); }, 250);
+const raceClock = gameClock();      // Robot Race: the time left in this level
+setInterval(() => { if (S && (S.game || S.race) && S.phase !== 'lobby' && S.phase !== 'end') $('#qcount').textContent = qcountText(S); }, 250);
 function qcountText(s) {
-  if (s.race) return `Level ${Math.max(1, s.race.level)} / ${s.race.levels}${s.race.total ? ` · ⭐ Team ${s.race.done} / ${s.race.total}` : ''}`;
+  if (s.race) { const left = raceClock.get(); return `Level ${Math.max(1, s.race.level)} / ${s.race.levels}${s.phase === 'race' && left !== null ? ` · ⏱ ${fmtClock(left)}` : ''}`; }
   if (s.game) return `⏱ ${fmtClock(game.get())}${s.game.up ? ' · Last question!' : ''}${s.question ? ` · Question ${s.question.n}` : ''}`;
   return s.question ? `Question ${s.question.n} / ${s.question.total}` : '';
 }
@@ -123,6 +124,7 @@ function render(s) {
   const n = s.players.length;
   $('#players-count').textContent = n ? `${n} ${n === 1 ? 'player is' : 'players are'} in! 🎉` : 'Waiting for players…';
   game.set(s.game);
+  raceClock.set(s.race && s.phase === 'race' ? s.race : null);
   $('#qcount').textContent = grid === 'ph-lobby' || phase === 'end' ? '' : qcountText(s);
   if (phase === 'levelup' && lastPhase !== 'levelup') {
     banner(`🚀 Level ${s.race.level + 1}: less time! 🚀`, 'calm');
@@ -137,6 +139,8 @@ function render(s) {
   $('#ctl').hidden = !key;
   $('#ctl-pause').textContent = s.paused ? '▶ Resume' : '⏸ Pause';
   $('#ctl-again').hidden = phase !== 'end';
+  for (const id of ['#ctl-slower', '#ctl-faster']) $(id).hidden = !s.race || phase === 'end';
+  $('#ctl-skip').hidden = !!s.race;
 
   if (phase !== 'ready') $('#count').hidden = true;
   if (phase === 'lobby') { shownQ = revealedQ = null; banner(null); endSpoken = null; }
@@ -203,7 +207,9 @@ function questionView(s) {
     tiles.className = `tiles n${q.options.length}`;
     tiles.innerHTML = q.options.map(tileHtml).join('');
     SFX.question();
-    setTimeout(() => speak(q.speak, voice()), 400);
+    const reads = readsAloud(q, S.settings?.readAloud);
+    $('#say').hidden = !reads;
+    if (reads) setTimeout(() => speak(q.speak, voice()), 400);
   }
   if (s.phase === 'question') {
     const on = s.players.filter(p => p.on);
@@ -211,7 +217,7 @@ function questionView(s) {
       `<div class="who-n">${s.answered} / ${on.length} answered</div>`;
   }
 }
-$('#say').addEventListener('click', () => { if (S?.question) speak(S.question.speak, voice()); });
+$('#say').addEventListener('click', () => { if (S?.question && readsAloud(S.question, S.settings?.readAloud)) speak(S.question.speak, voice()); });
 
 function revealView(s) {
   const q = s.question;
@@ -228,7 +234,8 @@ function revealView(s) {
   const right = s.counts ? s.counts[q.correct] : 0;
   $('#who').innerHTML = `<div class="who-n" style="font-size:3.4vmin;color:var(--fg)">${total ? (right === total ? `⭐ Everybody got it! ⭐` : `⭐ ${right} of ${total} got it!`) : 'The answer is…'}</div>`;
   stopSpeaking();
-  setTimeout(() => speak(q.answerWord, voice()), 300);
+  // The answer is read only for questions that are read aloud (the children read the others).
+  if (readsAloud(q, S.settings?.readAloud)) setTimeout(() => speak(q.answerWord, voice()), 300);
 }
 
 function eventView(s) {

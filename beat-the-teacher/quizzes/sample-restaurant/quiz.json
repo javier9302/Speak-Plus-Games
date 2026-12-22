@@ -3,17 +3,15 @@
   "defaultTime": 20,
   "voice": "en-US",
   "questions": [
-    { "type": "word-to-picture", "prompt": "Which one is a fork?", "say": "fork", "answer": "fork.jpg", "wrong": ["spoon.jpg", "chopsticks.jpg"] },
-    { "type": "picture-to-word", "prompt": "What is this?", "image": "spoon.jpg", "answer": "spoon", "wrong": ["fork", "chopsticks", "cup"] },
+    { "type": "word-to-picture", "prompt": "fork", "answer": "fork.jpg", "wrong": ["spoon.jpg", "chopsticks.jpg"] },
+    { "type": "picture-to-word", "image": "spoon.jpg", "answer": "spoon", "wrong": ["fork", "chopsticks", "cup"] },
     { "type": "listen-to-picture", "say": "banana", "answer": "banana.jpg" },
-    { "type": "text", "prompt": "What do you say to the waiter?", "image": "waiter.jpg",
-      "answers": ["Can I have the menu, please?", "Give menu!", "Menu me.", "I am menu."], "correct": 0, "time": 25 },
-    { "type": "word-to-picture", "prompt": "Which one is pizza?", "say": "pizza", "answer": "pizza.jpg" },
+    { "type": "word-to-picture", "prompt": "waiter", "answer": "waiter.jpg" },
+    { "type": "word-to-picture", "prompt": "pizza", "answer": "pizza.jpg" },
     { "type": "listen-to-picture", "say": "noodles", "answer": "noodles.jpg" },
-    { "type": "picture-to-word", "prompt": "What do you want to drink?", "image": "milk.jpg", "answer": "milk" },
-    { "type": "text", "prompt": "The waiter says: \"Anything else?\" You are full. What do you say?",
-      "answers": ["No, thank you.", "Yes, ten pizzas!", "I am a banana."], "correct": "No, thank you.", "time": 25 },
-    { "type": "word-to-picture", "prompt": "Where are the chopsticks?", "say": "chopsticks", "answer": "chopsticks.jpg", "wrong": ["fork.jpg", "spoon.jpg", "pizza.jpg"] },
+    { "type": "picture-to-word", "image": "milk.jpg", "answer": "milk" },
+    { "type": "picture-to-word", "image": "cake.jpg", "answer": "cake", "time": 25 },
+    { "type": "word-to-picture", "prompt": "chopsticks", "answer": "chopsticks.jpg", "wrong": ["fork.jpg", "spoon.jpg", "pizza.jpg"] },
     { "type": "listen-to-picture", "say": "ice cream", "answer": "ice-cream.jpg", "time": 15 }
   ]
 }

@@ -13,7 +13,11 @@ const socket = window.io({ transports: ['websocket', 'polling'] });
 let room = store.get(HOST_KEY);              // { pin, key }
 let S = null;                                // last state from the server
 let info = null;                             // /api/info: mini-games, limits
-let settings = Object.assign({ minigame: 'robot-run', autoNext: true, tabletVoice: true, mode: 'all', minutes: 5, mg: {} }, store.get(SETTINGS_KEY, {}));
+let settings = Object.assign({ minigame: 'robot-run', autoNext: true, tabletVoice: true, readAloud: 'listen', mode: 'all', minutes: 5, mg: {} }, store.get(SETTINGS_KEY, {}));
+// Read aloud: only questions with no words on screen (default), every question, or never.
+const READ_ALOUD = [['listen', 'Only when there is no word'], ['all', 'Every question'], ['off', 'Never']];
+const voiceHtml = () => `<div class="setting"><span class="legend">Read aloud</span><div class="seg" data-voice="readAloud">${READ_ALOUD.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${settings.readAloud === v}">${l}</button>`).join('')}</div>
+  <p class="hint">${settings.readAloud === 'listen' ? 'Only "listen" questions are read. When the word is on screen (like "play"), the children read it themselves.' : settings.readAloud === 'all' ? 'Every question is read aloud, also when the word is on screen.' : 'Nothing is read aloud. Listen questions need the voice, so leave them out of the quiz.'}</p></div>`;
 const MINUTES = [2, 3, 5, 7, 10, 15];
 
 // The quiz being prepared in this page (kept so it can be sent again if the server restarts).
@@ -260,8 +264,9 @@ function drawSettings() {
     (settings.mode === 'timed' ? `<div class="setting"><span class="legend">Minutes</span>${seg('minutes', MINUTES.map(m => [m, `${m} min`]), settings.minutes)}
       <p class="hint">The questions come shuffled and repeat until the time is up, with new wrong answers and new positions each time. The team wins if it still has a heart when the time runs out.</p></div>`
       : '<p class="hint">Every question once, in the order of quiz.json.</p>');
-  $('#live-settings').innerHTML = html(true) +
-    `<label class="switch"><input type="checkbox" data-flag="tabletVoice" ${settings.tabletVoice ? 'checked' : ''}> Tablets read each question aloud</label>
+  $('#voice-settings').innerHTML = voiceHtml();
+  $('#live-settings').innerHTML = html(true) + voiceHtml() +
+    `<label class="switch"><input type="checkbox" data-flag="tabletVoice" ${settings.tabletVoice ? 'checked' : ''}> Tablets read aloud too (not only the projector)</label>
      <label class="switch"><input type="checkbox" data-flag="autoNext" ${settings.autoNext ? 'checked' : ''}> Go to the next question by itself</label>`;
   $('#tablet-voice').checked = settings.tabletVoice;
   $('#auto-next').checked = settings.autoNext;
@@ -272,9 +277,17 @@ $('#len-settings').addEventListener('click', e => {
   settings[b.parentElement.dataset.len] = JSON.parse(b.dataset.v);
   saveSettings(); drawSettings();
 });
+for (const box of ['#voice-settings', '#live-settings']) {
+  $(box).addEventListener('click', e => {
+    const b = e.target.closest('.seg[data-voice] button');
+    if (!b) return;
+    settings.readAloud = b.dataset.v;
+    saveSettings(); drawSettings();
+  });
+}
 for (const box of ['#mg-settings', '#live-settings']) {
   $(box).addEventListener('click', e => {
-    const b = e.target.closest('.seg button');
+    const b = e.target.closest('.seg[data-key] button');     // mini-game settings only
     if (!b || b.disabled) return;
     settings.mg[b.parentElement.dataset.key] = JSON.parse(b.dataset.v);
     saveSettings(); drawSettings();
@@ -291,7 +304,7 @@ function drawPlayers(list, live) {
   ul.innerHTML = list.map(p => {
     const a = avatarById(p.avatar);
     return `<li class="${p.on ? '' : 'off'}"><span class="dot"></span><span class="face emoji" style="--c:${a.color}">${a.emoji}</span><span class="pname">${esc(p.name)}</span>
-      ${live && S.race ? `<span class="meta" title="Questions done in this level">${p.done ? '✅' : `${p.levelDone} / ${p.target}`}</span><span class="meta">${p.boosts ? '🚀'.repeat(p.boosts) : ''}${p.helped ? ` 🤝${p.helped}` : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
+      ${live && S.race ? `<span class="meta" title="Answers in this level">${p.levelDone}</span><span class="meta">${p.boostPending ? '🚀?' : ''}${p.boosts ? ` 🚀${p.boosts}` : ''}${p.helped ? ` 🤝${p.helped}` : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
       ${live && !S.race ? `<span class="ans" title="Answered">${S.phase === 'question' && p.answered ? '✓' : ''}</span><span class="meta">⭐ ${p.correct}</span>` : ''}
       <button class="kick ${open === p.id ? 'sure' : ''}" type="button" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${open === p.id ? 'Remove?' : '✕'}</button></li>`;
   }).join('');
@@ -311,6 +324,11 @@ for (const ul of ['#players', '#players-2']) {
 $('#start').addEventListener('click', () => socket.emit('host:start', {}, res => { if (res?.error) $('#start-hint').textContent = res.error; }));
 $('#pause').addEventListener('click', () => socket.emit(S?.paused ? 'host:resume' : 'host:pause'));
 $('#next').addEventListener('click', () => socket.emit('host:next'));
+$('#slower').addEventListener('click', () => socket.emit('host:speed', { dir: -1 }));
+$('#faster').addEventListener('click', () => socket.emit('host:speed', { dir: 1 }));
+const SPEED_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard', veryhard: 'Very hard', super: 'Super' };
+const raceClock = gameClock();      // Robot Race: the time left in this level
+setInterval(() => { const el = document.getElementById('race-left'); if (el) el.textContent = fmtClock(raceClock.get()); }, 250);
 $('#skip').addEventListener('click', () => socket.emit('host:skip'));
 $('#stop').addEventListener('click', e => {
   const b = e.currentTarget;
@@ -371,6 +389,7 @@ function render(s) {
   if (!inGame) return;
   clock.set(s.phase === 'question' ? s.timeLeft : null, s.paused);
   game.set(s.game);
+  raceClock.set(s.race && s.phase === 'race' ? s.race : null);
   const q = s.question;
   const hearts = '❤️'.repeat(Math.max(0, s.hearts)) + '🤍'.repeat(Math.max(0, s.maxHearts - s.hearts));
   let status = '', now = '';
@@ -387,9 +406,8 @@ function render(s) {
       <div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'race') {
     const r = s.race;
-    status = `🏁 Level ${r.level} / ${r.levels} · ${r.done} / ${r.total} questions done`;
-    now = `<div class="bar"><span style="width:${r.total ? Math.round(r.done / r.total * 100) : 0}%"></span></div>
-      <p class="hint">Each child answers ${r.perLevel} questions at their own pace. The level ends when everybody is done (a sleeping tablet doesn't hold it up). <b>End level ▶</b> ends it now.</p>
+    status = `🏁 Level ${r.level} / ${r.levels} · ⏱ <span id="race-left">${fmtClock(raceClock.get())}</span> left · ${r.answered} answers · 🤖 ${SPEED_NAMES[s.settings.mg.robotSpeed] || 'Normal'}`;
+    now = `<p class="hint">Everybody answers at their own pace until the level clock runs out (nobody waits). Robot too fast or too slow? <b>🐢 Slower</b> / <b>Faster 🐇</b>. <b>End level ▶</b> ends it now.</p>
       <div class="hearts-line">${hearts}</div>`;
   } else if (s.phase === 'levelup') {
     status = `🚀 Level ${s.race.level + 1} is coming: less time per question`;
@@ -413,6 +431,9 @@ function render(s) {
   $('#skip').disabled = !['question', 'reveal', 'event'].includes(s.phase);
   $('#skip').hidden = !playing || !!s.race;
   $('#next').textContent = s.race && s.phase === 'race' ? 'End level ▶' : 'Next ▶';
+  for (const id of ['#slower', '#faster']) $(id).hidden = !playing || !s.race;
+  $('#slower').disabled = s.settings.mg.robotSpeed === 'easy';
+  $('#faster').disabled = s.settings.mg.robotSpeed === 'super';
   $('#end-box').hidden = playing;
   if (!playing) $('#end-title').textContent = s.result === 'won' ? '🏆 The class beat the teacher!' : '🤖 The robot (you!) won. Try again?';
 }

@@ -91,16 +91,18 @@
         <span class="legend">How many of each question</span>
         <div class="types" id="types"></div>
         <div class="row"><span class="total" id="total"></span><button class="chip-btn" id="balance" type="button">Suggest a mix for this age</button></div>
+        <div class="row">
+          <label for="how-many" class="hint">How many questions?</label>
+          <input type="number" id="how-many" min="1" max="300" inputmode="numeric" style="width:6em">
+          <button class="chip-btn" id="share-out" type="button">Share out by type</button>
+          <span class="hint">More questions = fewer repeats (e.g. 19 pictures → 57 questions).</span>
+        </div>
         <p class="warn" id="read-warn" hidden></p>
       </div>
 
       <div class="field">
         <label for="words">Target words <span class="hint">(optional)</span></label>
         <textarea id="words" placeholder="lion, elephant, giraffe, big, small… (commas or new lines)"></textarea>
-      </div>
-      <div class="field">
-        <label for="phrases">Target sentences for the reading questions <span class="hint">(optional)</span></label>
-        <textarea id="phrases" placeholder="What animal is this? It's a lion. Can I have…, please?"></textarea>
       </div>
 
       <div class="field">
@@ -161,15 +163,16 @@ import { parseQuizText, validateQuiz, imageKey, IMAGE_EXT } from '../shared/quiz
 
 const $ = s => document.querySelector(s);
 const KEY = 'sp-btt-prompt-v1';
+// Words only, never sentences: the children are young Japanese beginners.
 const TYPES = [
-  { id: 'listen-to-picture', name: 'Listen → tap the picture', note: 'no text at all: perfect for non-readers' },
-  { id: 'word-to-picture', name: 'Word → tap the picture', note: 'a short question is read aloud' },
-  { id: 'picture-to-word', name: 'Picture → tap the word', note: 'needs reading' },
-  { id: 'text', name: 'Question → tap the sentence', note: 'needs reading (conversation, grammar)' }
+  { id: 'listen-to-picture', name: 'Listen → tap the picture', note: 'the word is read aloud, nothing written: for non-readers' },
+  { id: 'word-to-picture', name: 'Word → tap the picture', note: 'one word on screen ("play"), not read aloud: the child reads it' },
+  { id: 'picture-to-word', name: 'Picture → tap the word', note: 'a picture and 4 words to read' }
 ];
-const MIX = { pre: [6, 4, 0, 0], early: [3, 4, 2, 1], readers: [2, 3, 3, 4] };
+const MIX = { pre: [6, 4, 0], early: [4, 4, 2], readers: [3, 4, 3] };
 
-const state = Object.assign({ topic: '', age: 'early', counts: MIX.early.slice(), words: '', phrases: '', havePics: true, pics: '', time: '20', voice: 'en-US' }, load());
+const state = Object.assign({ topic: '', age: 'early', counts: MIX.early.slice(), words: '', havePics: true, pics: '', time: '20', voice: 'en-US' }, load());
+if (!Array.isArray(state.counts) || state.counts.length !== TYPES.length) state.counts = MIX[state.age] ? MIX[state.age].slice() : MIX.early.slice();
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ } }
 
@@ -180,17 +183,31 @@ $('#types').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]');
   if (!b) return;
   const i = Number(b.dataset.i);
-  state.counts[i] = Math.max(0, Math.min(30, state.counts[i] + Number(b.dataset.d)));
+  state.counts[i] = Math.max(0, Math.min(300, state.counts[i] + Number(b.dataset.d)));
   update();
 });
 $('#balance').addEventListener('click', () => { state.counts = MIX[state.age].slice(); update(); });
+// "How many questions": share the total out by type, in the same proportions as this age's mix.
+function shareOut(n) {
+  const mix = MIX[state.age] || MIX.early, sum = mix.reduce((a, b) => a + b, 0);
+  const counts = mix.map(m => Math.floor(n * m / sum));
+  const order = mix.map((m, i) => i).sort((a, b) => (n * mix[b] / sum % 1) - (n * mix[a] / sum % 1));
+  for (let k = 0; counts.reduce((a, b) => a + b, 0) < n; k++) counts[order[k % order.length]]++;
+  return counts;
+}
+$('#share-out').addEventListener('click', () => {
+  const n = Math.max(1, Math.min(300, Math.round(Number($('#how-many').value) || 0)));
+  if (!n) return;
+  state.counts = shareOut(n);
+  update();
+});
 $('#age').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   state.age = b.dataset.v;
   update();
 });
-for (const [id, key] of [['#topic', 'topic'], ['#words', 'words'], ['#phrases', 'phrases'], ['#pics', 'pics'], ['#time', 'time'], ['#voice', 'voice']]) {
+for (const [id, key] of [['#topic', 'topic'], ['#words', 'words'], ['#pics', 'pics'], ['#time', 'time'], ['#voice', 'voice']]) {
   $(id).value = state[key];
   $(id).addEventListener('input', () => { state[key] = $(id).value; update(); });
 }
@@ -213,10 +230,10 @@ function update() {
   state.counts.forEach((c, i) => { $('#c' + i).textContent = c; });
   const total = state.counts.reduce((a, b) => a + b, 0);
   $('#total').textContent = `${total} question${total === 1 ? '' : 's'}`;
-  const reading = state.counts[2] + state.counts[3];
+  const reading = state.counts[1] + state.counts[2];
   const w = $('#read-warn');
   w.hidden = !(state.age === 'pre' && reading > 0);
-  w.textContent = '⚠️ Children who can\'t read yet will need help with the "word" and "sentence" questions.';
+  w.textContent = '⚠️ "Word" questions are not read aloud: children who can\'t read yet will need help with them.';
   $('#pics-box').hidden = !state.havePics;
   $('#no-pics-hint').hidden = state.havePics;
   const names = picNames();
@@ -228,36 +245,44 @@ function update() {
 
 // ---- the prompt ------------------------------------------------------------
 const AGES = {
-  pre: 'Children aged 4 to 6, English learners in Japan. They CANNOT read yet: everything they need must be in the pictures or read aloud.',
-  early: 'Children aged 6 to 8, English learners in Japan. They are just starting to read: very short, simple words and sentences.',
-  readers: 'Children aged 8 to 10, English learners in Japan. They can read simple English sentences.'
+  pre: 'Children aged 4 to 6, Japanese beginners learning English. They CANNOT read yet.',
+  early: 'Children aged 6 to 8, Japanese beginners learning English. They can read single short words, not sentences.',
+  readers: 'Children aged 8 to 10, Japanese learners of English. They read single words well, but NOT sentences.'
 };
 
 function makePrompt() {
   const total = state.counts.reduce((a, b) => a + b, 0);
-  const words = list(state.words), phrases = list(state.phrases), pics = picNames();
+  const words = list(state.words), pics = picNames();
   const mix = TYPES.map((t, i) => (state.counts[i] ? `- ${state.counts[i]} × "${t.id}"` : null)).filter(Boolean).join('\n');
-  const picturesUsed = state.counts[0] + state.counts[1] + state.counts[2] > 0;
+  const picturesUsed = total > 0;
   let pictures;
   if (state.havePics && pics.length) {
     pictures = `PICTURES: use ONLY these picture files, with these exact names:\n${pics.join(', ')}\n` +
-      `Every "answer" and "image" that is a picture must be one of them. Use each picture for at most one question's answer if you can. ` +
+      `Every "answer" and "image" that is a picture must be one of them. ` +
+      (total > pics.length
+        ? `There are more questions than pictures, so use each picture in up to 3 questions, each time with a DIFFERENT question type (for example once "listen-to-picture", once "word-to-picture", once "picture-to-word"). Spread the pictures evenly. Never repeat the same question. `
+        : `Use each picture for at most one question's answer if you can. `) +
       `Pictures you don't use are fine: the game uses them as extra wrong answers.` +
       (pics.length < 4 && picturesUsed ? `\nThere are fewer than 4 pictures, so picture questions will have fewer than 4 answers.` : '');
   } else if (picturesUsed) {
     pictures = `PICTURES: I don't have the pictures yet. Invent simple file names: lowercase, no spaces, "-" between words, ending in .jpg (e.g. "ice-cream.jpg"). ` +
       `Use 4 to 8 extra pictures of the same topic that are not answers (they become wrong answers). ` +
       `AFTER the JSON, give me a list of every picture I need to find, one per line: file name – what the picture should show.`;
-  } else pictures = 'PICTURES: this quiz has only "text" questions, so no pictures are needed (an optional "image" can be left out).';
+  } else pictures = '';
 
   return `Write a quiz file for my classroom game "Beat the Teacher". Give me ONE JSON file (quiz.json).
 
 CLASS: ${AGES[state.age]}
 TOPIC: ${state.topic.trim() || '(choose a simple, fun topic for young children)'}
-${words.length ? `TARGET WORDS (use them): ${words.join(', ')}\n` : ''}${phrases.length ? `TARGET SENTENCES (use them in "text" questions): ${phrases.join(' / ')}\n` : ''}
+${words.length ? `TARGET WORDS (use them): ${words.join(', ')}\n` : ''}
+NO SENTENCES, ANYWHERE. The children read single words only.
+- Every "prompt" is ONLY the word itself, like "play" or "apple" (at most 3 words for things like "ice cream" or "brush teeth").
+- Never write questions like "Which one is a fork?", "What is this?" or "Where is the cat?". No question marks.
+- Every answer word and wrong word is also just a word.
+
 QUESTIONS: exactly ${total} questions:
 ${mix || '- (any mix)'}
-Mix the types and start with the easiest ones. Short, common words. Never trick questions.
+Mix the types and start with the easiest ones. Common words the children know. Never trick questions.
 
 ${pictures}
 
@@ -269,22 +294,19 @@ THE FORMAT (follow it exactly):
   "questions": [ ... ]
 }
 
-The 4 question types:
-1. "listen-to-picture": the tablet READS ALOUD a word, the child taps the right picture. No text is shown at all.
+The 3 question types (use only these):
+1. "listen-to-picture": the tablet READS the word aloud, nothing is written. The child taps the right picture.
    { "type": "listen-to-picture", "say": "banana", "answer": "banana.jpg" }
-2. "word-to-picture": a short question is shown and read aloud, the child taps the right picture.
-   { "type": "word-to-picture", "prompt": "Which one is a fork?", "say": "fork", "answer": "fork.jpg" }
-3. "picture-to-word": the child sees a picture and taps the right word.
-   { "type": "picture-to-word", "prompt": "What is this?", "image": "spoon.jpg", "answer": "spoon" }
-4. "text": a question with 2 to 4 written answers. "correct" = the number of the right answer, counting from 0 (0 = the first).
-   { "type": "text", "prompt": "What do you say to the waiter?", "image": "waiter.jpg", "answers": ["Can I have the menu, please?", "Give menu!", "Menu me."], "correct": 0 }
+2. "word-to-picture": ONE word is written on screen (it is NOT read aloud: the child reads it). The child taps the right picture.
+   { "type": "word-to-picture", "prompt": "play", "answer": "play.jpg" }
+3. "picture-to-word": the child sees a picture and taps the right word. No "prompt".
+   { "type": "picture-to-word", "image": "spoon.jpg", "answer": "spoon" }
 
 Rules:
-- Wrong answers for picture questions are chosen by the game from the other pictures. To fix tricky ones (similar things), add "wrong": ["a.jpg", "b.jpg"] (1 to 3 pictures). For "picture-to-word" you can add "wrong": ["word", "word", "word"] (other words from the topic, never the answer).
-- "image" is optional in "text" questions; leave it out if there is no good picture.
-- "text" answers: one clearly right, the others clearly wrong or a bit funny, always kind. You may always put the right answer first (the game shuffles the buttons).
-- Optional "time": 25 on a question = more seconds for that question (5 to 120). Give long "text" questions 25 or 30.
-- Only these fields: type, prompt, say, image, answer, answers, correct, wrong, time. No comments in the JSON.
+- Do NOT use the "text" type.
+- Each question shows 4 answers. For picture questions the game picks the 3 wrong pictures from the other pictures. To fix tricky ones (things that look alike), add "wrong": ["a.jpg", "b.jpg"] (1 to 3 pictures). For "picture-to-word" you can add "wrong": ["word", "word", "word"] (other single words from the topic, never the answer).
+- Optional "time": 25 on a question = more seconds for that question (5 to 120).
+- Only these fields: type, prompt, say, image, answer, wrong, time. No comments in the JSON.
 - Valid JSON: double quotes, commas between items, no comma after the last item.
 
 ANSWER: only the JSON in one \`\`\`json code block${!(state.havePics && pics.length) && picturesUsed ? ', then the list of pictures' : ''}. No other explanation.`;
@@ -327,6 +349,8 @@ function check() {
     lastJson = parsed.json;
   }
   const missingOk = !(state.havePics && picNames().length);
+  const sentences = lastJson ? sentenceProblems(lastJson) : [];
+  r.errors = [...r.errors, ...sentences];
   const ok = r.errors.length === 0 && (missingOk || r.missing.length === 0);
   let html = `<div class="rep-head ${ok ? 'ok' : 'bad'}">${ok ? `✅ Looks good: “${esc(r.quiz?.title || '')}”, ${r.quiz?.questions.length || 0} questions` : '❌ Some things need fixing'}</div>`;
   if (r.errors.length) html += `<div class="rep-sec bad"><h3>❌ Errors</h3><ul>${r.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
@@ -341,6 +365,22 @@ function check() {
   $('#download').disabled = !ok;
   $('#fix').hidden = ok;
   check.problems = [...r.errors, ...(!missingOk ? r.missing.map(m => `The picture "${m.name}" (question ${m.questions.join(', ')}) is not in my list. Use only: ${picNames().join(', ')}.`) : [])];
+}
+/** Words only: no "text" questions, no question sentences, no long answers. */
+function sentenceProblems(json) {
+  const out = [];
+  const long = t => typeof t === 'string' && (t.trim().split(/\s+/).length > 3 || /[?!.]/.test(t.trim()));
+  (Array.isArray(json.questions) ? json.questions : []).forEach((q, i) => {
+    const n = i + 1;
+    if (!q || typeof q !== 'object') return;
+    if (q.type === 'text') { out.push(`Question ${n}: no sentence questions ("text" type). Use "word-to-picture" or "picture-to-word" with single words.`); return; }
+    if (long(q.prompt)) out.push(`Question ${n}: "${q.prompt}" is a sentence. Use only the word${q.say || q.answer ? `, e.g. "${String(q.say || q.answer).replace(/\.(jpe?g|png|webp|gif|svg)$/i, '').replace(/[-_]/g, ' ')}"` : ''}.`);
+    if (long(q.say)) out.push(`Question ${n}: "say" must be just the word, not "${q.say}".`);
+    if (q.type === 'picture-to-word' && long(q.answer)) out.push(`Question ${n}: the answer "${q.answer}" must be a single word.`);
+    // Wrong answers are words only in picture-to-word (elsewhere they are picture file names).
+    if (q.type === 'picture-to-word') for (const w of Array.isArray(q.wrong) ? q.wrong : []) if (long(w)) out.push(`Question ${n}: the wrong answer "${w}" must be a single word.`);
+  });
+  return out;
 }
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 $('#answer').addEventListener('input', check);

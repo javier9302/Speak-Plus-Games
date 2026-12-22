@@ -2,7 +2,7 @@
   "name": "beat-the-teacher",
   "private": true,
   "type": "module",
-  "description": "Beat the Teacher – Robot Run: a class quiz on tablets where the whole class plays as one team against the teacher's robot. No build step.",
+  "description": "Beat the Teacher – Bot Chase: a class quiz on tablets where the whole class plays as one team against the teacher's robot. No build step.",
   "scripts": {
     "start": "node server/index.js",
     "test": "node tests/logic.mjs && node tests/server.mjs",

@@ -72,7 +72,7 @@ services:
       # Rooms live in memory: keep a single instance, never scale out.
 
   - type: web
-    name: robot-run              # Beat the Teacher – Robot Run (folder beat-the-teacher/)
+    name: robot-run              # Beat the Teacher – Bot Chase (folder beat-the-teacher/)
     runtime: node
     region: singapore
     plan: free                 # sleeps after 15 min; the teacher page sends the quiz again when it wakes

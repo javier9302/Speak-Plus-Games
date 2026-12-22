@@ -1,5 +1,5 @@
 #!/bin/bash
-# Beat the Teacher – Robot Run: double-click on a Mac (or run ./start.command on Linux).
+# Beat the Teacher – Bot Chase: double-click on a Mac (or run ./start.command on Linux).
 # Starts the game server and opens the teacher page. Needs Node.js (nodejs.org).
 cd "$(dirname "$0")"
 PORT=${PORT:-3000}

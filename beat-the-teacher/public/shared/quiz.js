@@ -6,7 +6,7 @@
 export const TYPES = ['word-to-picture', 'picture-to-word', 'listen-to-picture', 'text'];
 export const PICTURE_TYPES = ['word-to-picture', 'listen-to-picture'];   // the answers are pictures
 export const IMAGE_EXT = /\.(jpe?g|png|webp|gif|svg|avif|bmp|heic|heif)$/i;
-export const LIMITS = { minTime: 5, maxTime: 120, maxQuestions: 100, maxImages: 200 };
+export const LIMITS = { minTime: 5, maxTime: 120, maxQuestions: 300, maxImages: 200 };
 
 const TOP_KEYS = ['title', 'defaultTime', 'voice', 'questions'];
 const Q_KEYS = {
@@ -154,7 +154,6 @@ export function validateQuiz(json, fileNames = []) {
         if (item.answer && w.toLowerCase() === item.answer.toLowerCase()) err(`"${w}" is the answer and also in "wrong".`);
         else if (!item.wrong.some(x => x.toLowerCase() === w.toLowerCase())) item.wrong.push(w);
       }
-      if (!item.prompt) item.prompt = 'What is this?';
     } else if (type === 'text') {
       if (!item.prompt) err('"prompt" is missing: the question.');
       if (q.image !== undefined) { if (isText(q.image)) item.image = needImage(q.image.trim(), n); else err('"image" must be a file name.'); }
@@ -247,7 +246,8 @@ export function buildRounds(quiz, imageKeys, rnd = Math.random) {
     const order = shuffle(options.map((_, i) => i), rnd);
     const shuffled = order.map(i => options[i]);
     // What is read aloud: the prompt, then the "say" word. listen-to-picture: only "say".
-    const speak = q.type === 'listen-to-picture' ? q.say : [q.prompt, q.say].filter(Boolean).join(' … ');
+    const sameWord = q.prompt && q.say && q.prompt.toLowerCase().replace(/[^a-z ]/g, '').trim() === q.say.toLowerCase().trim();
+    const speak = q.type === 'listen-to-picture' ? q.say : sameWord ? q.say : [q.prompt, q.say].filter(Boolean).join(' … ');
     const right = options[correct];
     const answerWord = right.text || q.say || wordFromFile(right.image);
     return {

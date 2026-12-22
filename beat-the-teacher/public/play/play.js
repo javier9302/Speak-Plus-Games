@@ -3,7 +3,7 @@
 // that sleeps, loses Wi-Fi or reloads the page comes back as the same player.
 
 import { AVATARS, avatarById } from '/shared/avatars.js';
-import { ANSWER, shapeSvg, $, $$, esc, store, countdown, keepAwake, preloadImages, fmtClock, gameClock } from '/shared/ui.js';
+import { ANSWER, shapeSvg, $, $$, esc, store, countdown, keepAwake, preloadImages, fmtClock, gameClock, readsAloud } from '/shared/ui.js';
 import { speak, unlock, stopSpeaking } from '/shared/tts.js';
 import { SFX, unlockAudio } from '/shared/sound.js';
 import { getView } from '/minigames/index.js';
@@ -146,7 +146,7 @@ socket.on('fx', f => {
   if (!me) return;
   if (f.kind === 'catch' && f.id === me.me.id) toast('🤖 The robot caught you! New fuel — keep going! 💪', 3200);
   if (f.kind === 'laser-warn') SFX.alarm();
-  if (f.kind === 'got-boost' && f.id === me.me.id) { SFX.join(); toast('🚀 You got a boost! Use it, or help a friend!', 2600); }
+  if (f.kind === 'got-boost' && f.id === me.me.id) { SFX.join();  }
   if (f.kind === 'help' && f.to === me.me.id) { SFX.right(); toast('💖 A friend gave you a boost!', 2600); }
   if (f.kind === 'level') SFX.question();
   if (f.kind === 'laser-fire') {
@@ -192,7 +192,7 @@ function render(m) {
     else showSent(m.myChoice);
   } else if (phase === 'race') {
     // Race: my own questions, one after another.
-    if (m.me.done) show('v-done');
+    if (m.me.boostPending) showBoost(m);
     else if (m.feedback) showRaceFeedback(m);
     else if (m.question) showQuestion(m);
   } else if (phase === 'levelup') {
@@ -201,7 +201,7 @@ function render(m) {
   } else if (phase === 'reveal') showReveal(m);
   else if (phase === 'event') showEvent(m);
   else if (phase === 'end') showEnd(m);
-  drawBoosts(m);
+  if (!(phase === 'race' && m.me?.boostPending)) boostShown = false;
   lastPhase = phase;
 }
 
@@ -251,12 +251,16 @@ function showQuestion(m) {
   const box = $('#answers');
   box.classList.remove('locked');
   box.innerHTML = q.options.map((o, i) => optionHtml(o, i)).join('');
+  // Words on screen are for the children to READ: no voice and no 🔊 then (setting "Read aloud").
+  const reads = readsAloud(q, m.readAloud);
+  $('#say').hidden = !reads;
+  if (!reads) return;
   if (m.tabletVoice) setTimeout(() => sayIt(), 250);
   else $('#say').classList.add('ping');
 }
 
 function sayIt() {
-  if (!me?.question) return;
+  if (!me?.question || !readsAloud(me.question, me.readAloud)) return;
   $('#say').classList.remove('ping');
   speak(me.question.speak, me.voice);
 }
@@ -310,15 +314,24 @@ function showRaceFeedback(m) {
   if (f.correct) SFX.right(); else SFX.wrong();
 }
 
-function drawBoosts(m) {
-  const n = m.me?.boosts || 0;
-  const on = m.phase === 'race' && n > 0 && !m.paused;
-  $('#boostbar').hidden = !on || !!m.me.done;
-  $('#boostbar-done').hidden = !on || !m.me.done;
-  $('#boost-count').textContent = $('#boost-count-done').textContent = '🚀'.repeat(n);
+// The boost card fills the whole screen, so nobody skips it. After ~12 s the server uses it for me.
+let boostShown = false, boostSent = false;
+function showBoost(m) {
+  show('v-boost');
+  const mine = avatarById(m.me.avatar), friend = m.me.helpTarget && avatarById(m.me.helpTarget.avatar);
+  $('#boost-me').textContent = mine ? mine.emoji : '🚀';
+  $('#boost-friend').textContent = friend ? friend.emoji : '🤝';
+  $('#boost-friend-name').textContent = friend ? `Help ${m.me.helpTarget.name || 'a friend'}` : 'Help a friend';
+  $('#v-boost .give').hidden = !friend;
+  if (boostShown) return;
+  boostShown = true; boostSent = false;
+  const fill = $('#boost-fill');
+  fill.style.transition = 'none'; fill.style.width = '100%';
+  requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transition = 'width 12s linear'; fill.style.width = '0%'; }));
 }
 for (const b of $$('.boost-btn')) b.addEventListener('click', () => {
-  if (!me || me.phase !== 'race') return;
+  if (!me || me.phase !== 'race' || boostSent) return;
+  boostSent = true;
   const give = b.dataset.give === '1';
   SFX.tap();
   socket.emit('player:boost', { give }, res => {

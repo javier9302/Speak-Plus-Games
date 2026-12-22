@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teacher · Beat the Teacher – Robot Run</title>
+<title>Teacher · Beat the Teacher – Bot Chase</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
@@ -21,7 +21,7 @@
   <header class="head">
     <div>
       <span class="eyebrow">Teacher page</span>
-      <h1>Beat the Teacher <span class="dash">–</span> Robot Run</h1>
+      <h1>Beat the Teacher <span class="dash">–</span> Bot Chase</h1>
     </div>
     <div class="head-right">
       <div class="pin-chip" title="Game PIN">PIN <b id="pin">····</b></div>
@@ -61,8 +61,9 @@
         <p class="hint" id="mg-blurb"></p>
         <div class="settings" id="mg-settings"></div>
         <div class="settings" id="len-settings"></div>
+        <div class="settings" id="voice-settings"></div>
         <div class="settings">
-          <label class="switch"><input type="checkbox" id="tablet-voice" checked> Tablets read each question aloud</label>
+          <label class="switch"><input type="checkbox" id="tablet-voice" checked> Tablets read aloud too (not only the projector)</label>
           <label class="switch"><input type="checkbox" id="auto-next" checked> Go to the next question by itself</label>
         </div>
       </section>
@@ -108,6 +109,8 @@
           <button class="btn btn-primary" id="pause" type="button">⏸ Pause</button>
           <button class="btn btn-ghost" id="next" type="button">Next ▶</button>
           <button class="btn btn-ghost" id="skip" type="button">Skip question</button>
+          <button class="btn btn-ghost" id="slower" type="button" title="Robot slower">🐢 Slower</button>
+          <button class="btn btn-ghost" id="faster" type="button" title="Robot faster">Faster 🐇</button>
           <button class="btn btn-ghost" id="stop" type="button">■ Stop game</button>
         </div>
         <div class="end-box" id="end-box" hidden>
