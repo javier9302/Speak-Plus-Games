@@ -297,12 +297,33 @@ try {
     if (g2.settings.size !== 1 || g2.settings.mode !== 'tablet') fail('Play again keeps the settings');
   }
 
+  // The teacher sheet (Settings link and hub card): the case in progress first, then every pack.
+  {
+    if (await p.getAttribute('#sheet-link', 'href') !== 'teacher.html') fail('Settings has no teacher sheet link');
+    const sh = await ctx.newPage();
+    sh.on('pageerror', e => errors.push('sheet: ' + e.message));
+    await sh.goto(srv.url + '/catch-the-thief/teacher.html');
+    await sh.waitForSelector('#sheet .card');
+    const g = await G(), k = g.case.countries[g.case.at];
+    const got = await sh.locator('#now .answer').allTextContents();
+    if (got.join() !== k.places.map(x => x.puzzle.answer).join()) fail('teacher sheet: answers of the case in progress ' + got);
+    const D = { puzzles: JSON.parse(await (await fetch(srv.url + '/catch-the-thief/data/puzzles.json')).text()) };
+    const all = Object.values(D.puzzles.puzzles).flat().length;
+    await sh.tap('[data-level="hard"]'); await sh.tap('[data-all="1"]');
+    if (await sh.locator('#sheet .card').count() !== all) fail('teacher sheet: not every puzzle with all packs on Hard');
+    await sh.tap('[data-all="0"]');
+    if (await sh.locator('#sheet .card').count() !== 0) fail('teacher sheet: None still shows puzzles');
+    await sh.close();
+  }
+
   // The hub card opens the game.
   const hub = await ctx.newPage();
   hub.on('pageerror', e => errors.push('hub: ' + e.message));
   await hub.goto(srv.url + '/');
   await hub.click('text=Play Catch the Thief');
   await hub.waitForSelector('.screen:not([hidden])'); // setup, or the saved game
+  await hub.goto(srv.url + '/');
+  if (await hub.locator('a[href="catch-the-thief/teacher.html"]').count() !== 1) fail('hub card: no teacher sheet link');
 
   if (errors.length) fail('console errors:\n' + errors.join('\n'));
   console.log('Catch the Thief: all browser checks passed.');

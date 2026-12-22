@@ -14,6 +14,14 @@ The game reads its content from JSON files, so it needs a web address, not a dou
 - Online: the games page (the `speak-plus-games` static site), card **Catch the Thief**.
 - On a laptop: run `python3 -m http.server` in the Games folder and go to <http://localhost:8000/catch-the-thief/>.
 
+## Teacher sheet (answers)
+
+`teacher.html` lists every puzzle with its answer: the picture or sentence the kids see, the question, and the answer in blue. Open it from **Settings → 📄 Teacher sheet (answers)** in the game, or from the **Teacher sheet** button on the hub card.
+
+- **Now on this tablet:** opened on a tablet with a game in progress, it first shows the puzzles of the country the team is in, with each place and the student it belongs to. It only reads the save; it never changes the game.
+- Below that, every puzzle grouped by word pack. It starts with the level and packs the tablet's game uses (or everything on another device); the buttons change what is shown.
+- **🖨️ Print** gives an A4 sheet with lines and coloured text, no filled backgrounds.
+
 ## Setup (teacher, once per tablet)
 
 | Setting | Options | Default |
