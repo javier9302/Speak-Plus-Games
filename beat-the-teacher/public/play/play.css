@@ -153,3 +153,7 @@ body{background:linear-gradient(160deg,#FDF6E3 0%,#E9F1FF 100%)}
 .big-emoji{font-size:clamp(64px,18vw,140px);line-height:1}
 .boost-timer{width:min(80vw,560px);height:12px;border-radius:6px;background:rgba(255,255,255,.5);overflow:hidden}
 .boost-timer span{display:block;height:100%;width:100%;background:var(--indigo,#1F2F5C)}
+
+/* Laser: seconds left */
+.ev-secs{display:inline-flex;align-items:center;justify-content:center;min-width:1.8em;height:1.8em;border-radius:50%;background:#FFD166;color:#2B1B3D;font-variant-numeric:tabular-nums;margin-left:.3em;vertical-align:middle}
+.ev-secs.low{background:#E8483B;color:#fff}

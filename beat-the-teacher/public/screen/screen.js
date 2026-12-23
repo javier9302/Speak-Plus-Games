@@ -149,6 +149,7 @@ function render(s) {
   if (phase === 'reveal') { if (shownQ !== s.question.qi) questionView(s); revealView(s); }
   if (phase === 'event') eventView(s);
   else lastStage = null;
+  laserClock(s);
   if (phase === 'end') endView(s); else $('#end').hidden = true;
   if (s.oh && phase !== 'end') banner('Oh no! 🤖', '');
   else if (phase === 'question' || phase === 'reveal' || phase === 'lobby') banner(null);
@@ -238,6 +239,29 @@ function revealView(s) {
   if (readsAloud(q, S.settings?.readAloud)) setTimeout(() => speak(q.answerWord, voice()), 300);
 }
 
+// Laser countdown: the server sends the time left in this stage; the projector counts down.
+let laserEnd = null, laserStage = null, laserPaused = false, laserLeft = 0, lastSec = null;
+function laserClock(s) {
+  const e = s.phase === 'event' ? s.event : null;
+  laserStage = e && (e.stage === 'warn' || e.stage === 'active') && e.left !== null ? e.stage : null;
+  laserPaused = !!s.paused;
+  laserLeft = e?.left ?? 0;
+  laserEnd = laserStage ? performance.now() + laserLeft : null;
+  drawLaserClock();
+}
+function drawLaserClock() {
+  const el = $('#laser-count');
+  if (!laserStage) { el.hidden = true; lastSec = null; return; }
+  const ms = laserPaused ? laserLeft : Math.max(0, laserEnd - performance.now());
+  const sec = Math.ceil(ms / 1000);
+  el.hidden = false;
+  el.classList.toggle('warn', laserStage === 'warn');
+  el.classList.toggle('low', laserStage === 'active' && sec <= 3);
+  $('#laser-secs').textContent = laserStage === 'warn' ? 'Ready…' : String(sec);
+  if (laserStage === 'active' && sec !== lastSec && sec <= 3 && sec > 0 && started) SFX.tick();
+  lastSec = sec;
+}
+setInterval(drawLaserClock, 100);
 function eventView(s) {
   const e = s.event || {}, stage = e.stage;
   const key = `${stage}-${e.shot || 1}`;

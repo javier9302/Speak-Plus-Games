@@ -382,8 +382,13 @@ console.log('Race (Robot Race: own questions, levels, boosts)');
   const waiting = kb.boostPending && !kb.q;
   for (let i = 0; i < 260; i++) room.tick(50);
   check('race: a boost nobody chooses is used by itself after ~12 s', waiting && !kb.boostPending && !!kb.q);
+  room.setSettings({ mg: { laserTime: 20 } });
   room.next();
   check('race: Next ends the level now', room.phase === 'event' || room.phase === 'levelup');
+  for (let i = 0; i < 200 && room.event?.stage !== 'active'; i++) room.tick(50);
+  const ev = room.publicState().event;
+  check('laser: the teacher picks the seconds to run (20 s), and screens get the time left', ev.stage === 'active' && ev.stageMs === 20000 && ev.left > 19000 && ev.left <= 20000, JSON.stringify(ev));
+  room.setSettings({ mg: { laserTime: 'auto' } });
   // A class that is always wrong loses to the robot.
   room.toLobby();
   room.setSettings({ mg: { hearts: 1, robotSpeed: 'hard', laser: 'off', levelMinutes: 5, levels: 5 } });

@@ -52,6 +52,8 @@ try {
   await host.click('#mg-pick input[value="robot-race"]');
   await sleep(300);
   const room = app.rooms.get(pin);
+  const screen = await open(`/screen?pin=${pin}`, { width: 1600, height: 900 }, 'screen');
+  await screen.click('#gate-btn');
   const avatars = ['cat', 'dog', 'panda', 'fox', 'owl', 'frog', 'lion'];
   const kids = [];
   for (const [i, [name, vp]] of Object.entries(SIZES).entries()) {
@@ -91,6 +93,9 @@ try {
     check(`${k.name}: the pad and the map fit on screen`, await inside(k.page, '#pad') && await inside(k.page, '#minimap') && await inside(k.page, '#pad-size'));
     if (SHOTS) await k.page.screenshot({ path: path.join(SHOTS, `pad-${k.name}.png`) });
   }
+  check('laser countdown on the tablets', await kids[0].page.evaluate(() => { const e = document.querySelector('#ev-secs'); return !e.hidden && Number(e.textContent) > 0; }));
+  check('laser countdown on the projector', await screen.evaluate(() => { const e = document.querySelector('#laser-count'); return !e.hidden && Number(document.querySelector('#laser-secs').textContent) > 0; }));
+  if (SHOTS) await screen.screenshot({ path: path.join(SHOTS, 'screen-laser-count.png') });
   const k0 = kids.find(k => k.name === 'android-land');
   const box = async () => k0.page.evaluate(() => { const r = document.querySelector('#pad').getBoundingClientRect(); return { x: r.left + r.width / 2, w: r.width }; });
   const mid = await box();
@@ -113,7 +118,7 @@ try {
   check('the tablet remembers where its pad goes', await k0.page.evaluate(() => document.querySelector('#v-event').classList.contains('side-right') && document.querySelector('#v-event').classList.contains('pad-s')));
 } catch (e) {
   failed++;
-  console.log('  ✘', e.message);
+  console.log('  ✘', e.message.split('\n').slice(0, 3).join(' | '));
 } finally {
   check('no errors in any page', errors.length === 0, '\n     ' + errors.slice(0, 10).join('\n     '));
   await browser.close();
