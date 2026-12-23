@@ -106,3 +106,8 @@ body{background:var(--bg)}
 .offline{position:fixed;left:50%;top:10px;transform:translateX(-50%);background:var(--primary);color:var(--primary-fg);padding:8px 18px;border-radius:999px;font-weight:700;z-index:30}
 .flash-heart{position:fixed;inset:0;pointer-events:none;z-index:9;animation:redflash .9s ease-out forwards}
 @keyframes redflash{0%{background:rgba(232,72,59,.35)}100%{background:rgba(232,72,59,0)}}
+
+/* Laser: seconds left to reach a safe zone */
+.laser-count{position:absolute;top:2%;left:50%;transform:translateX(-50%);width:16vmin;height:16vmin;border-radius:50%;background:#2B1B3D;border:1.2vmin solid #FFD166;color:#FFD166;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:9vmin;font-variant-numeric:tabular-nums;box-shadow:0 1vmin 0 rgba(0,0,0,.25);pointer-events:none;z-index:5}
+.laser-count.warn{font-size:4vmin;background:#3A2A55;border-color:#9DB4E0;color:#fff}
+.laser-count.low{background:#E8483B;border-color:#fff;color:#fff;animation:pop .35s ease-out}

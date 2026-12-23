@@ -65,6 +65,8 @@ export default {
       options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }] },
     { key: 'laserShots', label: 'Laser shots each time', live: true, default: 3,
       options: [1, 2, 3, 4].map(n => ({ value: n, label: String(n) })) },
+    { key: 'laserTime', label: 'Laser: seconds to run to a zone', live: true, default: 'auto',
+      options: [{ value: 'auto', label: 'Auto' }, ...[5, 8, 10, 15, 20, 30].map(n => ({ value: n, label: `${n} s` }))] },
     { key: 'laserStyle', label: 'Laser room', live: true, default: 'grow',
       options: [{ value: 'grow', label: 'Harder each level' }, ...PATTERNS.map(p => ({ value: p, label: PATTERN_NAMES[p] }))] }
   ],
@@ -230,7 +232,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
       if (S.laser === 'off' || ended || !live().length) return null;
       const pattern = patternFor(S.laserStyle || 'grow', lasers + 1);
       return { kind: 'laser', title: final ? 'FINAL LASER!' : 'LASER!', final, pattern, patternName: PATTERN_NAMES[pattern],
-        shots: S.laserShots || 3, warn: 4000, active: MOVE_MS[pattern], result: 3000 };
+        shots: S.laserShots || 3, warn: 4000, active: Number(S.laserTime) > 0 ? S.laserTime * 1000 : MOVE_MS[pattern], result: 3000 };
     },
 
     /** The engine moves the laser on: 'warn' (a new shot) → 'active' → 'result' → … → 'done'. */

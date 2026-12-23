@@ -550,7 +550,8 @@ export class Room {
   // ---- what the clients see -----------------------------------------------
   eventInfo() {
     const e = this.event;
-    return e ? { kind: e.kind, title: e.title, stage: e.stage, shot: e.shot, shots: e.shots, final: e.final, patternName: e.patternName } : null;
+    return e ? { kind: e.kind, title: e.title, stage: e.stage, shot: e.shot, shots: e.shots, final: e.final, patternName: e.patternName,
+      left: this.phase === 'event' ? this.timeLeft() : null, stageMs: e.times?.[e.stage] ?? null } : null;
   }
 
   /** Timed games: { left, total, up } in ms (up = time is over, the last question finishes). */

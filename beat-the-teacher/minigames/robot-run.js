@@ -59,7 +59,9 @@ export default {
     { key: 'hearts', label: 'Team hearts', live: false, default: 3,
       options: [1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) })) },
     { key: 'laserEvery', label: 'Laser', live: true, default: 3,
-      options: [{ value: 0, label: 'Off' }, { value: 2, label: 'Every 2 questions' }, { value: 3, label: 'Every 3' }, { value: 4, label: 'Every 4' }, { value: 5, label: 'Every 5' }] }
+      options: [{ value: 0, label: 'Off' }, { value: 2, label: 'Every 2 questions' }, { value: 3, label: 'Every 3' }, { value: 4, label: 'Every 4' }, { value: 5, label: 'Every 5' }] },
+    { key: 'laserTime', label: 'Laser: seconds to run to a zone', live: true, default: 'auto',
+      options: [{ value: 'auto', label: 'Auto' }, ...[5, 8, 10, 15, 20, 30].map(n => ({ value: n, label: `${n} s` }))] },
   ],
   create
 };
@@ -317,7 +319,7 @@ function create({ settings, emit = () => {}, rnd = Math.random }) {
       if (!S.laserEvery || ended) return null;
       if (done % S.laserEvery !== 0 || done >= total) return null;
       if (!live().length) return null;
-      return { kind: 'laser', title: 'LASER!', warn: 3500, active: 8000, result: 3500 };
+      return { kind: 'laser', title: 'LASER!', warn: 3500, active: Number(S.laserTime) > 0 ? S.laserTime * 1000 : 8000, result: 3500 };
     },
 
     onEvent(stage) {

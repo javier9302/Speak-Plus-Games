@@ -179,7 +179,7 @@ function render(m) {
   } else if (m.phase === 'ready' && !m.ready && (!m.preload || !m.preload.length)) socket.emit('player:ready');
 
   const phase = m.phase;
-  if (phase !== 'event') { eventStage = null; stopPad(); }
+  if (phase !== 'event') { eventStage = null; evEnd = null; stopPad(); }
   if (phase === 'lobby') { shownQ = revealedQ = null; show('v-wait'); }
   else if (phase === 'ready') {
     shownQ = revealedQ = null;
@@ -380,6 +380,7 @@ function showEvent(m) {
   const pad = $('#pad');
   padOn = !!m.controls && stage === 'active';
   pad.classList.toggle('off', !padOn);
+  evClock(m);
   const key = `${stage}-${m.event?.shot || 1}`;
   if (key !== eventStage) {
     eventStage = key;
@@ -390,6 +391,21 @@ function showEvent(m) {
     if (stage === 'result') { padOn = false; pad.classList.add('off'); centerKnob(); send(true); }
   }
 }
+// The seconds left to run (only while running).
+let evEnd = null, evPaused = false, evLeft = 0;
+function evClock(m) {
+  const e = m.phase === 'event' ? m.event : null;
+  evPaused = !!m.paused; evLeft = e?.left ?? 0;
+  evEnd = e && e.stage === 'active' && e.left !== null ? performance.now() + evLeft : null;
+  drawEvClock();
+}
+function drawEvClock() {
+  const el = $('#ev-secs');
+  if (evEnd === null) { el.hidden = true; return; }
+  const sec = Math.ceil((evPaused ? evLeft : Math.max(0, evEnd - performance.now())) / 1000);
+  el.hidden = false; el.textContent = sec; el.classList.toggle('low', sec <= 3);
+}
+setInterval(drawEvClock, 100);
 function status(text, cls) { const s = $('#ev-status'); s.textContent = text; s.className = `ev-status ${cls}`; }
 function drawEvent(v) {
   if (!v) return;
