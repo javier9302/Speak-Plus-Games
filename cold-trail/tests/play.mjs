@@ -49,6 +49,7 @@ try {
     await p.click('[data-do=arrest]'); await p.click('[data-do=arrest]'); await p.waitForSelector('.end'); await shot('end'); await fits('end');
     if (!(await p.textContent('.end h1')).includes('Case closed')) fail('not caught');
     await p.reload(); await p.waitForSelector('.home'); if (await p.locator('.faces .got').count() !== 1) fail('the caught thief is not on the wall');
+    await p.route('**/world.json', async r => { await new Promise(k => setTimeout(k, 1500)); r.continue(); }); // slow data: the button must still work
     await p.goto(URL0 + '/cold-trail/teacher.html'); await p.fill('#code', real); await p.click('#ask button'); await p.waitForSelector('.stop');
     if (!(await p.textContent('#out')).includes(`The thief is ${t.name}`)) fail('teacher sheet'); await shot('teacher'); await fits('teacher sheet');
     await x.close();

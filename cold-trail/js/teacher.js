@@ -1,7 +1,10 @@
 // Teacher sheet: type a case code, see the route, every clue and why it points there.
 import * as E from './engine.js';
 import { loadData, esc, cap } from './data.js';
-const $ = s => document.querySelector(s), D = await loadData();
+const $ = s => document.querySelector(s);
+let D; // the form works at once; the first answer waits until the data is here
+const ready = loadData().then(d => { D = d; });
+ready.catch(() => {});
 const city = id => D.cities.find(c => c.id === id).name;
 function show(code) {
   const C = E.makeCase(D, code), t = D.suspects.suspects.find(s => s.id === C.thief), O = D.suspects.options;
@@ -15,9 +18,10 @@ function show(code) {
       const why = c.fact ? `${cap(c.why)}. Fits ${s.options.filter(o => f.cities.includes(o)).map(city).join(', ')}.` : c.kind === 'city' ? `Points straight to ${city(next)}.` : c.kind === 'trait' ? c.why : c.kind === 'nothing' ? 'No clue.' : c.kind === 'lair' ? 'The hiding place: the arrest is made here.' : 'Tells them where to look.';
       return `<li><b>${esc(p.name)}</b> “${esc(c.text)}”<br><em>${esc(why)}</em></li>`; }).join('')}</ul></section>`; }).join('')}`;
 }
-$('#ask').addEventListener('submit', e => {
+$('#ask').addEventListener('submit', async e => {
   e.preventDefault(); const code = E.readCode($('#code').value);
   $('#err').textContent = code ? '' : 'That code is not right. The code is in the game’s notebook and looks like E-K7M2P.';
-  if (code) show(code); else $('#out').innerHTML = '';
+  if (!code) { $('#out').innerHTML = ''; return; }
+  try { await ready; show(code); } catch { $('#err').textContent = 'The sheet could not load. Check the connection and open this page again.'; }
 });
 $('#print').addEventListener('click', () => print());
