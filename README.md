@@ -1,7 +1,7 @@
 # Speak Plus Games
 
 Juegos y actividades para profesores de inglés, con la marca de Speak Plus (スピークプラス).
-Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room**, **Beat the Teacher**, **Catch the Thief**, **Cold Trail** y **Contact Center Chat** (chat de role-play en red local, con su propio README).
+Juegos: **Word Drop**, **City Run**, **Trade Gate**, **Speak Plus City**, **Escape Room**, **Beat the Teacher**, **Catch the Thief**, **Cold Trail**, **Contact Center Chat** (chat de role-play), **Lantern Island**, **Stealth Squad**, **Word Catapult** y **Dress Up Buddy**. El menú los agrupa por tipo de actividad.
 
 ## Cómo abrirlo
 
@@ -32,11 +32,15 @@ Games/
 ├── trade-gate/             Trade Gate: juego aparte, con su propio README, css/, js/, data/ y tests/
 ├── escape-room/
 │   ├── index.html          Escape Room completo en un solo archivo (para móviles)
-│   └── tests/play.mjs      Prueba automática: juega las 5 partidas con dos "móviles"
+│   └── tests/play.mjs      Prueba automática: juega las 10 partidas con dos "móviles"
 ├── speak-plus-city/        Speak Plus City: juego de tablero con dos ventanas, con su propio README, start.command/start.bat y tests/
 ├── catch-the-thief/        Catch the Thief: detectives en tablets, con su propio README, data/ (JSON editable) y tests/
 ├── cold-trail/             Cold Trail: detectives para instituto y universidad (solo texto), con su propio README, data/ y tests/
 ├── beat-the-teacher/       Beat the Teacher – Bot Chase: quiz en tablets con servidor Node, con su propio README y QUIZ_FORMAT.md
+├── word-catapult/          Word Catapult: deletreo y catapultas en tablets con servidor Node, con su propio README
+├── contact-center-chat/    Contact Center Chat: role-play escrito con servidor Node, con su propio README
+├── dress-up-buddy/         Dress Up Buddy: vestir un personaje e imprimirlo, con su propio README
+├── Commands/stealth-squad/ Stealth Squad: sigilo cooperativo con móviles (TypeScript, servidor Node)
 ├── CLAUDE.md               Contexto del proyecto para Claude Code
 └── README.md
 ```
@@ -87,7 +91,7 @@ Juego de tablero tipo Monopoly para 2 a 6 alumnos de niveles mezclados: cada acc
 
 Escape room cooperativo para parejas (nivel A2–B1, 14 años o más). Cada alumno usa su propio móvil; los móviles no se conectan entre sí, así que tienen que **hablar en inglés** para compartir las pistas. El jugador A está en la biblioteca y el B en el laboratorio.
 
-- Los dos eligen el mismo **número de partida** (1–5). Cada número cambia todas las respuestas, para que las parejas no se copien.
+- Los dos eligen el mismo **número de partida** (1–10). Cada número cambia todas las respuestas, para que las parejas no se copien.
 - 5 puzzles, cada uno con información de los dos: colores de los libros → candado de colores; reloj → caja fuerte; mapa → suelo de 5×5 con baldosas rotas; símbolos → contraseña; y la mitad del código de salida cada uno.
 - Respuesta incorrecta: la pantalla tiembla y dice "Try again", sin penalización. Pistas en inglés que se abren 2 minutos después de encontrar cada puzzle. Cronómetro y pantalla final "You escaped!".
 - Cada objeto tiene un cuadro **"Say it!"** con frases útiles.
@@ -97,7 +101,7 @@ Escape room cooperativo para parejas (nivel A2–B1, 14 años o más). Cada alum
 
 ## Lantern Island
 
-Aventura cooperativa en pixel art: los alumnos entran desde el móvil con un código QR y mueven su personaje por una isla que se ve en la pantalla de clase. Necesita Node.js y se arranca con `npm start` dentro de `lantern-island/`, así que no tiene tarjeta en el menú. Ver `lantern-island/README.md`.
+Aventura cooperativa en pixel art: los alumnos entran desde el móvil con un código QR y mueven su personaje por una isla que se ve en la pantalla de clase. Necesita Node.js y se arranca con `npm start` dentro de `lantern-island/`; su tarjeta del menú abre la versión online. Ver `lantern-island/README.md`.
 
 ## Beat the Teacher – Bot Chase
 
