@@ -169,6 +169,11 @@ export function warrant(S, suspect) {
 export function lairFound(C, S) {
   return isLast(C, S) && C.stops[S.at].places.some((p, i) => p.clue.kind === 'lair' && asked(C, S, i));
 }
+// The week ends as soon as no hours are left, unless the player is already in front of the thief: an arrest is free.
+export function checkTime(C, S) {
+  if (S.status === 'open' && S.hours >= WEEK && !lairFound(C, S)) S.status = 'late';
+  return S.status;
+}
 export function arrest(C, S) {
   open(S);
   if (!lairFound(C, S)) throw new Error('Nobody to arrest here');

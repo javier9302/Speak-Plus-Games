@@ -17,7 +17,7 @@ A detective game in English for high school and university students. A thief fro
 | Clues about the suspect | 4 (one spare) | 3 (all needed) |
 | Wrong flights you can afford when you ask everybody | 2 | 1 |
 
-There are 3 places to ask in every city. The week runs from Monday 9:00 to Sunday 17:00. An interview takes 2 hours, a flight 6, a warrant 2. The player needs a warrant with the right name before the arrest, and there is only one chance.
+There are 3 places to ask in every city. The week runs from Monday 9:00 to Sunday 17:00. An interview takes 2 hours, a flight 6, a warrant 2. The player needs a warrant with the right name before the arrest, and there is only one chance. When no hours are left the case ends with "Out of time", unless the player has already found the hiding place: then the arrest is still possible.
 
 ## Editing the content (`data/`)
 
@@ -35,6 +35,7 @@ Changing the data also changes which case an old code gives.
 
 ```
 node cold-trail/tests/engine.mjs   # content checks and 12,000 cases made, checked and solved
+node cold-trail/tests/time.mjs     # the messages when the week runs out
 node cold-trail/tests/play.mjs     # whole cases in Chromium on laptop, tablet and phone, teacher sheet, hub card
 ```
 

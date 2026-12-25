@@ -109,6 +109,14 @@ function end() {
     <div class="report"><h2>Your case report</h2><p>Tell your partner or write it down.</p><ol>${D.story.report.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div></section>`;
 }
 
+// A line at the top of every screen when time is nearly gone.
+function hurry() {
+  const left = E.WEEK - S.hours;
+  if (left <= 0) return `<p class="hurry"><b>No hours left.</b> You are in front of the thief, so you can still make the arrest. Go to City and open the ${esc(C.stops[S.at].places.find(p => p.clue.kind === 'lair').name.toLowerCase())}.</p>`;
+  if (left < E.COST.flight) return `<p class="hurry"><b>${left} hours left.</b> There is not enough time for another flight. When the hours run out, the case ends.</p>`;
+  return '';
+}
+
 // ---------- drawing and actions ----------
 const VIEWS = { home, briefing, city: cityView, travel, files, notebook, end };
 function render(top = false) {
@@ -122,7 +130,7 @@ function render(top = false) {
     $('#bar').classList.toggle('late', left <= 14);
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.go === view ? 'page' : 'false'));
   }
-  $('#main').innerHTML = VIEWS[view]();
+  $('#main').innerHTML = (inCase && !closed() ? hurry() : '') + VIEWS[view]();
   const m = $('.map-box'); // on a phone the map is wider than the screen: start at the city you are in
   if (m) m.scrollLeft = m.scrollWidth * $('.map').dataset.x - m.clientWidth / 2;
   if (top) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
@@ -135,6 +143,7 @@ function begin(code) {
 }
 function after() { // after every action that costs time
   sure = null;
+  E.checkTime(C, S);
   if (S.status !== 'open') {
     if (S.status === 'caught') { record.solved++; if (!record.caught.includes(C.thief)) record.caught.push(C.thief); } else record.lost++;
     save(); return go('end');
@@ -155,11 +164,12 @@ document.addEventListener('click', e => {
   if (d.level) { level = d.level; save(); return render(); }
   if (d.do === 'new') return begin(freshCode());
   if (d.do === 'again') return begin(S.code);
+  if (d.do === 'resume' && E.checkTime(C, S) !== 'open') return after(); // a case saved with no hours left
   if (d.do === 'resume') return go(S.log.length || S.at || S.hours ? 'city' : 'briefing');
   if (d.place) {
     const i = +d.place, before = S.hours; sure = null;
     if (E.interview(D, C, S, i)) open = i;
-    if (S.hours !== before) after();
+    if (S.hours !== before || closed()) after();
     if (view !== 'city') return;
     render();
     if (matchMedia('(max-width:820px)').matches) $('.answer').scrollIntoView({ block: 'start', behavior: 'smooth' });
