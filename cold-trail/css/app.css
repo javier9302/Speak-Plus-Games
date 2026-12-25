@@ -91,3 +91,4 @@ nav button[aria-current=page]{border-color:var(--brass);color:var(--brass)}
 
 .banner{display:block;width:100%;height:auto;margin-bottom:18px;border-radius:3px}
 .faces img{aspect-ratio:5/7;object-fit:cover}
+.hurry{max-width:none;margin:0 0 20px;padding:10px 16px;border:2px solid var(--red);border-radius:4px;background:var(--panel)}.hurry b{color:var(--red)}

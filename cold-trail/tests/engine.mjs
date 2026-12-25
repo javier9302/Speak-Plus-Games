@@ -61,6 +61,8 @@ eq(Object.keys(visits).length, 40, 'every city is used'); eq(Object.keys(thieves
   const code = E.newCode('easy'), C = E.makeCase(D, code), end = w => { const S = E.start(code); S.at = 4; [0, 1, 2].forEach(i => E.interview(D, C, S, i)); if (w) E.warrant(S, w); return E.arrest(C, S); };
   eq(end(null), 'nowarrant', 'no warrant'); eq(end(C.thief % 20 + 1), 'wrongname', 'wrong name');
   const S = E.start(code); S.hours = 91; E.interview(D, C, S, 0); eq(S.status, 'late', 'time up');
+  const Z = E.start(code); Z.hours = 90; E.interview(D, C, Z, 0); eq(Z.hours, 92, '0 hours left'); eq(E.checkTime(C, Z), 'late', 'the case ends at 0 hours');
+  const L = E.start(code); L.at = 4; L.hours = 86; [0, 1, 2].forEach(i => E.interview(D, C, L, i)); eq(E.checkTime(C, L), 'open', 'an arrest is possible at 0 hours');
   let threw = false; try { E.fly(C, S, C.stops[0].options[0]); } catch { threw = true; } eq(threw, true, 'closed case');
 }
 console.log(`Cold Trail engine: 12000 cases made, checked and solved. Longest with every interview and the spare mistakes: Easy ${most.easy} h, Difficult ${most.hard} h of ${E.WEEK}.`);
