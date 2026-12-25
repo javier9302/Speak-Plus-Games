@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cold Trail · portraits</title>
+<style>body{background:#10181c;color:#e9e2d0;font:15px system-ui;margin:16px}#o{display:grid;grid-template-columns:repeat(10,1fr);gap:10px}svg,img{width:100%;display:block}</style>
+<div id="o"></div><script type="module">
+import{loadData}from'../js/data.js';import{portrait}from'../js/portrait.js';
+const D=await loadData();document.querySelector('#o').innerHTML=D.suspects.suspects.map(s=>`<div>${portrait(s,'portrait',`../assets/suspects/${String(s.id).padStart(2,'0')}.webp`)}${s.id} ${s.name}<br><small>${s.hair}, ${s.accessory}</small></div>`).join('');
+</script></html>

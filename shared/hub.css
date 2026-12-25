@@ -131,3 +131,8 @@ a.btn{text-decoration:none}
 .ct-art-lens circle{fill:color-mix(in srgb,var(--sky) 45%,transparent);stroke:var(--accent);stroke-width:8}
 .ct-art-lens path{stroke:var(--accent);stroke-width:12;stroke-linecap:round}
 .ct-art-blanks path{stroke:var(--fg);stroke-width:5;stroke-linecap:round}
+
+/* Cold Trail */
+.cold-art{position:absolute;inset:0;width:100%;height:100%}
+.cold-art-bg{fill:#10181c}.cold-art-light{fill:#2b3d45}.cold-art-man{fill:#05090b}
+.cold-art-trail{fill:none;stroke:#e0a63a;stroke-width:5;stroke-dasharray:12 9;stroke-linecap:round}.cold-art-dot{fill:#e0a63a}

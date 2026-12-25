@@ -1,0 +1,826 @@
+{
+ "_help": "Difficult clues. Each fact is true for every city in cities, and false for every city that is in neither list. unsure = the fact is arguable there, so that city is never offered together with this clue. The game gives two facts per city; only the right destination fits both. why = the explanation on the teacher sheet.",
+ "facts": [
+  {
+   "id": "danube",
+   "why": "on the River Danube",
+   "cities": [
+    "vie",
+    "bud"
+   ],
+   "unsure": [],
+   "text": [
+    "It is the same river, you know. The one in the waltz. They intended to have dinner beside it.",
+    "They were debating whether to arrive by boat, on that river which passes through more countries than any other in Europe."
+   ]
+  },
+  {
+   "id": "south",
+   "why": "south of the equator",
+   "cities": [
+    "nai",
+    "cap",
+    "lim",
+    "rio",
+    "bue",
+    "syd"
+   ],
+   "unsure": [],
+   "text": [
+    "They turned my globe upside down to find the place. The southern half of the world is usually the forgotten half, they said.",
+    "I offered to lend them a star map. They said it would be useless, since the North Star can’t be seen from where they were headed."
+   ]
+  },
+  {
+   "id": "left",
+   "why": "traffic drives on the left",
+   "cities": [
+    "lon",
+    "dub",
+    "tok",
+    "ban",
+    "sin",
+    "del",
+    "kat",
+    "nai",
+    "cap",
+    "syd"
+   ],
+   "unsure": [],
+   "text": [
+    "They were anxious about hiring a car. Apparently the steering wheel would be on the right-hand side.",
+    "‘Remember to look right first when you cross the road,’ they kept muttering. Not advice you need in most of the world."
+   ]
+  },
+  {
+   "id": "notcap",
+   "why": "not the capital of its country",
+   "cities": [
+    "ist",
+    "dxb",
+    "mar",
+    "nyc",
+    "sfo",
+    "mon",
+    "rio",
+    "syd"
+   ],
+   "unsure": [
+    "cap",
+    "ams"
+   ],
+   "text": [
+    "I called it the capital and was corrected rather sharply. It’s an easy mistake: it’s certainly the better-known city.",
+    "They wouldn’t be anywhere near the government, they said. The politicians are all in another city entirely."
+   ]
+  },
+  {
+   "id": "summer",
+   "why": "has hosted the Summer Olympics",
+   "cities": [
+    "lon",
+    "par",
+    "rom",
+    "ath",
+    "tok",
+    "seo",
+    "bei",
+    "mex",
+    "rio",
+    "syd",
+    "ams",
+    "sto",
+    "mon",
+    "ber"
+   ],
+   "unsure": [
+    "bue",
+    "sin"
+   ],
+   "text": [
+    "They were a sports fan of sorts, and hoped to run a lap in a stadium where Olympic sprinters had once competed.",
+    "There was some talk of an old Olympic village. The Summer Games had been held there at one time or another."
+   ]
+  },
+  {
+   "id": "euro",
+   "why": "uses the euro",
+   "cities": [
+    "par",
+    "rom",
+    "ath",
+    "vie",
+    "lis",
+    "mad",
+    "ber",
+    "ams",
+    "dub"
+   ],
+   "unsure": [],
+   "text": [
+    "I offered to change some money, but they had euros left over from another trip and said those would do.",
+    "Money wouldn’t be a problem, they said. The same notes work in twenty or so countries, and this was one of them."
+   ]
+  },
+  {
+   "id": "peso",
+   "why": "uses pesos",
+   "cities": [
+    "mex",
+    "hav",
+    "bog",
+    "bue",
+    "man"
+   ],
+   "unsure": [],
+   "text": [
+    "They exchanged everything for pesos. I did ask which kind, as several countries have them, but got no answer.",
+    "The currency had a Spanish name, and it wasn’t the euro. Several countries call their money the same thing."
+   ]
+  },
+  {
+   "id": "dollar",
+   "why": "uses dollars (its own or US)",
+   "cities": [
+    "nyc",
+    "sfo",
+    "mon",
+    "sin",
+    "syd"
+   ],
+   "unsure": [],
+   "text": [
+    "They asked for dollars, and then laughed and said I’d have to be a good deal more specific than that.",
+    "The price was quoted in dollars. Mind you, more than twenty countries use a currency by that name."
+   ]
+  },
+  {
+   "id": "crown",
+   "why": "money whose name means ‘crown’",
+   "cities": [
+    "cop",
+    "sto",
+    "rey",
+    "pra"
+   ],
+   "unsure": [],
+   "text": [
+    "Funny thing about the money: in the local language, its name simply means ‘crown’.",
+    "They’d turned down euros. Where they were going, people still pay with something named after what a king wears on his head."
+   ]
+  },
+  {
+   "id": "rupee",
+   "why": "uses rupees",
+   "cities": [
+    "del",
+    "kat"
+   ],
+   "unsure": [],
+   "text": [
+    "They were counting rupees at the table. There’s more than one kind, but I couldn’t see whose face was on them.",
+    "They’d been told to bring small notes, as nobody ever has change for a large one. Rupees, they were."
+   ]
+  },
+  {
+   "id": "pound",
+   "why": "uses pounds",
+   "cities": [
+    "lon",
+    "cai"
+   ],
+   "unsure": [],
+   "text": [
+    "They paid in the wrong pounds! Same word, different country. We had a good laugh about it.",
+    "They were sorting banknotes into two piles, both of them called pounds. One pile went back into the case."
+   ]
+  },
+  {
+   "id": "dirham",
+   "why": "uses dirhams",
+   "cities": [
+    "dxb",
+    "mar"
+   ],
+   "unsure": [],
+   "text": [
+    "The exchange desk had run out of dirhams, which annoyed them more than it should have.",
+    "They’d filled an envelope with dirhams. Two countries use that name, and I’m afraid I didn’t look closely."
+   ]
+  },
+  {
+   "id": "spanish",
+   "why": "Spanish-speaking",
+   "cities": [
+    "mad",
+    "mex",
+    "hav",
+    "bog",
+    "lim",
+    "bue"
+   ],
+   "unsure": [
+    "nyc",
+    "man"
+   ],
+   "text": [
+    "They were rolling their Rs in front of the mirror. The verbs were giving them trouble, but the Spanish wasn’t bad.",
+    "They had a pocket dictionary, and practised asking ‘¿Dónde está la salida?’ That sounds like someone planning to leave in a hurry."
+   ]
+  },
+  {
+   "id": "portuguese",
+   "why": "Portuguese-speaking",
+   "cities": [
+    "lis",
+    "rio"
+   ],
+   "unsure": [],
+   "text": [
+    "It sounded like Spanish to me, and they were quite offended. It was Portuguese, they said, and it’s spoken on both sides of the Atlantic.",
+    "They asked me how to say ‘thank you’, and whether it changes for a man and a woman. ‘Obrigado’, ‘obrigada’. So, Portuguese."
+   ]
+  },
+  {
+   "id": "english",
+   "why": "English is the main or common language",
+   "cities": [
+    "lon",
+    "dub",
+    "nyc",
+    "sfo",
+    "sin",
+    "syd"
+   ],
+   "unsure": [
+    "mon",
+    "nai",
+    "cap",
+    "man",
+    "del"
+   ],
+   "text": [
+    "They threw away their phrasebook. Where they were going, English would be all they needed.",
+    "I asked if they’d have trouble with the language. ‘Only with the accent,’ they said, in English."
+   ]
+  },
+  {
+   "id": "french",
+   "why": "French-speaking",
+   "cities": [
+    "par",
+    "mon"
+   ],
+   "unsure": [
+    "mar"
+   ],
+   "text": [
+    "They ordered breakfast in French to practise, and were rather proud when the waiter understood them.",
+    "They were worried that people would answer in English as soon as they heard their French."
+   ]
+  },
+  {
+   "id": "german",
+   "why": "German-speaking",
+   "cities": [
+    "vie",
+    "ber"
+   ],
+   "unsure": [],
+   "text": [
+    "The guidebook was full of extremely long nouns, all with capital letters. German, without a doubt.",
+    "They were learning German, and had just discovered that the verb goes to the end. They weren’t pleased."
+   ]
+  },
+  {
+   "id": "arabic",
+   "why": "Arabic-speaking",
+   "cities": [
+    "cai",
+    "mar",
+    "dxb"
+   ],
+   "unsure": [],
+   "text": [
+    "They were learning to write from right to left, and doing rather well with the numbers.",
+    "They greeted me with ‘As-salamu alaykum’ and asked whether their Arabic would be understood there. More or less, I said."
+   ]
+  },
+  {
+   "id": "island",
+   "why": "an island country, with no mainland",
+   "cities": [
+    "lon",
+    "dub",
+    "tok",
+    "sin",
+    "man",
+    "hav",
+    "rey"
+   ],
+   "unsure": [
+    "syd",
+    "cop"
+   ],
+   "text": [
+    "Going there by train from abroad was out of the question, or nearly. The whole country is surrounded by water.",
+    "They were looking at sea charts. It’s a country without a single piece of mainland, they said, so watch the ports."
+   ]
+  },
+  {
+   "id": "high",
+   "why": "more than 2,000 metres above sea level",
+   "cities": [
+    "mex",
+    "bog"
+   ],
+   "unsure": [],
+   "text": [
+    "The doctor had advised them to avoid stairs for a day or two. The air up there is thinner than visitors expect.",
+    "They’d been told that water boils at a lower temperature there, and that footballers from the coast hate playing in it."
+   ]
+  },
+  {
+   "id": "royal",
+   "why": "the country has its own royal family living there",
+   "cities": [
+    "lon",
+    "mad",
+    "ams",
+    "cop",
+    "sto",
+    "tok",
+    "ban",
+    "mar"
+   ],
+   "unsure": [
+    "mon",
+    "syd",
+    "dxb"
+   ],
+   "text": [
+    "They were memorising the names of the royal family. ‘It would be rude not to know them,’ they said.",
+    "They’d bought a postcard of the palace. It isn’t a museum piece, either: the country still has a monarch."
+   ]
+  },
+  {
+   "id": "nordic",
+   "why": "a Nordic country",
+   "cities": [
+    "cop",
+    "sto",
+    "rey"
+   ],
+   "unsure": [],
+   "text": [
+    "They asked for a room with thick curtains. In June it hardly gets dark up there at all.",
+    "They were reading about Vikings, and packing for one of those northern countries where dinner is eaten by candlelight for half the year."
+   ]
+  },
+  {
+   "id": "pacific",
+   "why": "on the Pacific coast",
+   "cities": [
+    "sfo",
+    "lim",
+    "syd"
+   ],
+   "unsure": [
+    "tok",
+    "man"
+   ],
+   "text": [
+    "They’d be able to watch the waves of the Pacific from the edge of the city, or so they claimed.",
+    "They said that if you sailed straight out from there, you’d meet almost nothing but the Pacific for thousands of kilometres."
+   ]
+  },
+  {
+   "id": "atlantic",
+   "why": "on the Atlantic coast",
+   "cities": [
+    "rio",
+    "cap",
+    "nyc",
+    "rey"
+   ],
+   "unsure": [
+    "lis",
+    "hav",
+    "dub",
+    "bue"
+   ],
+   "text": [
+    "They had an old map of the Atlantic, and had drawn a small circle right on the edge of it.",
+    "They’d considered sailing. The city looks out over the Atlantic, so it isn’t as mad as it sounds."
+   ]
+  },
+  {
+   "id": "muslim",
+   "why": "a country where most people are Muslim",
+   "cities": [
+    "ist",
+    "dxb",
+    "cai",
+    "mar"
+   ],
+   "unsure": [],
+   "text": [
+    "They were checking the dates of Ramadan, so as not to eat in the street at the wrong time of day.",
+    "They’d been told they would be woken before dawn by the call to prayer, whichever hotel they chose."
+   ]
+  },
+  {
+   "id": "eu",
+   "why": "in the European Union",
+   "cities": [
+    "par",
+    "rom",
+    "ath",
+    "vie",
+    "bud",
+    "pra",
+    "lis",
+    "mad",
+    "ber",
+    "ams",
+    "cop",
+    "sto",
+    "dub"
+   ],
+   "unsure": [],
+   "text": [
+    "They had an EU passport, or a good copy of one, and were pleased that they wouldn’t need a visa to stay.",
+    "A blue flag with a circle of gold stars flies there beside the national one. That was all they’d tell me."
+   ]
+  },
+  {
+   "id": "owncash",
+   "why": "in the EU, but with its own currency",
+   "cities": [
+    "bud",
+    "pra",
+    "cop",
+    "sto"
+   ],
+   "unsure": [],
+   "text": [
+    "It’s in the European Union, they said, but don’t bother bringing euros. The country has held on to its own money.",
+    "They grumbled that a member of the EU really ought to use the euro, and that this one doesn’t."
+   ]
+  },
+  {
+   "id": "script",
+   "why": "the main alphabet is not the Roman one",
+   "cities": [
+    "ath",
+    "tok",
+    "seo",
+    "bei",
+    "ban",
+    "del",
+    "kat",
+    "cai",
+    "mar",
+    "dxb"
+   ],
+   "unsure": [
+    "sin",
+    "ist"
+   ],
+   "text": [
+    "They were nervous about the street signs. They wouldn’t be able to read a single letter of the local writing.",
+    "They’d asked someone to write down the hotel’s address for the taxi. It isn’t written in the Roman alphabet over there, so copying it would have been hopeless."
+   ]
+  },
+  {
+   "id": "worldcup",
+   "why": "a men’s football World Cup was decided there",
+   "cities": [
+    "lon",
+    "rom",
+    "ber",
+    "mad",
+    "mex",
+    "bue",
+    "rio"
+   ],
+   "unsure": [
+    "par",
+    "sto",
+    "tok",
+    "nyc"
+   ],
+   "text": [
+    "They were passionate about football, and wanted to stand in a city where a World Cup had been won and lost.",
+    "They showed me an old ticket stub. Their grandfather had seen the last match of a World Cup in that very city."
+   ]
+  },
+  {
+   "id": "tropics",
+   "why": "between the two tropics",
+   "cities": [
+    "ban",
+    "sin",
+    "han",
+    "man",
+    "nai",
+    "mex",
+    "hav",
+    "bog",
+    "lim",
+    "rio"
+   ],
+   "unsure": [],
+   "text": [
+    "They left their snow boots with me. ‘Winter is just a word there,’ they said. It lies between the two tropics, apparently.",
+    "They explained that there the midday sun can stand directly overhead, so that for a moment you have no shadow at all."
+   ]
+  },
+  {
+   "id": "redbridge",
+   "why": "a long red suspension bridge",
+   "cities": [
+    "lis",
+    "sfo"
+   ],
+   "unsure": [],
+   "text": [
+    "They had a photograph of a long red suspension bridge. I named the famous one, and they said, ‘Perhaps. It has a cousin.’",
+    "They liked steep streets, trams and big red bridges. More than one city can offer all three."
+   ]
+  },
+  {
+   "id": "andes",
+   "why": "in a country crossed by the Andes",
+   "cities": [
+    "bog",
+    "lim",
+    "bue"
+   ],
+   "unsure": [],
+   "text": [
+    "The country has the Andes running through it, though they said the city itself might or might not have a view of them.",
+    "They’d packed for mountains just in case. The longest mountain range in the world passes through that country."
+   ]
+  },
+  {
+   "id": "himalaya",
+   "why": "in a country that shares the Himalayas",
+   "cities": [
+    "kat",
+    "del",
+    "bei"
+   ],
+   "unsure": [],
+   "text": [
+    "They weren’t going to climb anything, they said, although the country does own a share of the Himalayas.",
+    "They traced the Himalayas on my map with one finger and stopped at one of the countries that touch them."
+   ]
+  },
+  {
+   "id": "roman",
+   "why": "was a town of the Roman Empire",
+   "cities": [
+    "lon",
+    "par",
+    "rom",
+    "ath",
+    "ist",
+    "vie",
+    "bud",
+    "lis"
+   ],
+   "unsure": [
+    "mad",
+    "cai",
+    "mar"
+   ],
+   "text": [
+    "They were an amateur archaeologist. The Romans had a town on that spot, and bits of it still turn up under the streets.",
+    "They used the city’s Latin name to confuse me. The Romans had been there, and had stayed for centuries."
+   ]
+  },
+  {
+   "id": "southam",
+   "why": "in South America",
+   "cities": [
+    "bog",
+    "lim",
+    "rio",
+    "bue"
+   ],
+   "unsure": [],
+   "text": [
+    "South America, they told me. They were rather vague about which part of it.",
+    "They mentioned the Amazon. It’s on the same continent as the city, they said, but nowhere near it."
+   ]
+  },
+  {
+   "id": "africa",
+   "why": "in Africa",
+   "cities": [
+    "cai",
+    "mar",
+    "nai",
+    "cap"
+   ],
+   "unsure": [],
+   "text": [
+    "They corrected a man who called Africa a country. ‘It has fifty-four of them,’ they said, ‘and I’m visiting one.’",
+    "They’d need a yellow fever certificate for some countries on that continent, they said. It’s the second largest one."
+   ]
+  },
+  {
+   "id": "seasia",
+   "why": "in Southeast Asia",
+   "cities": [
+    "ban",
+    "sin",
+    "han",
+    "man"
+   ],
+   "unsure": [],
+   "text": [
+    "They’d be in Southeast Asia in time for the rains, and asked if I could recommend an umbrella.",
+    "They mentioned ASEAN, that group of countries in the south-east of Asia. The city was in one of them."
+   ]
+  },
+  {
+   "id": "eastasia",
+   "why": "in East Asia",
+   "cities": [
+    "tok",
+    "seo",
+    "bei"
+   ],
+   "unsure": [
+    "han"
+   ],
+   "text": [
+    "They were practising with chopsticks, and complaining that the metal ones, the long ones and the short ones all come from different neighbours.",
+    "They’d be somewhere in East Asia, where three old neighbours have been borrowing from each other’s culture for two thousand years."
+   ]
+  },
+  {
+   "id": "communist",
+   "why": "governed by a single Communist party",
+   "cities": [
+    "bei",
+    "han",
+    "hav"
+   ],
+   "unsure": [],
+   "text": [
+    "There’s only one party in government over there, and it’s the Communist one. They’d be careful what they said in public.",
+    "They were collecting posters with red stars and heroic workers. In that country, they said, the party is still in power."
+   ]
+  },
+  {
+   "id": "med",
+   "why": "in a country with a Mediterranean coast",
+   "cities": [
+    "par",
+    "rom",
+    "ath",
+    "ist",
+    "mad",
+    "cai",
+    "mar"
+   ],
+   "unsure": [],
+   "text": [
+    "The country has a Mediterranean coast, they told me, though that doesn’t mean the city itself is on it.",
+    "They were hoping for a few days beside the Mediterranean afterwards. It wouldn’t mean crossing a border."
+   ]
+  },
+  {
+   "id": "crossflag",
+   "why": "the flag shows a cross",
+   "cities": [
+    "lon",
+    "ath",
+    "cop",
+    "sto",
+    "rey"
+   ],
+   "unsure": [
+    "syd",
+    "lis",
+    "mad"
+   ],
+   "text": [
+    "They were sewing a small flag onto their bag. There was a cross on it; I noticed that much.",
+    "They mentioned that the national flag has a cross on it. Several do, of course, and not all of them are in the north."
+   ]
+  },
+  {
+   "id": "starflag",
+   "why": "the flag shows at least one star",
+   "cities": [
+    "ist",
+    "bei",
+    "sin",
+    "han",
+    "man",
+    "mar",
+    "nyc",
+    "sfo",
+    "hav",
+    "rio",
+    "syd"
+   ],
+   "unsure": [
+    "kat"
+   ],
+   "text": [
+    "They had a little flag as a bookmark. I couldn’t tell you the country, but there was at least one star on it.",
+    "I asked about the flag. ‘Look for a star,’ they said. Well, that narrows it down to about fifty countries."
+   ]
+  },
+  {
+   "id": "redwhite",
+   "why": "the flag is only red and white",
+   "cities": [
+    "tok",
+    "vie",
+    "cop",
+    "sin",
+    "ist",
+    "mon",
+    "lim"
+   ],
+   "unsure": [],
+   "text": [
+    "They’d bought ribbon in the national colours, just two of them: red and white.",
+    "There was a flag sticking out of their bag, red and white and nothing else. I should have looked at the design."
+   ]
+  },
+  {
+   "id": "billion",
+   "why": "in a country with more than a billion people",
+   "cities": [
+    "del",
+    "bei"
+   ],
+   "unsure": [],
+   "text": [
+    "The country has well over a billion people in it. If they wanted to disappear in a crowd, they’d picked the right place.",
+    "They joked that one person in every six on Earth lives in that country. There are only two it could be."
+   ]
+  },
+  {
+   "id": "commonwealth",
+   "why": "in the Commonwealth",
+   "cities": [
+    "lon",
+    "sin",
+    "del",
+    "nai",
+    "cap",
+    "mon",
+    "syd"
+   ],
+   "unsure": [],
+   "text": [
+    "The country belongs to the Commonwealth, they said, and its athletes compete in the Commonwealth Games.",
+    "They were talking about countries that used to be in the British Empire and still meet every two years. It was one of that club."
+   ]
+  },
+  {
+   "id": "landlocked",
+   "why": "a country without a coast",
+   "cities": [
+    "vie",
+    "bud",
+    "pra",
+    "kat"
+   ],
+   "unsure": [],
+   "text": [
+    "They’d left their swimming things behind. The country has no coast at all, not one metre of it.",
+    "They joked that the navy there must have an easy life, seeing that the country doesn’t touch the sea."
+   ]
+  },
+  {
+   "id": "winter",
+   "why": "in a country that has hosted the Winter Olympics",
+   "cities": [
+    "par",
+    "rom",
+    "vie",
+    "ber",
+    "tok",
+    "seo",
+    "bei",
+    "nyc",
+    "sfo",
+    "mon"
+   ],
+   "unsure": [],
+   "text": [
+    "The country has hosted the Winter Olympics, they told me. They had one of the old mascots on a key ring.",
+    "They were a keen skier. The Winter Games had been held in that country, somewhere up in its mountains."
+   ]
+  }
+ ]
+}
