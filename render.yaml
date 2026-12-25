@@ -4,7 +4,7 @@
 #
 # Seven services from one blueprint:
 #   - speak-plus-games: the hub menu and every plain-page game (Word Drop, City Run,
-#     Trade Gate, Speak Plus City without phones, Dress Up Buddy, Escape Room, Catch the Thief).
+#     Trade Gate, Speak Plus City without phones, Dress Up Buddy, Escape Room, Catch the Thief, Cold Trail).
 #     A static site: free, never sleeps.
 #   - lantern-island, speak-plus-city, stealth-squad, robot-run, word-catapult, contact-center-chat: the games that
 #     run their own server (phones or tablets join them). After the first deploy, copy their addresses into

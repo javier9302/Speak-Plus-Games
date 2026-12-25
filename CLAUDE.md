@@ -5,7 +5,7 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 ## Stack
 
 - HTML, CSS y JavaScript sin frameworks ni build. Se abre `index.html` directamente.
-- Una carpeta por juego (`word-drop/`, `city-run/`, `trade-gate/`, `speak-plus-city/`, `dress-up-buddy/`, `catch-the-thief/`), cada una con su propio `index.html`. El `index.html` de la raíz es solo el menú y enlaza a cada juego. Lo común está en `shared/`: `styles.css` (marca y piezas de interfaz compartidas) y `hub.css` (solo el menú).
+- Una carpeta por juego (`word-drop/`, `city-run/`, `trade-gate/`, `speak-plus-city/`, `dress-up-buddy/`, `catch-the-thief/`, `cold-trail/`), cada una con su propio `index.html`. El `index.html` de la raíz es solo el menú y enlaza a cada juego. Lo común está en `shared/`: `styles.css` (marca y piezas de interfaz compartidas) y `hub.css` (solo el menú).
 - Fuentes de Google Fonts: Lexend (latín) y Zen Kaku Gothic New (japonés).
 - Interfaz en inglés. El contenido de las palabras puede estar en cualquier idioma.
 
@@ -101,6 +101,15 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Nunca hay `<input>`/`<textarea>`: todo se escribe con el teclado QWERTY propio (`js/keyboard.js`: `Keyboard`, `TextField`, `Blanks`), así no se abre el teclado del sistema ni la entrada japonesa. Un teclado físico también escribe.
 - Guardado en localStorage `sp-thief-v1` (`{settings, game}`) con try/catch. "Reset game" en Settings solo con pulsación larga (2 s).
 - Pruebas: `node catch-the-thief/tests/engine.mjs` (12 000 casos: se pueden resolver y cumplen las tablas del diseño) y `node catch-the-thief/tests/play.mjs` (iPad emulado: un caso completo por tamaño de equipo, ningún campo editable real, guardado, reset, una partida entera hasta el jefe, la hoja del profesor y la tarjeta del hub) y `node catch-the-thief/tests/polish.mjs` (sonidos, letras tras recargar, efectos y movimiento reducido, partida guardada rota, navegador que no guarda, fotos de prueba y la página de recortes).
+
+## Cold Trail (carpeta `cold-trail/`)
+
+- Juego de detectives para instituto y universidad, original del género "seguir al ladrón por el mundo" (nombres, personajes y textos propios; no copiar los de otras marcas). **Solo texto**: sin pistas con imágenes, sin audio y sin puzzles de vocabulario (lo pidió el profesor). No tiene nada que ver con `catch-the-thief/` y no comparte código. Sin la marca Speak Plus: paleta propia (azul noche, papel, latón), Barlow Condensed + Spectral. Documentación en `cold-trail/README.md`.
+- Módulos ES + `fetch`: necesita servidor. Reglas en `js/engine.js` (sin DOM): `makeCase(D, code)` da siempre el mismo caso para el mismo código (`E-`/`D-` + 5 caracteres; la letra es el nivel). **Cambiar el generador o los datos cambia los casos de los códigos ya repartidos.** `checkCase` comprueba un caso.
+- 40 ciudades, 20 sospechosos (4 rasgos × 4 opciones, cada opción en 5 sospechosos, máximo 2 rasgos comunes: 3 rasgos identifican a uno). Easy: 5 ciudades, pistas directas (`cities.json`), 4 destinos, 4 pistas del ladrón. Difficult: 7 ciudades, dos datos (`facts.json`) que solo juntos dan una ciudad, 5 destinos, 3 pistas del ladrón. `unsure` en un dato = ciudades discutibles que nunca se ofrecen con él. 3 sitios por ciudad.
+- Semana de 92 horas (lunes 9:00 a domingo 17:00, se duerme): entrevista 2, vuelo 6, orden 2. Al ladrón se le llama siempre "they" en las pistas.
+- Retratos en SVG (`js/portrait.js`, `LOOK` por id); con `"pictures": true` en `suspects.json` se usan `assets/suspects/NN.png`. Hoja del profesor: `teacher.html` (código → solución). Guardado en `cold-trail-v1`.
+- Tras cambiar datos o reglas: `node cold-trail/tests/engine.mjs` y `node cold-trail/tests/play.mjs`.
 
 ## Stealth Squad (carpeta `Commands/stealth-squad/`)
 

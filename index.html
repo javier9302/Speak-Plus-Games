@@ -157,6 +157,25 @@
       </article>
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
+          <svg class="cold-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <rect class="cold-art-bg" width="320" height="190"/><path class="cold-art-light" d="M0 190 118 0h84L96 190z"/>
+            <path class="cold-art-trail" d="M34 142Q80 60 132 104T226 82"/><circle class="cold-art-dot" cx="34" cy="142" r="7"/><circle class="cold-art-dot" cx="132" cy="104" r="7"/>
+            <path class="cold-art-man" d="M190 190c0-44 20-58 42-64v-14c-10-8-14-20-13-34h52c1 14-3 26-13 34v14c22 6 42 20 42 64z"/><path class="cold-art-man" d="M200 80q45-14 90 0l-20-6-6-30q-19-12-38 0l-6 30z"/>
+          </svg>
+        </div>
+        <div class="game-body">
+          <h2>Cold Trail</h2>
+          <p>A detective game for high school and university students. Interview witnesses in 40 cities, work out where the thief went and name the right suspect before the week ends. The only tool is English.</p>
+          <div class="tags"><span class="tag">Reading</span><span class="tag">Inference</span><span class="tag">Alone or in pairs</span><span class="tag">2 levels</span></div>
+          <p class="tg-note" id="cold-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
+          <div class="game-actions">
+            <a class="btn btn-primary" href="cold-trail/index.html">Play Cold Trail</a>
+            <a class="btn btn-ghost" href="cold-trail/teacher.html" target="_blank" rel="noopener">Teacher sheet</a>
+          </div>
+        </div>
+      </article>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
           <svg class="li-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
             <path class="li-art-sea" d="M0 150q40-12 80 0t80 0 80 0 80 0V190H0z"/>
             <ellipse class="li-art-land" cx="160" cy="146" rx="112" ry="26"/>
@@ -293,7 +312,7 @@ if (!bttOnline.hidden && !onLaptop) {
   document.querySelector('#btt-local-note').hidden = true;
 }
 // Trade Gate, Speak Plus City and Catch the Thief load JSON and ES modules, so they need a server.
-if (location.protocol === 'file:') for (const id of ['#tg-file-note', '#spc-file-note', '#ct-file-note']) document.querySelector(id).hidden = false;
+if (location.protocol === 'file:') for (const id of ['#tg-file-note', '#spc-file-note', '#ct-file-note', '#cold-file-note']) document.querySelector(id).hidden = false;
 </script>
 </body>
 </html>

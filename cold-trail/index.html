@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<title>Cold Trail</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="bar" id="bar" hidden>
+  <button class="brand" data-go="home" type="button">Cold Trail</button>
+  <div class="clock"><b id="when"></b><span id="left"></span><i class="meter"><i id="meter"></i></i></div>
+  <nav id="tabs">
+    <button data-go="city" type="button">City</button><button data-go="travel" type="button">Travel</button>
+    <button data-go="files" type="button">Suspects</button><button data-go="notebook" type="button">Notebook</button>
+  </nav>
+</header>
+<main id="main" tabindex="-1"><p class="loading" id="loading">Opening the files…</p></main>
+<div class="live" id="live" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+<script>
+if (location.protocol === 'file:') document.getElementById('loading').textContent = 'This game needs a web address. Open it from the games page online, or run "python3 -m http.server" in the Games folder and go to http://localhost:8000.';
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Cold Trail
+
+A detective game in English for high school and university students. A thief from the Nightjar Ring steals something, flies from city to city, and the player follows by talking to witnesses. The English practice is the game itself: reading, inferring, taking notes and explaining. Text only.
+
+## In class
+
+1. Open the game from the hub. Students play alone or in pairs on a phone, tablet or laptop. No login.
+2. **New case** gives a random case. For a whole class, give everyone the same **code** (for example `E-K7M2P`): same code, same case. `E` is Easy and `D` is Difficult. Any five letters or numbers work, except I, O, 0 and 1.
+3. Open **Teacher sheet** and type the code: route, thief, every clue and why it points there. It prints without filled backgrounds.
+4. At the end, students use the five **case report** questions to speak or write.
+
+| | Easy | Difficult |
+|---|---|---|
+| Cities in a case | 5 | 7 |
+| Clues to the next city | 2, direct, one is enough | 2, indirect, both needed |
+| Flights offered | 4 | 5 |
+| Clues about the suspect | 4 (one spare) | 3 (all needed) |
+| Wrong flights you can afford when you ask everybody | 2 | 1 |
+
+There are 3 places to ask in every city. The week runs from Monday 9:00 to Sunday 17:00. An interview takes 2 hours, a flight 6, a warrant 2. The player needs a warrant with the right name before the arrest, and there is only one chance.
+
+## Editing the content (`data/`)
+
+- `cities.json`: 40 cities, arrival text, 4 direct clues each.
+- `facts.json`: indirect clues. `cities` = where it is true, `unsure` = arguable cities, never offered with that clue.
+- `suspects.json`: 20 suspects, traits, and easy and difficult clue texts.
+- `story.json`: treasures, places, briefing, endings, report questions.
+- `world.json`: land outline from Natural Earth (public domain).
+
+Changing the data also changes which case an old code gives.
+
+**Own suspect pictures:** put `01.png` to `20.png` in `assets/suspects/` (portrait 4:5, all in the same style, matching the hair color and accessory in `suspects.json`) and set `"pictures": true`.
+
+## Tests
+
+```
+node cold-trail/tests/engine.mjs   # content checks and 12,000 cases made, checked and solved
+node cold-trail/tests/play.mjs     # whole cases in Chromium on laptop, tablet and phone, teacher sheet, hub card
+```
+
+`tests/suspects.html` shows all the portraits.

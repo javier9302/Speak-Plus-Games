@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<title>Cold Trail · Teacher sheet</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="sheet">
+<main>
+  <div class="sheet-top"><h1>Teacher sheet</h1><a class="btn" href="index.html">Back to the game</a><button class="btn" id="print" type="button">Print</button></div>
+  <form id="ask" class="code-form"><label for="code">Case code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="E-K7M2P"><button class="btn go" type="submit">Show the solution</button></form>
+  <p class="error" id="err" role="alert"></p>
+  <div id="out"></div>
+</main>
+<script type="module" src="js/teacher.js"></script>
+</body>
+</html>

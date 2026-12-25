@@ -1,0 +1,565 @@
+{
+ "_help": "40 cities. arrive = text when the team lands. easy = 4 direct clues: each one alone must point to this city only, and never name the city or its country. Difficult clues are in facts.json.",
+ "cities": [
+  {
+   "id": "lon",
+   "name": "London",
+   "country": "the United Kingdom",
+   "lat": 51.5,
+   "lon": -0.1,
+   "arrive": "Grey light, red buses and a wide brown river. The city was already busy when your plane landed.",
+   "easy": [
+    "They wanted to hear the big clock beside the parliament strike twelve.",
+    "They were changing money into pounds and asking about a palace where the guards wear tall black fur hats.",
+    "They planned to cross a famous bridge with two towers that opens in the middle to let ships through.",
+    "They had a map of the oldest underground railway in the world."
+   ]
+  },
+  {
+   "id": "par",
+   "name": "Paris",
+   "country": "France",
+   "lat": 48.9,
+   "lon": 2.4,
+   "arrive": "Rain on the boulevards, coffee in the air. Every table outside is taken, even in this weather.",
+   "easy": [
+    "They bought a ticket to climb an iron tower that was built for the world’s fair of 1889.",
+    "They wanted to see the Mona Lisa before the museum closed.",
+    "They were reading about a cathedral on a river island that lost its roof in the fire of 2019.",
+    "They asked for a hotel near the Seine, not far from the big arch where twelve avenues meet."
+   ]
+  },
+  {
+   "id": "rom",
+   "name": "Rome",
+   "country": "Italy",
+   "lat": 41.9,
+   "lon": 12.5,
+   "arrive": "Scooters fly past walls that are two thousand years old. Nobody here seems surprised by either.",
+   "easy": [
+    "They talked about an ancient arena where gladiators used to fight.",
+    "They were saving coins to throw into a very famous fountain.",
+    "They said they would visit the smallest country in the world on foot, without leaving the city.",
+    "They were studying a map with seven hills and the River Tiber."
+   ]
+  },
+  {
+   "id": "ath",
+   "name": "Athens",
+   "country": "Greece",
+   "lat": 38.0,
+   "lon": 23.7,
+   "arrive": "White buildings run down to the sea, and an old temple watches everything from above.",
+   "easy": [
+    "They wanted to see the Parthenon at sunrise.",
+    "They asked how to get from the airport to the port of Piraeus, to catch a boat to the islands.",
+    "They said they were going to the city where the first modern Olympic Games were held, in 1896.",
+    "They were reading about Socrates and wanted to walk where he used to teach."
+   ]
+  },
+  {
+   "id": "ist",
+   "name": "Istanbul",
+   "country": "Türkiye",
+   "lat": 41.0,
+   "lon": 29.0,
+   "arrive": "Ferries cross the water between two shores, and gulls follow them for bread.",
+   "easy": [
+    "They joked that they would have breakfast in Europe and lunch in Asia without leaving town.",
+    "They had a list of shops in a huge covered market called the Grand Bazaar.",
+    "They changed their money into lira and asked about a boat trip on the Bosphorus.",
+    "They wanted to visit Hagia Sophia, a building that has been a church, a mosque and a museum."
+   ]
+  },
+  {
+   "id": "vie",
+   "name": "Vienna",
+   "country": "Austria",
+   "lat": 48.2,
+   "lon": 16.4,
+   "arrive": "Wide streets, pale palaces and music from an open window. Your taxi driver is humming along.",
+   "easy": [
+    "They had tickets for the concert that is shown on television all over the world every New Year’s Day.",
+    "They wanted to see Schönbrunn, the summer palace of the Habsburg family.",
+    "They planned to ride a giant wheel from 1897 in a park called the Prater.",
+    "They were going to see a painting called ‘The Kiss’ by Gustav Klimt in the city where he worked."
+   ]
+  },
+  {
+   "id": "bud",
+   "name": "Budapest",
+   "country": "Hungary",
+   "lat": 47.5,
+   "lon": 19.0,
+   "arrive": "Steam rises from the baths on the hill side, and trams shine yellow along the river.",
+   "easy": [
+    "They packed a swimsuit for the Széchenyi hot baths.",
+    "They explained that the city used to be two towns, one on each side of the river.",
+    "They changed their money into forints.",
+    "They wanted a photo of the Chain Bridge at night."
+   ]
+  },
+  {
+   "id": "pra",
+   "name": "Prague",
+   "country": "the Czech Republic",
+   "lat": 50.1,
+   "lon": 14.4,
+   "arrive": "Towers, red roofs and narrow lanes. Every corner looks like the first page of a story.",
+   "easy": [
+    "They wanted to watch the astronomical clock in the old square, where small figures move every hour.",
+    "They planned to cross the Charles Bridge early, before the tourists arrived.",
+    "They were reading Kafka and said they wanted to see the city where he was born.",
+    "They changed their money into Czech koruna."
+   ]
+  },
+  {
+   "id": "lis",
+   "name": "Lisbon",
+   "country": "Portugal",
+   "lat": 38.7,
+   "lon": -9.1,
+   "arrive": "Small yellow trams climb the hills, and the river is so wide that it looks like the sea.",
+   "easy": [
+    "They were humming fado songs and said they wanted to hear them in the city’s old bars.",
+    "They wanted to ride the famous yellow tram number 28.",
+    "They asked where to eat custard tarts in a district called Belém.",
+    "They were practising Portuguese and packing for Europe, not for South America."
+   ]
+  },
+  {
+   "id": "mad",
+   "name": "Madrid",
+   "country": "Spain",
+   "lat": 40.4,
+   "lon": -3.7,
+   "arrive": "Dinner starts at ten and nobody is in a hurry. The sky above the square is still bright.",
+   "easy": [
+    "They wanted to see the works of Velázquez and Goya in the Prado Museum.",
+    "They were going to see Picasso’s ‘Guernica’, the huge painting about the war.",
+    "They had a ticket to watch Real play at the Bernabéu stadium.",
+    "They asked about a big park called El Retiro, with a lake where you can rent a boat."
+   ]
+  },
+  {
+   "id": "ber",
+   "name": "Berlin",
+   "country": "Germany",
+   "lat": 52.5,
+   "lon": 13.4,
+   "arrive": "Cranes, bicycles and painted walls. This city never stops rebuilding itself.",
+   "easy": [
+    "They wanted to see what is left of the wall that divided the city until 1989.",
+    "They planned to take a photo in front of the Brandenburg Gate.",
+    "They were reading about Checkpoint Charlie, the old crossing point between East and West.",
+    "They asked about a group of five museums that share one island in the River Spree."
+   ]
+  },
+  {
+   "id": "ams",
+   "name": "Amsterdam",
+   "country": "the Netherlands",
+   "lat": 52.4,
+   "lon": 4.9,
+   "arrive": "Tall thin houses lean over the canals. You step out of the way of the third bicycle in a minute.",
+   "easy": [
+    "They booked a visit to the house where Anne Frank wrote her diary.",
+    "They wanted to see ‘The Night Watch’ by Rembrandt.",
+    "They asked for a room on a houseboat, on one of the canals.",
+    "They were going to a museum with the largest collection of Van Gogh’s paintings."
+   ]
+  },
+  {
+   "id": "cop",
+   "name": "Copenhagen",
+   "country": "Denmark",
+   "lat": 55.7,
+   "lon": 12.6,
+   "arrive": "Coloured houses, clean wind and candles in every window, even at lunchtime.",
+   "easy": [
+    "They wanted to see the small statue of a mermaid by the water.",
+    "They talked about Tivoli, an amusement park from 1843 in the middle of the city.",
+    "They changed their money into Danish kroner.",
+    "They were planning to take the train over the long bridge to Malmö for the day."
+   ]
+  },
+  {
+   "id": "sto",
+   "name": "Stockholm",
+   "country": "Sweden",
+   "lat": 59.3,
+   "lon": 18.1,
+   "arrive": "The city sits on fourteen islands, and there is a boat waiting at the end of every street.",
+   "easy": [
+    "They wanted to see the Vasa, a warship that sank on its first trip in 1628.",
+    "They talked about the dinner after the Nobel Prize ceremony in the city hall.",
+    "They had a ticket for a museum about the pop group ABBA.",
+    "They changed their money into Swedish kronor."
+   ]
+  },
+  {
+   "id": "rey",
+   "name": "Reykjavik",
+   "country": "Iceland",
+   "lat": 64.1,
+   "lon": -21.9,
+   "arrive": "Low houses, tin roofs and a sky that changes every five minutes. The air smells faintly of sulphur.",
+   "easy": [
+    "They asked for a tour to see geysers and a waterfall on the same day.",
+    "They were flying to the most northern capital city of any independent country.",
+    "They wanted to swim in the Blue Lagoon, near the airport.",
+    "They were learning about sagas, volcanoes and a parliament that was started in the year 930."
+   ]
+  },
+  {
+   "id": "dub",
+   "name": "Dublin",
+   "country": "Ireland",
+   "lat": 53.3,
+   "lon": -6.3,
+   "arrive": "Music comes out of a pub at four in the afternoon. A stranger is already telling you a story.",
+   "easy": [
+    "They wanted to see the Book of Kells in the library of Trinity College.",
+    "They were reading ‘Ulysses’ by James Joyce and wanted to follow its route through the streets.",
+    "They asked about the big Saint Patrick’s Day parade in the capital.",
+    "They wanted to walk along the River Liffey and over the Ha’penny Bridge."
+   ]
+  },
+  {
+   "id": "tok",
+   "name": "Tokyo",
+   "country": "Japan",
+   "lat": 35.7,
+   "lon": 139.7,
+   "arrive": "Eight train lines, four levels and not one lost voice. You follow the arrows and trust them.",
+   "easy": [
+    "They wanted to cross the busy street in Shibuya with hundreds of other people.",
+    "They changed their money into yen and asked about flights to the capital.",
+    "They planned to visit Senso-ji, the old temple in Asakusa.",
+    "They wanted to go up a broadcasting tower called the Skytree, which is 634 metres high."
+   ]
+  },
+  {
+   "id": "seo",
+   "name": "Seoul",
+   "country": "South Korea",
+   "lat": 37.6,
+   "lon": 127.0,
+   "arrive": "Mountains stand right behind the glass towers, and the late shops never seem to close.",
+   "easy": [
+    "They changed their money into won.",
+    "They asked about a tour to the border zone in the north, less than two hours away by bus.",
+    "They wanted to wear a hanbok and visit Gyeongbokgung Palace.",
+    "They asked how to get to Gangnam, south of the Han River."
+   ]
+  },
+  {
+   "id": "bei",
+   "name": "Beijing",
+   "country": "China",
+   "lat": 39.9,
+   "lon": 116.4,
+   "arrive": "Wide avenues, old gates and a dry wind from the north. Everything here is built on a large scale.",
+   "easy": [
+    "They wanted to visit the Forbidden City, the home of emperors for almost 500 years.",
+    "They were booking a day trip to walk on the Great Wall.",
+    "They asked how to get to Tiananmen Square.",
+    "They wanted to see the stadium that people call the Bird’s Nest."
+   ]
+  },
+  {
+   "id": "ban",
+   "name": "Bangkok",
+   "country": "Thailand",
+   "lat": 13.8,
+   "lon": 100.5,
+   "arrive": "Heat, horns and the smell of grilled pork. A long boat passes with flowers tied to its nose.",
+   "easy": [
+    "They changed their money into baht.",
+    "They wanted to ride in a tuk-tuk to the Temple of the Emerald Buddha.",
+    "They planned to travel by boat on the Chao Phraya River.",
+    "They were taking lessons in Thai boxing and wanted to train in the capital."
+   ]
+  },
+  {
+   "id": "sin",
+   "name": "Singapore",
+   "country": "Singapore",
+   "lat": 1.3,
+   "lon": 103.8,
+   "arrive": "Everything works. The trees are trimmed, the trains are on time, and it is about to rain.",
+   "easy": [
+    "They wanted to see the statue with a lion’s head and the body of a fish.",
+    "They were going to a city that is also a whole country.",
+    "They wanted to swim in the pool on top of three tall hotel towers at Marina Bay.",
+    "They were surprised that you can’t buy normal chewing gum in the shops there."
+   ]
+  },
+  {
+   "id": "han",
+   "name": "Hanoi",
+   "country": "Vietnam",
+   "lat": 21.0,
+   "lon": 105.8,
+   "arrive": "A river of motorbikes, and you must walk straight into it. Someone smiles and shows you how.",
+   "easy": [
+    "They changed their money into dong.",
+    "They wanted to see the mausoleum of Ho Chi Minh.",
+    "They were going to eat pho for breakfast in the capital, not in the big city in the south.",
+    "They asked about a puppet show that is performed on water, in the old quarter."
+   ]
+  },
+  {
+   "id": "del",
+   "name": "New Delhi",
+   "country": "India",
+   "lat": 28.6,
+   "lon": 77.2,
+   "arrive": "Marigolds, traffic and a hundred conversations at once. Your driver finds a road where there isn’t one.",
+   "easy": [
+    "They wanted to see the Red Fort and then take a train to the Taj Mahal.",
+    "They asked about the parade in the capital on Republic Day, the 26th of January.",
+    "They wanted to visit the place where Mahatma Gandhi was cremated.",
+    "They planned to visit a white temple in the shape of a lotus flower, in the capital."
+   ]
+  },
+  {
+   "id": "kat",
+   "name": "Kathmandu",
+   "country": "Nepal",
+   "lat": 27.7,
+   "lon": 85.3,
+   "arrive": "Prayer flags move above the lanes. On a clear morning, the horizon is white.",
+   "easy": [
+    "They were buying boots for a walk to Everest Base Camp.",
+    "They said the national flag there is the only one that isn’t a rectangle.",
+    "They asked about a white dome with painted eyes, called Boudhanath.",
+    "They were looking for a guide to take them from the capital into the highest mountains on Earth."
+   ]
+  },
+  {
+   "id": "dxb",
+   "name": "Dubai",
+   "country": "the United Arab Emirates",
+   "lat": 25.2,
+   "lon": 55.3,
+   "arrive": "Glass, sand and cold air conditioning. The road has twelve lanes, and all of them are moving.",
+   "easy": [
+    "They wanted to go to the top of the tallest building in the world.",
+    "They talked about islands made by people, in the shape of a palm tree.",
+    "They were going skiing indoors, in a shopping centre in the desert.",
+    "They asked about the hotel that is shaped like the sail of a boat."
+   ]
+  },
+  {
+   "id": "man",
+   "name": "Manila",
+   "country": "the Philippines",
+   "lat": 14.6,
+   "lon": 121.0,
+   "arrive": "Painted jeepneys fight for space along the bay, and somebody is singing karaoke before noon.",
+   "easy": [
+    "They wanted to ride in a jeepney.",
+    "They were learning a few words of Tagalog.",
+    "They asked about an old walled district called Intramuros.",
+    "They said the country they were going to has more than 7,000 islands and was named after a Spanish king."
+   ]
+  },
+  {
+   "id": "cai",
+   "name": "Cairo",
+   "country": "Egypt",
+   "lat": 30.0,
+   "lon": 31.2,
+   "arrive": "Dust, tea and a sea of lights. The oldest things in the city are the ones people came to see.",
+   "easy": [
+    "They wanted to see the Great Pyramid and the Sphinx.",
+    "They planned to sail on the Nile in a small boat.",
+    "They asked about the golden mask of Tutankhamun.",
+    "They were learning to read hieroglyphs before the trip."
+   ]
+  },
+  {
+   "id": "mar",
+   "name": "Marrakesh",
+   "country": "Morocco",
+   "lat": 31.6,
+   "lon": -8.0,
+   "arrive": "Red walls, orange trees and drums from the square. Turn left twice and you are completely lost.",
+   "easy": [
+    "They wanted to see the snake charmers in a square called Jemaa el-Fnaa.",
+    "They asked about a trip to the Atlas Mountains, just outside the city.",
+    "They were going to a town that people call the Red City, for its old walls, in North Africa.",
+    "They wanted to visit a bright blue garden that once belonged to the designer Yves Saint Laurent."
+   ]
+  },
+  {
+   "id": "nai",
+   "name": "Nairobi",
+   "country": "Kenya",
+   "lat": -1.3,
+   "lon": 36.8,
+   "arrive": "Cool air, tall trees and an eagle over the car park. You did not expect a jacket here.",
+   "easy": [
+    "They wanted to see lions in a national park at the edge of the city, with towers in the background.",
+    "They changed their money into shillings and were learning a little Swahili.",
+    "They asked about a place outside the city where young elephants without parents are looked after.",
+    "They were starting a safari to the Maasai Mara from the capital."
+   ]
+  },
+  {
+   "id": "cap",
+   "name": "Cape Town",
+   "country": "South Africa",
+   "lat": -33.9,
+   "lon": 18.4,
+   "arrive": "The mountain is flat, the ocean is cold, and the wind takes your hat before you leave the airport.",
+   "easy": [
+    "They planned to take a cable car up Table Mountain.",
+    "They wanted to visit Robben Island, where Nelson Mandela was in prison.",
+    "They were going to a beach to see African penguins.",
+    "They changed their money into rand and asked about the coast, not Johannesburg."
+   ]
+  },
+  {
+   "id": "nyc",
+   "name": "New York",
+   "country": "the United States",
+   "lat": 40.7,
+   "lon": -74.0,
+   "arrive": "Steam, sirens and very fast coffee. Nobody looks up except you.",
+   "easy": [
+    "They wanted to take the ferry to the Statue of Liberty.",
+    "They had tickets for a musical on Broadway.",
+    "They planned to walk from Central Park to the Empire State Building.",
+    "They asked how to get from Manhattan to Brooklyn."
+   ]
+  },
+  {
+   "id": "sfo",
+   "name": "San Francisco",
+   "country": "the United States",
+   "lat": 37.8,
+   "lon": -122.4,
+   "arrive": "The fog comes in like a slow wave and covers half the bridge. The other half is in full sun.",
+   "easy": [
+    "They wanted to visit Alcatraz, the old prison on an island in the bay.",
+    "They asked if they could cycle across the Golden Gate Bridge.",
+    "They were going to ride an old cable car up a very steep street in California.",
+    "They had a meeting near Silicon Valley and wanted to stay in the city by the bay."
+   ]
+  },
+  {
+   "id": "mon",
+   "name": "Montreal",
+   "country": "Canada",
+   "lat": 45.5,
+   "lon": -73.6,
+   "arrive": "Two languages in one sentence, and a church on every second corner. It smells of warm bread.",
+   "easy": [
+    "They were practising French, but they packed for North America.",
+    "They asked where to try poutine, chips with cheese and gravy, in the largest city in Quebec.",
+    "They were going to the city that held the Summer Olympics in 1976.",
+    "They wanted to see a hockey game of the Canadiens."
+   ]
+  },
+  {
+   "id": "mex",
+   "name": "Mexico City",
+   "country": "Mexico",
+   "lat": 19.4,
+   "lon": -99.1,
+   "arrive": "The city goes on past the edge of the window. You are short of breath, and it isn’t only the stairs.",
+   "easy": [
+    "They wanted to see the Blue House, where the painter Frida Kahlo lived.",
+    "They asked about a day trip to the pyramids of Teotihuacán.",
+    "They said the city was built on the ruins of Tenochtitlan, the capital of the Aztecs.",
+    "They wanted to be in the capital for the Day of the Dead parade."
+   ]
+  },
+  {
+   "id": "hav",
+   "name": "Havana",
+   "country": "Cuba",
+   "lat": 23.1,
+   "lon": -82.4,
+   "arrive": "Bright old cars roll along the sea wall, and paint falls from the balconies like leaves.",
+   "easy": [
+    "They were excited about riding in American cars from the 1950s, on a Caribbean island.",
+    "They wanted to walk along the Malecón, the long road beside the sea.",
+    "They asked about the house outside the city where Ernest Hemingway lived, in the Caribbean.",
+    "They planned to visit a cigar factory and the Museum of the Revolution."
+   ]
+  },
+  {
+   "id": "bog",
+   "name": "Bogotá",
+   "country": "Colombia",
+   "lat": 4.7,
+   "lon": -74.1,
+   "arrive": "Green mountains stand like a wall on one side. It is sunny, then it is raining, then it is sunny.",
+   "easy": [
+    "They wanted to see thousands of gold objects from before the Spanish arrived, in the Gold Museum.",
+    "They asked about a church inside a salt mine, about an hour from the capital, in Zipaquirá.",
+    "They wanted to take a cable car up Monserrate, the mountain above the city.",
+    "They were going to buy coffee and emeralds in a capital city high in the Andes."
+   ]
+  },
+  {
+   "id": "lim",
+   "name": "Lima",
+   "country": "Peru",
+   "lat": -12.0,
+   "lon": -77.0,
+   "arrive": "A grey sky, a grey ocean and the best lunch of your life. Surfers wait below the cliffs.",
+   "easy": [
+    "They said they would change planes there on the way to Machu Picchu.",
+    "They wanted to eat ceviche in Miraflores, a district on the cliffs above the ocean.",
+    "They changed their money into soles.",
+    "They were reading about the Incas and about Pizarro, who made the city his capital in 1535."
+   ]
+  },
+  {
+   "id": "rio",
+   "name": "Rio de Janeiro",
+   "country": "Brazil",
+   "lat": -22.9,
+   "lon": -43.2,
+   "arrive": "Green mountains drop straight into the sea, and a football lands at your feet.",
+   "easy": [
+    "They wanted to see the giant statue of Christ with open arms, above the city.",
+    "They were getting ready to dance samba at the carnival.",
+    "They asked for a hotel on Copacabana beach.",
+    "They planned to take a cable car up Sugarloaf Mountain."
+   ]
+  },
+  {
+   "id": "bue",
+   "name": "Buenos Aires",
+   "country": "Argentina",
+   "lat": -34.6,
+   "lon": -58.4,
+   "arrive": "Bookshops stay open past midnight, and two people are dancing slowly outside a café.",
+   "easy": [
+    "They were taking tango lessons and wanted to dance in the city where it was born.",
+    "They asked about the grave of Eva Perón, in a cemetery called Recoleta.",
+    "They wanted to see the brightly painted houses of La Boca.",
+    "They were hoping to see Boca Juniors play against River Plate."
+   ]
+  },
+  {
+   "id": "syd",
+   "name": "Sydney",
+   "country": "Australia",
+   "lat": -33.9,
+   "lon": 151.2,
+   "arrive": "Sun on the water and ferries in every direction. The people on this train are carrying surfboards.",
+   "easy": [
+    "They had tickets for the opera house with a roof like white sails.",
+    "They wanted to climb a harbour bridge that people call ‘the Coathanger’.",
+    "They were taking surfing lessons at Bondi Beach.",
+    "They hoped to see koalas and kangaroos, and asked about the biggest city in the country, not Canberra."
+   ]
+  }
+ ]
+}
