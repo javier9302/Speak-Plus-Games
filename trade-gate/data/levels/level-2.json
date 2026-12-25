@@ -61,7 +61,13 @@
           "Start with 'I'm going to ...'",
           "I'm going to play games with my friends."
         ]
-      }
+      },
+      "pool": [
+        {"card": {"question": "What are you going to eat tonight? Who is going to cook?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences about the future (going to / will).", "I'm going to eat fish. My father is going to cook."], "hints": ["Think about the future.", "Start with 'I'm going to eat ...'", "I'm going to eat fish. My father is going to cook."]}},
+        {"card": {"question": "Where do you want to go on your next vacation? Why?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences, one of them with a reason.", "I want to go to Okinawa because I love the sea."], "hints": ["Name a place, then give a reason.", "Start with 'I want to go to ...'", "I want to go to Okinawa because the sea is beautiful."]}},
+        {"card": {"question": "What will you do if it rains tomorrow?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences about the future (going to / will).", "If it rains, I'll stay home. I'll read a book."], "hints": ["Use 'If it rains, ...'", "Start with 'If it rains, I'll ...'", "If it rains, I'll stay home and watch a movie."]}},
+        {"card": {"question": "What are you going to do after this class?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences about the future (going to / will).", "I'm going to go home. Then I'm going to take a bath."], "hints": ["Think about the future.", "Start with 'After this class, I'm going to ...'", "I'm going to go shopping. Then I'm going to cook dinner."]}}
+      ]
     },
     {
       "id": "g2",
@@ -88,7 +94,13 @@
           "Use 'My favorite food is ... because ...'",
           "My favorite food is pizza because I love cheese. How about you?"
         ]
-      }
+      },
+      "pool": [
+        {"card": {"prompt": "Talk about the best place in your town. Why do you like it? Then ask your partners.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate says at least one full sentence.", "A reason with \"because\": I like the river because it is quiet.", "Bonus gem: a longer answer, or a follow-up question to a partner."], "hints": ["Name a place, and say why.", "Use 'My favorite place is ... because ...'", "My favorite place is the river because it is quiet. How about you?"]}},
+        {"card": {"prompt": "Which is better: summer or winter? Everyone gives an opinion and a reason.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate gives an opinion and a reason.", "I think summer is better because we can swim.", "Bonus gem: they agree or disagree with a partner."], "hints": ["Choose one, and say why.", "Use 'I think ... is better because ...'", "I think winter is better because I like snow. What do you think?"]}},
+        {"card": {"prompt": "Talk about a person you admire. What are they like? Then ask your partners.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate says at least one full sentence.", "I admire my grandmother because she is strong and kind.", "Bonus gem: a longer answer, or a follow-up question."], "hints": ["Say who, then describe them.", "Use 'I admire ... because ...'", "I admire my teacher because she is patient. How about you?"]}},
+        {"card": {"prompt": "What do you do when you are tired? Give advice to your partners.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate says at least one full sentence.", "Advice: You should ... / Try ...-ing.", "Bonus gem: they ask a partner a follow-up question."], "hints": ["Say what you do, then give advice.", "Use 'When I'm tired, I ... You should ...'", "When I'm tired, I take a bath. You should try it!"]}}
+      ]
     }
   ]
 }

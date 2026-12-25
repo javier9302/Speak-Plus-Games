@@ -4,7 +4,7 @@
 //   - in its own window (index.html?teacher=1), kept in step by sync.js
 // It only shows what the game tells it (update) and sends commands back (send).
 
-import { resolveLevel } from './levels.js';
+import { resolveLevel, withQuestions } from './levels.js';
 import { gateSummary, escapeHtml as esc, fmtTime } from './util.js';
 
 const NOTES_KEY = (levelId) => `trade-gate-notes-${levelId}`;
@@ -69,9 +69,9 @@ export function createTeacherPanel(root, { config, levels, send, standalone }) {
     if (e.key === NOTES_KEY(notesLevel) && document.activeElement !== el('notes')) el('notes').value = e.newValue || '';
   });
 
-  function buildGates(level, count) {
+  function buildGates(level, count, picks) {
     const playedWith = Math.max(2, Math.min(4, count || level.players));
-    const resolved = resolveLevel(level, playedWith, config.resourceOrder);
+    const resolved = withQuestions(resolveLevel(level, playedWith, config.resourceOrder), picks);
     const nameOf = (id) => (config.players[Number(id.slice(1)) - 1] || {}).name || id;
     el('gates').innerHTML = resolved.gates.map((g) => {
       const s = gateSummary(g, config, nameOf);
@@ -98,8 +98,8 @@ export function createTeacherPanel(root, { config, levels, send, standalone }) {
   function update(next) {
     snap = next;
     const level = levels[snap.levelIdx] || levels[0];
-    const key = `${level.id}|${snap.playerCount}`;
-    if (key !== builtFor) { builtFor = key; buildGates(level, snap.playerCount); }
+    const key = `${level.id}|${snap.playerCount}|${JSON.stringify(snap.picks || {})}`;
+    if (key !== builtFor) { builtFor = key; buildGates(level, snap.playerCount, snap.picks); }
 
     if (notesLevel !== level.id) {
       notesLevel = level.id;

@@ -48,7 +48,13 @@
           "Start with 'Yes, I have.' or 'No, I haven't.'",
           "No, I haven't, but I want to visit Australia."
         ]
-      }
+      },
+      "pool": [
+        {"card": {"question": "Have you ever eaten something strange? Tell us about it.", "minSentences": 2}, "teacher": {"accepted": ["Yes, I have. / No, I haven't. plus one more full sentence.", "Yes, I have. I ate insects in Nagano."], "hints": ["Answer yes or no first.", "Start with 'Yes, I have.' or 'No, I haven't.'", "Yes, I have. I ate insects. They were crunchy!"]}},
+        {"card": {"question": "Have you ever met a famous person? Tell us about it.", "minSentences": 2}, "teacher": {"accepted": ["Yes, I have. / No, I haven't. plus one more full sentence.", "No, I haven't, but I want to meet a soccer player."], "hints": ["Answer yes or no first.", "Start with 'Yes, I have.' or 'No, I haven't.'", "No, I haven't, but I want to meet a singer."]}},
+        {"card": {"question": "Have you ever lost something important? What happened?", "minSentences": 2}, "teacher": {"accepted": ["Yes, I have. / No, I haven't. plus one more full sentence.", "Yes, I have. I lost my wallet, but a kind person found it."], "hints": ["Answer yes or no first.", "Start with 'Yes, I have. I lost ...'", "Yes, I have. I lost my phone on a train."]}},
+        {"card": {"question": "What is something you have always wanted to learn? Why?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences, one of them with a reason.", "I've always wanted to learn the guitar because I love music."], "hints": ["Name a skill, then give a reason.", "Start with 'I've always wanted to learn ...'", "I've always wanted to learn to dive because I love fish."]}}
+      ]
     },
     {
       "id": "g2",
@@ -75,7 +81,13 @@
           "Use 'Let's ...' or 'How about ...?'",
           "Let's go to the beach in the morning. How about lunch at a ramen shop?"
         ]
-      }
+      },
+      "pool": [
+        {"card": {"prompt": "A friend from abroad visits for one day. Plan it together. Everyone adds one idea.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate adds at least one idea in a full sentence.", "Suggestions: Let's take them to ... / We could ...", "Bonus gem: they agree or disagree politely."], "hints": ["Make suggestions to each other.", "Use 'Let's ...' or 'We could ...'", "Let's take them to a castle. We could eat ramen after that."]}},
+        {"card": {"prompt": "You have 10,000 yen for a class party. What do you buy? Agree together.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate adds at least one idea in a full sentence.", "How about pizza? / I think we need drinks too.", "Bonus gem: they compare prices or change the plan together."], "hints": ["Suggest food, drinks or games.", "Use 'How about ...?' or 'We need ...'", "How about pizza? And we need drinks for everyone."]}},
+        {"card": {"prompt": "Your team can take only three things to a desert island. Choose together.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate suggests one thing and gives a reason.", "We should take a knife because we can cut wood.", "Bonus gem: they disagree politely and find an answer."], "hints": ["Suggest one thing, and say why.", "Use 'We should take ... because ...'", "We should take a knife because we can cut wood."]}},
+        {"card": {"prompt": "What makes a good English class? Everyone gives one idea. Agree on the best.", "minSentences": 3}, "teacher": {"accepted": ["Everyone at the gate gives one idea in a full sentence.", "I think games are good because we talk a lot.", "Bonus gem: they agree or disagree with reasons."], "hints": ["Give one idea, and say why.", "Use 'I think ... because ...'", "I think small groups are good because we can talk more."]}}
+      ]
     },
     {
       "id": "g3",
@@ -106,7 +118,13 @@
           "Start with 'There are ...'",
           "There are three blue ..."
         ]
-      }
+      },
+      "pool": [
+        {"card": {"options": [{"shape": "heart", "color": "green", "count": 2}, {"shape": "diamond", "color": "green", "count": 2}, {"shape": "heart", "color": "green", "count": 3}, {"shape": "heart", "color": "purple", "count": 2}], "target": 2}, "teacher": {"accepted": ["The describer says the number, the color and the shape in English.", "There are three green hearts.", "The partner asks at least one question: How many? / What color?"], "hints": ["Say how many, what color and what shape.", "Start with 'There are ...' or 'There is ...'", "There are three green ..."]}},
+        {"card": {"options": [{"shape": "square", "color": "orange", "count": 4}, {"shape": "circle", "color": "orange", "count": 4}, {"shape": "square", "color": "orange", "count": 1}, {"shape": "square", "color": "pink", "count": 4}], "target": 0}, "teacher": {"accepted": ["The describer says the number, the color and the shape in English.", "There are four orange squares.", "The partner asks at least one question: How many? / What color?"], "hints": ["Say how many, what color and what shape.", "Start with 'There are ...' or 'There is ...'", "There are four orange ..."]}},
+        {"card": {"options": [{"shape": "triangle", "color": "yellow", "count": 1}, {"shape": "triangle", "color": "yellow", "count": 2}, {"shape": "triangle", "color": "white", "count": 1}, {"shape": "star", "color": "yellow", "count": 1}], "target": 0}, "teacher": {"accepted": ["The describer says the number, the color and the shape in English.", "There is one yellow triangle.", "The partner asks at least one question: How many? / What color?"], "hints": ["Say how many, what color and what shape.", "Start with 'There are ...' or 'There is ...'", "There is one yellow ..."]}},
+        {"card": {"options": [{"shape": "diamond", "color": "red", "count": 3}, {"shape": "diamond", "color": "pink", "count": 3}, {"shape": "heart", "color": "pink", "count": 3}, {"shape": "diamond", "color": "pink", "count": 2}], "target": 1}, "teacher": {"accepted": ["The describer says the number, the color and the shape in English.", "There are three pink diamonds.", "The partner asks at least one question: How many? / What color?"], "hints": ["Say how many, what color and what shape.", "Start with 'There are ...' or 'There is ...'", "There are three pink ..."]}}
+      ]
     }
   ]
 }
