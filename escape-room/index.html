@@ -687,7 +687,7 @@ const OBJECTS = {
       <p>A secret cabinet! It has a lock with <b>3 numbers</b>. 🔒</p>
       <p>You don't know the number… Maybe your partner found it?</p>
       ${keypadHTML(3)}
-      ${say(["Did you find a number?", "What is the number, please?", "Is it four, eight, two?"])}`,
+      ${say(["Did you find a number?", "What is the number, please?", "Can you say it again, slowly?"])}`,
       root => mountKeypad(root, 3, v => {
         if (v !== A.drawer) return false;
         S.flags.cabinetOpen = true; addItem("poster"); addItem("exitcard"); save();
