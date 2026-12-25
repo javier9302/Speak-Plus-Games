@@ -3,6 +3,24 @@ a.btn{text-decoration:none}
 .game-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .game-body .game-actions .btn{margin-top:0}
 
+/* Groups by type, and the facts on each card */
+.hub-types{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.hub-types span{color:var(--muted);font-weight:500}
+.hub-group{margin-top:44px}
+.hub-group>h2{margin:0;font-size:clamp(24px,3.4vw,32px);letter-spacing:-.02em;scroll-margin-top:16px}
+.hub-group>p{margin:4px 0 0;color:var(--muted)}
+.hub-group .games{margin-top:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.game-body h3{margin:0;font-size:24px}
+.facts{margin:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.facts div{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--muted);font-size:14px}
+.facts dd{margin:0;font-size:15px;font-weight:500}
+.tag-type{color:var(--fg);font-weight:500}
+.tag-warn{color:var(--fg);font-weight:700;border:2px solid var(--accent)}
+.game-body .note-line{font-size:14px}
+.game-body .game-actions{margin-top:auto;padding-top:6px}
+@media (max-width:600px){.game-body .game-actions .btn{flex:1 1 100%}}
+
 /* City Run */
 .city-art{--road:#FFFFFF}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .city-art{--road:#2C3A63}}
