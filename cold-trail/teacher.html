@@ -12,7 +12,7 @@
 <body class="sheet">
 <main>
   <div class="sheet-top"><h1>Teacher sheet</h1><a class="btn" href="index.html">Back to the game</a><button class="btn" id="print" type="button">Print</button></div>
-  <form id="ask" class="code-form"><label for="code">Case code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="E-K7M2P"><button class="btn go" type="submit">Show the solution</button></form>
+  <form id="ask" class="code-form" onsubmit="return false"><label for="code">Case code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="E-K7M2P"><button class="btn go" type="submit">Show the solution</button></form>
   <p class="error" id="err" role="alert"></p>
   <div id="out"></div>
 </main>
