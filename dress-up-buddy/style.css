@@ -124,6 +124,13 @@ button,input{font:inherit;color:inherit}
 .t-row .nm{flex:1;font-weight:600;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-row .btn.sure{background:var(--accent);border-color:var(--accent);color:#fff}
 
+/* a small landscape tablet: smaller icons, so no word on a tab is cut ("bottoms") */
+@media (orientation: landscape) and (max-width: 1240px){
+  .tab svg{width:34px;height:34px}
+  .tab .lbl-s{font-size:14px;overflow:visible}
+  .tab{gap:1px;padding:4px}
+}
+
 /* portrait: character on top, choices below */
 @media (orientation: portrait), (max-width: 760px){
   .tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
