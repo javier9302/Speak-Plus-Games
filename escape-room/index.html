@@ -17,7 +17,7 @@
   - One file. No server, no login, no internet needed after loading.
   - Each player uses their own phone. The phones do NOT talk to each
     other. The players must TALK (in English) to share clues.
-  - Both players choose the same "Game number" (1–5). The number
+  - Both players choose the same "Game number" (1–10). The number
     changes every answer, so pairs in the same room can't copy.
 
   HOW THE FILE IS ORGANISED (search for the "=====" headings):
@@ -26,7 +26,7 @@
       2. Layout, room, modal, puzzles, animations
     JS
       1. Settings
-      2. Game data for game numbers 1–5
+      2. Game data for game numbers 1–10
       3. Symbols + poster (puzzle 4)
       4. Answers (used by the game AND teacher mode)
       5. Saved state
@@ -236,7 +236,7 @@ button{cursor:pointer;border:0;background:none}
 #win .btn.ghost{color:var(--washi);border-color:rgba(247,244,238,.5)}
 
 /* Teacher table */
-.tgame{display:flex;gap:6px;margin:6px 0 10px}
+.tgame{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 10px}
 .tgame button{flex:1;border:1.5px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
 .tgame button.sel{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
 .ans{border-bottom:1px solid var(--line);padding:8px 0}
@@ -338,7 +338,13 @@ const GAMES = {
   3: { colors:["yellow","orange","blue","purple"],time:[10,30], drawer:"237", startCol:4, moves:"UULLLUUR",  word:"TRAIN", exitA:"84", exitB:"06" },
   4: { colors:["blue","red","purple","green"],    time:[6,20],  drawer:"951", startCol:1, moves:"URRRUULLU", word:"CLOUD", exitA:"71", exitB:"25" },
   5: { colors:["orange","green","yellow","red"],  time:[11,50], drawer:"708", startCol:3, moves:"UUULLLUR",  word:"MUSIC", exitA:"60", exitB:"93" },
+  6: { colors:["purple","yellow","green","orange"],time:[2,15], drawer:"364", startCol:2, moves:"UURRUULL",  word:"PLANT", exitA:"17", exitB:"83" },
+  7: { colors:["blue","orange","red","yellow"],   time:[8,30],  drawer:"827", startCol:4, moves:"ULLLUURR",  word:"BREAD", exitA:"45", exitB:"62" },
+  8: { colors:["red","green","orange","purple"],  time:[5,45],  drawer:"173", startCol:0, moves:"URRRRUUL",  word:"WORLD", exitA:"29", exitB:"70" },
+  9: { colors:["yellow","purple","blue","green"], time:[1,40],  drawer:"590", startCol:3, moves:"LLUUURRU",  word:"HOUSE", exitA:"96", exitB:"31" },
+  10:{ colors:["green","blue","orange","red"],    time:[9,10],  drawer:"746", startCol:1, moves:"UULUURRR",  word:"TABLE", exitA:"58", exitB:"14" },
 };
+const GAME_NUMBERS = Object.keys(GAMES).map(Number); // add a row above and its button appears
 
 /* Puzzle 1 colours. Simple, easy-to-name colours only. */
 const COLORS = { red:"#E53935", blue:"#1E66F5", green:"#2EA043", yellow:"#FDD835", orange:"#FB8C00", purple:"#8E44AD" };
@@ -517,7 +523,7 @@ function mountKeypad(root, len, onOK){
    ============================================================ */
 let pickRole = null, pickGame = null;
 function initStart(){
-  $("#nums").innerHTML = [1,2,3,4,5].map(n => `<button class="num" data-n="${n}">${n}</button>`).join("");
+  $("#nums").innerHTML = GAME_NUMBERS.map(n => `<button class="num" data-n="${n}">${n}</button>`).join("");
   document.querySelectorAll(".role").forEach(b => b.onclick = () => {
     pickRole = b.dataset.role;
     document.querySelectorAll(".role").forEach(x => x.classList.toggle("sel", x === b)); updateStart();
@@ -978,7 +984,7 @@ function teacherMode(){
 function showTeacher(g){
   const a = answers(g);
   openModal("teacher", "👩‍🏫 Teacher mode", `
-    <div class="tgame">${[1,2,3,4,5].map(n => `<button data-g="${n}" class="${n === g ? "sel" : ""}">${n}</button>`).join("")}</div>
+    <div class="tgame">${GAME_NUMBERS.map(n => `<button data-g="${n}" class="${n === g ? "sel" : ""}">${n}</button>`).join("")}</div>
     <div class="ans"><b>1. Colors</b> (A's books → B's lock):<br>${a.colors.map(c => `<span class="sw" style="background:${COLORS[c]}"></span>${c}`).join(" → ")}
       <br>Drawer number (B gets it): <b>${a.drawer}</b></div>
     <div class="ans"><b>2. Clock</b>: ${a.clockText}<br>Safe code (B types): <b>${a.clockCode}</b></div>
