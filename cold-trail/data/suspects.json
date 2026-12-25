@@ -1,6 +1,6 @@
 {
- "_help": "20 suspects. Each option appears exactly 5 times and no two suspects share more than 2 traits, so any 3 traits identify one person. clues: [easy texts, difficult texts] for each option. Optional portraits: put NN.png in assets/suspects/ and set pictures to true.",
- "pictures": false,
+ "_help": "20 suspects. Each option appears exactly 5 times and no two suspects share more than 2 traits, so any 3 traits identify one person. clues: [easy texts, difficult texts] for each option. Optional portraits: NN.webp in assets/suspects/; with pictures false the game draws them.",
+ "pictures": true,
  "traits": {
   "hair": "Hair color",
   "accessory": "Accessory",

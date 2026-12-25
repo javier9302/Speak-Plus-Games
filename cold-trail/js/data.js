@@ -6,7 +6,7 @@ export async function loadData() {
     return r.json();
   };
   const [cities, facts, suspects, story, world] = await Promise.all(['cities', 'facts', 'suspects', 'story', 'world'].map(get));
-  return { cities: cities.cities, facts: facts.facts, suspects, story, world };
+  return { cities: cities.cities, cityPictures: !!cities.pictures, facts: facts.facts, suspects, story, world };
 }
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const cap = s => s[0].toUpperCase() + s.slice(1);

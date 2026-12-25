@@ -13,7 +13,7 @@ let record = { caught: [], solved: 0, lost: 0 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ S, record, level })); } catch { /* plays on without saving */ } };
 const city = id => D.cities.find(c => c.id === id);
 const suspect = id => D.suspects.suspects.find(s => s.id === id);
-const photo = s => D.suspects.pictures ? `assets/suspects/${String(s.id).padStart(2, '0')}.png` : null;
+const photo = s => D.suspects.pictures ? `assets/suspects/${String(s.id).padStart(2, '0')}.webp` : null;
 const face = (s, cls) => portrait(s, cls, photo(s));
 const say = (t, o = {}) => esc(fill(t, { thing: C.thing, Thing: cap(C.thing), what: C.what, city: city(C.stops[0].city).name, ...o }));
 const closed = () => S.status !== 'open';
@@ -51,7 +51,7 @@ function briefing() {
 function cityView() {
   const c = city(E.here(C, S)), places = E.placesHere(D, C, S), p = open == null ? null : places[open];
   const talk = p && E.asked(C, S, open);
-  return `<section class="city"><div class="arrive"><h1>${esc(c.name)}</h1><p>${esc(c.arrive)}</p>
+  return `<section class="city"><div class="arrive">${D.cityPictures ? `<img class="banner" src="assets/cities/${c.id}.webp" width="768" height="216" alt="">` : ''}<h1>${esc(c.name)}</h1><p>${esc(c.arrive)}</p>
     <h2>Who will you talk to?</h2>
     <div class="places">${places.map((x, i) => { const done = E.asked(C, S, i);
       return `<button type="button" class="place" data-place="${i}" aria-pressed="${open === i}" ${closed() && !done ? 'disabled' : ''}><b>${esc(x.name)}</b><span>${esc(cap(x.who))}</span><i>${done ? 'Read again' : `${E.COST.interview} hours`}</i></button>`; }).join('')}</div></div>

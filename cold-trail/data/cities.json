@@ -1,4 +1,5 @@
 {
+ "pictures": true,
  "_help": "40 cities. arrive = text when the team lands. easy = 4 direct clues: each one alone must point to this city only, and never name the city or its country. Difficult clues are in facts.json.",
  "cities": [
   {

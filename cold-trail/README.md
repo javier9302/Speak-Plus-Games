@@ -1,6 +1,6 @@
 # Cold Trail
 
-A detective game in English for high school and university students. A thief from the Nightjar Ring steals something, flies from city to city, and the player follows by talking to witnesses. The English practice is the game itself: reading, inferring, taking notes and explaining. Text only.
+A detective game in English for high school and university students. A thief from the Nightjar Ring steals something, flies from city to city, and the player follows by talking to witnesses. The English practice is the game itself: reading, inferring, taking notes and explaining. All the clues are text; the pictures (suspects, and the city you are in) are only for atmosphere.
 
 ## In class
 
@@ -29,7 +29,7 @@ There are 3 places to ask in every city. The week runs from Monday 9:00 to Sunda
 
 Changing the data also changes which case an old code gives.
 
-**Own suspect pictures:** put `01.png` to `20.png` in `assets/suspects/` (portrait 4:5, all in the same style, matching the hair color and accessory in `suspects.json`) and set `"pictures": true`.
+**Own suspect pictures:** replace `01.webp` to `20.webp` in `assets/suspects/` (vertical 5:7, all in the same style, matching the hair color and accessory in `suspects.json`). With `"pictures": false` the game uses its own drawings. City pictures are `assets/cities/<id>.webp`, with the same switch in `cities.json`. The current pictures were made with an AI image generator in Figma.
 
 ## Tests
 
