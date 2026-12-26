@@ -131,9 +131,9 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 ## Two-Player Escape Rooms (carpeta `escape-rooms/`)
 
 - Tres salas de escape para parejas (A y B, cada uno en su dispositivo, **sin conexión entre ellos**): cada candado necesita información de la pantalla del otro. No tiene nada que ver con `escape-room/` y no comparte código. Sin la marca Speak Plus y sin peticiones externas: fuentes del sistema, estilo propio. Documentación en `escape-rooms/README.md`.
-- La especificación del profesor es la fuente de verdad: no inventar puzzles ni cambiar respuestas; si algo se contradice, preguntar. Se construye por etapas y **hay que parar y esperar su aprobación después de cada una**: 1 motor + Room 1 (hecha), 2 Room 2, 3 Room 3, 4 prueba de imágenes.
+- La especificación del profesor es la fuente de verdad: no inventar puzzles ni cambiar respuestas; si algo se contradice, preguntar. Se construye por etapas y **hay que parar y esperar su aprobación después de cada una**: 1 motor + Room 1 (aprobada), 2 Room 2 (hecha, pendiente de aprobación), 3 Room 3, 4 prueba de imágenes.
 - Scripts clásicos (nada de módulos ni `fetch`): funciona con `file://`. Todo el contenido en `js/rooms/roomN.js`; el motor (`engine.js`, sin DOM), los candados (`locks.js`) y los primeros planos (`views.js`) no llevan textos ni respuestas de ninguna sala. Lo visible se calcula siempre a partir de los candados abiertos.
-- Tres resultados: abre, "false finish" (media vuelta y mensaje; no cuenta como error) o error (solo tiembla; 3 seguidos = 20 s de descanso). Nunca decir al jugador dónde está la corrección, salvo en las pistas. No revelar sorpresas en menús ni títulos.
+- Tres resultados: abre, "false finish" (media vuelta y mensaje; no cuenta como error) o error (solo tiembla; 3 seguidos = 20 s de descanso). En Room 2 los dos jugadores están en la misma habitación en 1926 y hoy: no decirlo nunca en menú, título ni intro. Nunca decir al jugador dónde está la corrección, salvo en las pistas. No revelar sorpresas en menús ni títulos.
 - `teacher.html` no se enlaza desde ninguna página, para que los alumnos no la encuentren.
 - Tras cambiar datos o motor: `node escape-rooms/tests/logic.mjs` y `node escape-rooms/tests/play.mjs`.
 

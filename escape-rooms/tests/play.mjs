@@ -1,6 +1,6 @@
-// Plays Room 1 from start to end on both pages, opened as files and offline.
+// Plays every finished room from start to end on both pages, opened as files and offline.
 // Run: node escape-rooms/tests/play.mjs   (needs Playwright + Chromium)
-// The parts do not depend on each other. One part only: add tablet, laptop, phone or extras.
+// The parts do not depend on each other. One part only: add its name, for example room2-phone or extras.
 // Optional: SHOTS=dir saves screenshots there.
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..')).href + '/';
 const SHOTS = process.env.SHOTS;
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['tablet', 'laptop', 'phone', 'extras'];
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['room1-tablet', 'room1-laptop', 'room1-phone', 'room2-tablet', 'room2-laptop', 'room2-phone', 'extras'];
 const SIZES = { tablet: [1024, 768], laptop: [1366, 768], phone: [667, 375] };
 
 const browser = await chromium.launch();
@@ -42,7 +42,14 @@ async function checkSizes(p, name) {
       if (Math.min(r.width, r.height) < 43.5) out.push(`${b.textContent} is ${Math.round(r.width)}×${Math.round(r.height)}`);
       if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(b.textContent + ' is outside');
     }
+    for (const o of dlg ? [] : document.querySelectorAll('.obj')) {
+      if (o.firstChild.offsetWidth > o.clientWidth || o.firstChild.offsetHeight > o.clientHeight) out.push('label too big: ' + o.textContent);
+    }
     const d = document.getElementById('dialog');
+    const texts = dlg ? [...d.querySelectorAll('h2, .prompt, .prompt-in, .note, .clock-read, button')].filter(n => n.textContent).map(n => { const g = document.createRange(); g.selectNodeContents(n); return [n.textContent, n.matches('button') ? n.getBoundingClientRect() : g.getBoundingClientRect()]; }) : [];
+    texts.forEach(([t, r], i) => texts.slice(i + 1).forEach(([u, q]) => {
+      if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) out.push(`"${t}" is on top of "${u}"`);
+    }));
     if (dlg && d.scrollHeight > d.clientHeight + 1) out.push(`dialog scrolls (${d.scrollHeight} > ${d.clientHeight})`);
     if (dlg && d.scrollWidth > d.clientWidth + 1) out.push('dialog too wide');
     return out;
@@ -198,13 +205,13 @@ async function extras() {
   await m.setViewportSize({ width: 1024, height: 768 });
   await m.goto(base + 'index.html');
   assert.equal(await m.$('a[href*="teacher"]'), null);
-  await m.click('.card'); await m.click('text=Player B >> nth=-1');
+  await m.click('.card >> nth=0'); await m.click('text=Player B >> nth=-1');
   assert.match(m.url(), /play\.html\?room=1&player=B$/);
   await m.goto(base + 'teacher.html');
   const t = await text(m, 'body');
-  for (const x of ['469', 'GARDEN', 'SCHOOL', '6274', 'Black, Blue, White, Red', '508', '26', '29']) assert.ok(t.includes(x), x);
+  for (const x of ['469', 'GARDEN', 'SCHOOL', '6274', 'Black, Blue, White, Red', '508', '26', '29', '9:55', 'Ring → Sink', 'Miss Vale, 314', '413362']) assert.ok(t.includes(x), x);
   if (SHOTS) await m.screenshot({ path: path.join(SHOTS, 'teacher.png'), fullPage: true });
-  await m.click('text=Reset the whole room'); await m.click('text=Tap again to reset');
+  await m.click('text=Reset the whole room >> nth=0'); await m.click('text=Tap again to reset');
   await k.waitForSelector('.rules');
   console.log('ok  menu, teacher page and reset');
 
@@ -225,7 +232,86 @@ async function extras() {
   console.log('ok  rotate message');
 }
 
-const RUN = { tablet: () => playRoom1('tablet', false), laptop: () => playRoom1('laptop', true), phone: () => playRoom1('phone', false), extras };
+async function playRoom2(size, keyboard) {
+  const a = await open(size, 'play.html?room=2&player=A'), b = await open(size, 'play.html?room=2&player=B');
+  const look = async (p, who, ids) => { for (const id of ids) { await tap(p, id); await shot(p, `r2-${who}-${id}`); await close(p); } };
+  const send = p => p.click('.actions .btn-main');
+  const choose = (p, t) => p.click(`.choice-btn:has-text("${t}")`);
+  await start(a, 'r2-A'); await start(b, 'r2-B');
+  await look(a, 'A', ['wallpaper', 'clock', 'painting', 'mirror', 'window', 'list', 'advert', 'bed', 'wardrobe']);
+  await look(b, 'B', ['wall', 'clock', 'window', 'question', 'phone', 'newspaper']);
+
+  // 2.1 on both screens
+  for (const p of [a, b]) { assert.equal(await text(p, '#puzzle'), 'Puzzle 1'); await tap(p, 'box'); await type(p, '125', keyboard); await closed(p); }
+  assert.equal(await text(b, '#puzzle'), 'Puzzle 3');
+  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  assert.ok((await text(b, '.obj[data-id="phone"]')).includes(today));
+  await shot(b, 'r2-B-after-box');
+  await look(a, 'A', ['calendar']); await look(b, 'B', ['phone', 'newspaper']);
+
+  // 2.2: 9:40 is the false finish
+  await tap(a, 'clock');
+  const step = async (t, key, n) => { for (let i = 0; i < n; i++) await (keyboard ? a.keyboard.press(key) : a.click(`.clock-steps >> text="${t}"`)); };
+  await step('− 1 hour', 'ArrowDown', 2); await step('− 5 min', 'ArrowLeft', 4);
+  assert.equal(await text(a, '.clock-read'), '9:40');
+  await (keyboard ? a.keyboard.press('Enter') : send(a));
+  assert.ok(await a.$('.dial.half'));
+  await a.waitForTimeout(600); await shot(a, 'r2-A-clock-false'); await a.waitForTimeout(1300);
+  assert.equal(await text(a, '.clock-read'), '9:40', 'the hands stay');
+  await step('+ 5 min', 'ArrowRight', 3);
+  await (keyboard ? a.keyboard.press('Enter') : send(a)); await closed(a);
+  await look(a, 'A', ['clock', 'picturecard']);
+
+  // 2.3
+  await tap(b, 'board'); await type(b, '5623', keyboard); await closed(b);
+  await reload(b);
+  await look(b, 'B', ['repairbook', 'photo', 'notes']);
+
+  // 2.4: a wrong place, then take it back
+  await tap(a, 'glove');
+  const hide = async (thing, place) => { await choose(a, thing); await choose(a, place); };
+  await hide('Ring', 'Sink'); await hide('Coin', 'Lamp'); await hide('Photograph', 'Mirror'); await hide('Glove', 'Bed');
+  await shot(a, 'r2-A-hide');
+  await send(a); assert.ok(await a.$('.wrong')); await a.waitForTimeout(600);
+  await choose(a, 'Glove'); await choose(a, 'Glove');
+  await send(a); await closed(a);
+  assert.equal(await has(a, 'ring'), false);
+  assert.ok(await has(a, 'glove'));
+  await look(a, 'A', ['guestlist', 'key', 'wardrobe']);
+  assert.equal(await text(a, '#puzzle'), 'Puzzle 6');
+
+  // 2.5
+  await tap(b, 'phone');
+  assert.ok((await text(b, '#dialog h2')).includes(today));
+  await choose(b, 'Mr Crane'); await choose(b, '314'); await shot(b, 'r2-B-phone-lock');
+  await send(b); await b.waitForTimeout(600);
+  await choose(b, 'Miss Vale'); await send(b); await closed(b);
+  await look(b, 'B', ['recording', 'key']);
+  await shot(b, 'r2-B-all'); await shot(a, 'r2-A-all');
+
+  // 2.6 on both screens
+  for (const [p, who] of [[a, 'A'], [b, 'B']]) {
+    await tap(p, 'door'); await type(p, '413251', keyboard);
+    assert.ok(await p.$('.note.false')); await p.waitForTimeout(1900);
+    await type(p, '413362', keyboard);
+    await p.waitForSelector('.dialog.ending'); await shot(p, `r2-${who}-ending`);
+    assert.match(await text(p, '#dialog'), /Stay and help your friend/);
+  }
+  assert.equal(await text(b, '.headline'), 'GUEST VANISHES FROM ROOM 313.');
+  await b.waitForSelector('.headline.changed'); await b.waitForTimeout(1300);
+  assert.equal(await text(b, '.headline'), 'GUEST WALKS OUT OF ROOM 313 AT 9:40, LAUGHING.');
+  await shot(b, 'r2-B-ending-changed');
+  await close(b); await look(b, 'B', ['newspaper']);
+  await b.click('#help'); assert.equal(await b.locator('.choice').count(), 6); await shot(b, 'r2-B-help');
+  await a.context().close(); await b.context().close();
+  console.log('ok  room 2 at', size, keyboard ? '(keyboard)' : '(touch)');
+}
+
+const RUN = { extras };
+for (const size in SIZES) {
+  RUN['room1-' + size] = () => playRoom1(size, size === 'laptop');
+  RUN['room2-' + size] = () => playRoom2(size, size === 'laptop');
+}
 const results = await Promise.allSettled(PARTS.map(name => RUN[name]()));
 await browser.close();
 results.forEach((r, i) => { if (r.status === 'rejected') problems.push(`${PARTS[i]}: ${r.reason.stack}`); });

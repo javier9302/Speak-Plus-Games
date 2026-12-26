@@ -8,8 +8,8 @@ This is not the older `escape-room/` game (one file, 10 game numbers). They shar
 
 | Milestone | State |
 | --- | --- |
-| 1. Engine and Room 1 (The Night Train) | Built, waiting for the test with students |
-| 2. Room 2 | Not started |
+| 1. Engine and Room 1 (The Night Train) | Approved |
+| 2. Room 2 (Room 313) | Built, waiting for approval |
 | 3. Room 3 | Not started |
 | 4. Art support check | Not started (images are already supported in the data) |
 
@@ -23,7 +23,7 @@ This is not the older `escape-room/` game (one file, 10 game numbers). They shar
 
 - `js/rooms/roomN.js`: all the text, positions, answers and hints of a room. A new room also needs its `<script>` line in the three pages.
 - `js/engine.js`: rules (progress, reveals, three wrong answers = 20 s rest, hints, saving). No DOM.
-- `js/locks.js`: lock types `digits`, `letters`, `order`.
+- `js/locks.js`: lock types `digits`, `letters`, `order` (levers), `clock` (hands), `place` (objects in places), `pick` (one choice per group).
 - `js/views.js`: close-up drawings and the lamp and gauge timing.
 - `js/game.js`: the play page.
 
@@ -31,11 +31,11 @@ This is not the older `escape-room/` game (one file, 10 game numbers). They shar
 
 `{ id, x, y, w, h, start, lock?, blink?, states }` in a scene of 1600 × 900. `start` is the first state, or `'hidden'`. An object with no `view` and no `lock` is decoration.
 
-Each state: `label`, `view` (the close-up), and optionally `image` (a path such as `art/room1/door.png`; without it, a grey box with the label), `big`, `tilt`, `labelAt`, `noLock` (the lock cannot be used yet).
+Each state: `label`, `view` (the close-up), and optionally `image` (a path such as `art/room1/door.png`; without it, a grey box with the label), `big`, `tilt`, `labelAt`, `noLock` (the lock cannot be used yet), `same` (the partner sees the same close-up on purpose). `{date}` in a text becomes the real date of the device.
 
 ### Locks
 
-`{ id, puzzle, type, title, prompt, answer, falseAnswer?, falseText?, note?, reveal?, set?, effect?, message?, last? }`. `reveal` shows hidden objects, `set` changes the state of objects, `note` is only for the teacher page. What is visible is always worked out from the opened locks.
+`{ id, puzzle, type, title, prompt, answer, falseAnswer?, falseText?, note?, reveal?, set?, effect?, message?, last? }`. `reveal` shows hidden objects, `set` changes the state of objects, `note` is only for the teacher page, `button` is the word on the check button. An object already on the screen can also be in `reveal`: it gets a “New” badge. What is visible is always worked out from the opened locks.
 
 Progress is saved in localStorage as `escape-rooms-v1-<room>-<player>`.
 
@@ -43,5 +43,5 @@ Progress is saved in localStorage as `escape-rooms-v1-<room>-<player>`.
 
 ```
 node escape-rooms/tests/logic.mjs    # plain Node, no packages
-node escape-rooms/tests/play.mjs     # both players in Chromium (Playwright), about 30 s
+node escape-rooms/tests/play.mjs     # both players in Chromium (Playwright), about 45 s; add `room2-phone` to run one part
 ```

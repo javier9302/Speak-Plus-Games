@@ -35,10 +35,10 @@
   // Grey box with a label, or the picture of this state if the data has one
   function fill(node, st) {
     node.textContent = '';
-    const label = el('span', { class: 'obj-label' }, st.label);
+    const label = el('span', { class: 'obj-label' }, V.words(st.label));
     if (!st.image) { node.append(label); return; }
     node.classList.add('has-image');
-    node.append(el('img', { src: st.image, alt: st.label, draggable: 'false',
+    node.append(el('img', { src: st.image, alt: V.words(st.label), draggable: 'false',
       onerror() { node.classList.remove('has-image'); this.replaceWith(label); } }));
   }
 
@@ -108,7 +108,7 @@
     scene.style.visibility = opts.stay ? 'hidden' : ''; // nothing to read before the game starts
     dialog.className = 'dialog ' + (opts.cls || '');
     dialog.textContent = '';
-    const head = el('div', { class: 'dialog-head' }, el('h2', { id: 'dialog-title' }, title));
+    const head = el('div', { class: 'dialog-head' }, el('h2', { id: 'dialog-title' }, V.words(title)));
     if (!opts.stay) head.append(el('button', { class: 'btn close', type: 'button', onclick: closeDialog }, 'Close'));
     dialog.append(head, ...[content].flat(2));
     overlay.hidden = false;
@@ -214,8 +214,8 @@
 
     controls = L.TYPES[lock.type].build(lock, { el, submit, clearNote });
     openDialog(lock.title, [
-      el('p', { class: 'prompt' }, lock.prompt),
-      el('div', { class: 'lock-top' }, dial, controls.top),
+      lock.button ? '' : el('p', { class: 'prompt' }, lock.prompt),
+      el('div', { class: 'lock-top' }, dial, lock.button ? el('p', { class: 'prompt-in' }, lock.prompt) : '', controls.top),
       note, controls.body,
     ], {
       cls: 'lock lock-' + lock.type, lock,
@@ -239,8 +239,12 @@
     state.endSeen = true; save();
     const s = Math.round((state.finishedAt - state.startedAt) / 1000);
     const fact = (name, value) => el('div', {}, el('dt', {}, name), el('dd', {}, String(value)));
+    // A newspaper headline that changes while the player reads it
+    const news = screen.endingNews, headline = news && el('p', { class: 'headline', 'aria-live': 'polite' }, news.before);
+    if (news) setTimeout(() => { headline.classList.add('changed'); headline.textContent = news.after; }, 2800);
     openDialog('You are out!', [
-      el('p', { class: 'story' }, screen.ending),
+      screen.ending ? el('p', { class: 'story' }, screen.ending) : '',
+      headline || '',
       screen.partnerMayBeLocked ? el('p', { class: 'stay' }, 'Your door is open. Stay and help your friend.') : '',
       el('dl', { class: 'stats' },
         fact('Time', `${Math.floor(s / 60)} min ${s % 60} s`),

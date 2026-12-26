@@ -33,7 +33,7 @@ for (const { r, screen, name } of screens) {
     assert.equal(ids.size, screen.objects.length);
     for (const l of screen.locks) {
       for (const id of [...(l.reveal || []), ...Object.keys(l.set || {})]) assert.ok(ids.has(id), `${l.id} → ${id}`);
-      for (const [id, st] of Object.entries(l.set || {})) assert.ok(screen.objects.find(o => o.id === id).states[st]);
+      for (const [id, st] of Object.entries(l.set || {})) assert.ok(st === 'hidden' || screen.objects.find(o => o.id === id).states[st]);
     }
     const s = E.newState();
     for (let i = 0; i < screen.locks.length; i++) {
@@ -44,7 +44,7 @@ for (const { r, screen, name } of screens) {
     }
     assert.equal(s.finishedAt, 1000);
     assert.equal(E.currentPuzzle(screen, s), 0);
-    for (const o of screen.objects) assert.notEqual(E.objectState(screen, s, o), 'hidden', o.id);
+    for (const o of screen.objects.filter(o => o.start === 'hidden')) assert.notEqual(E.objectState(screen, s, o), 'hidden', o.id);
   });
   test(`${name}: every puzzle has three hints, objects fit the scene and can be touched on a phone`, () => {
     for (const l of screen.locks) assert.equal(r.hints[l.puzzle].length, 3);
@@ -59,7 +59,7 @@ for (const { r, screen, name } of screens) {
 
 test('the two players never see the same clue', () => {
   for (const r of Object.values(rooms)) {
-    const clues = p => r.players[p].objects.flatMap(o => Object.values(o.states)).filter(s => s.view && s.view.type !== 'ending').map(s => JSON.stringify(s.view));
+    const clues = p => r.players[p].objects.flatMap(o => Object.values(o.states)).filter(s => s.view && !s.same && s.view.type !== 'ending').map(s => JSON.stringify(s.view));
     const a = new Set(clues('A'));
     assert.deepEqual(clues('B').filter(c => a.has(c)), []);
   }
@@ -131,6 +131,66 @@ test('hints open one at a time and stop at three', () => {
     const car = view(A, 'sign').digit;
     assert.equal(car + view(B, 'plate', 'loose').digit, lock(A, 'door').answer);
     assert.equal(car + view(B, 'plate', 'fixed').digit, lock(A, 'door').falseAnswer);
+  });
+}
+
+// ---------- Room 2 ----------
+{
+  const { A, B } = rooms[2].players;
+  const obj = (p, id) => p.objects.find(o => o.id === id);
+  const view = (p, id, st) => (obj(p, id).states[st] || Object.values(obj(p, id).states)[0]).view;
+  const lock = (p, id) => p.locks.find(l => l.id === id);
+
+  test('2.1 exactly the three listed things are different', () => {
+    const list = view(A, 'list').text.split('\n').map(l => l.split(/\s+/));
+    const inB = n => view(B, n === 'wallpaper' ? 'wall' : n);
+    const different = list.filter(([, n]) => JSON.stringify(view(A, n)) !== JSON.stringify(inB(n))).map(([i]) => i).join('');
+    assert.equal(list.length, 6);
+    assert.equal(different, lock(A, 'box').answer);
+    assert.equal(different, lock(B, 'box').answer);
+  });
+  test('both rooms have the same layout', () => {
+    for (const id of ['clock', 'painting', 'mirror', 'window', 'lamp', 'bed', 'sink', 'stove', 'box', 'door']) {
+      const at = p => ['x', 'y', 'w', 'h'].map(k => obj(p, id)[k]).join();
+      assert.equal(at(A), at(B), id);
+    }
+  });
+  test('2.2 the newspaper time is the false finish, and 15 minutes more is the answer', () => {
+    const real = 8 * 60 + 75 + 25, time = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    assert.equal(time(real), lock(A, 'clock').falseAnswer);
+    assert.equal(time(real + 15), lock(A, 'clock').answer);
+    assert.match(view(B, 'clock').tag, /15 minutes fast/);
+  });
+  test('2.3 the pictures give the numbers in the same places', () => {
+    const pics = view(A, 'wallpaper').rows.flat(), nums = view(B, 'wall').rows.flat();
+    assert.equal(new Set(pics).size, 12);
+    assert.equal(nums.length, 12);
+    for (const p of pics) assert.ok(V.ICONS[p], p);
+    assert.equal(view(A, 'picturecard').rows[0].map(p => nums[pics.indexOf(p)]).join(''), lock(B, 'board').answer);
+  });
+  test('2.4 only the right places open it, in any order; the glove must stay', () => {
+    const l = lock(A, 'hide'), go = v => Locks.check(l, v);
+    assert.equal(go('photograph:mirror,ring:sink,coin:lamp'), 'open');
+    for (const v of ['', 'ring:sink,coin:lamp', l.answer + ',glove:bed', 'ring:sink,coin:window,photograph:mirror']) assert.equal(go(v), 'wrong', v);
+  });
+  test('2.5 the clues have exactly one solution', () => {
+    const l = lock(B, 'phone'), [guests, numbers] = l.groups.map(g => g.options), found = [];
+    for (const r of permutations(numbers)) for (const d of permutations(['tea', 'coffee', 'milk', 'wine'])) {
+      const room = n => r[guests.indexOf(n)], drink = n => d[guests.indexOf(n)], inRoom = n => d[r.indexOf(n)];
+      if (drink('Dr Moss') === 'milk' && !['tea', 'coffee'].includes(drink('Lady Finch')) && +room('Miss Vale') > +room('Dr Moss')
+        && inRoom('311') === 'tea' && inRoom('315') === 'wine') found.push(`${guests[d.indexOf('coffee')]}, ${r[d.indexOf('coffee')]}`);
+    }
+    assert.deepEqual(found, [l.answer]);
+  });
+  test('2.6 the teeth give the false finish, and one more line on the old half gives the answer', () => {
+    const a = view(A, 'key').teeth, b = view(B, 'key').teeth;
+    for (const p of [A, B]) {
+      assert.equal([...a, ...b].join(''), lock(p, 'door').falseAnswer);
+      assert.equal([...a, ...b.map(n => n + 1)].join(''), lock(p, 'door').answer);
+    }
+  });
+  test('the menu, title and intro do not tell the secret', () => {
+    for (const p of [A, B]) assert.doesNotMatch([rooms[2].name, p.place, p.intro].join(' '), /19\d\d|today|year|same|past/i);
   });
 }
 

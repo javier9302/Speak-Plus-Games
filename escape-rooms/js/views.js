@@ -1,6 +1,8 @@
 // Close-ups: one drawing function per view type. All words and numbers come from the room data.
 (function (root) {
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // {date} in the room data is the real date of this device
+  const words = s => String(s).replace('{date}', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+  const esc = s => words(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // --- Things that change with time (no DOM, so the tests can check them) ---
   // Milliseconds. One short flash + gap is 1.1 s: always slower than 2 flashes per second.
@@ -25,6 +27,45 @@
   // --- Drawings ---
   const STAR = '<path d="M0-24 6-8 23-7 10 4 14 21 0 11-14 21-10 4-23-7-6-8Z" class="ink"/>';
   const MOON = '<path d="M8-23A23 23 0 1 0 20 12 19 19 0 0 1 8-23Z" class="ink"/>';
+  const ICONS = {
+    star: STAR, moon: MOON,
+    leaf: '<path d="M-19 19C-27-9-4-26 23-23 26 4 9 27-19 19Z" class="ink"/><path d="M-27 27 12-12M-9 9V-6M-9 9H6" class="cut"/>',
+    fish: '<path d="M-27-14-10-3Q4-18 26 0 4 18-10 3L-27 14Z" class="ink"/><circle cx="14" cy="-3" r="2.6" class="hole"/>',
+    key: '<circle cx="-14" r="10" class="line fat"/><path d="M-4 0H25M14 0V11M23 0V11" class="line fat"/>',
+    sun: '<circle r="11" class="ink"/><path d="M0-17V-26M0 17V26M-17 0H-26M17 0H26M12-12 18-18M-12-12-18-18M12 12 18 18M-12 12-18 18" class="line"/>',
+    bird: '<path d="M-28-4-13 2Q-8-6 3-8 4-20 14-20 22-19 22-12L29-9 21-6Q20 12 2 13-14 13-28-4Z" class="ink"/><circle cx="15" cy="-13" r="2.2" class="hole"/><path d="M0 12V23M7 12V23" class="line"/>',
+    crown: '<path d="M-24 18V-14L-11 2 0-21 11 2 24-14V18Z" class="ink"/><path d="M-24 10H24" class="cut"/>',
+    cup: '<path d="M-21-8H11V8Q11 20-1 20H-9Q-21 20-21 8Z" class="ink"/><path d="M11-3H16Q23-3 23 4T16 11H10M-11-14Q-15-19-11-24M1-14Q-3-19 1-24" class="line"/>',
+    hand: '<path d="M-11 6V-14M-3 2V-21M5 2V-20M13 5V-13M-9 13-21 1" class="line finger"/><path d="M-14 3H16V14Q14 26 2 26-9 26-14 14Z" class="ink"/>',
+    bell: '<path d="M-23 14C-12 6-16-19 0-21 16-19 12 6 23 14Z" class="ink"/><circle cy="20" r="5" class="ink"/><circle cy="-23" r="3.5" class="ink"/>',
+    tree: '<path d="M-4 0H4V26H-4Z" class="ink"/><circle cy="-13" r="12" class="ink"/><circle cx="-11" cy="-2" r="11" class="ink"/><circle cx="11" cy="-2" r="11" class="ink"/>',
+  };
+
+  // Clock face for "h:mm"
+  function clockSVG(time) {
+    const [h, m] = time.split(':').map(Number);
+    let marks = '';
+    for (let i = 0; i < 60; i += 5) {
+      const a = i * Math.PI / 30;
+      marks += `<path d="M0-94V-86" transform="rotate(${i * 6})" class="line"/><text class="t" font-size="22" text-anchor="middle" x="${(70 * Math.sin(a)).toFixed(1)}" y="${(8 - 70 * Math.cos(a)).toFixed(1)}">${i / 5 || 12}</text>`;
+    }
+    return `<svg viewBox="-104 -104 208 208" role="img" aria-label="Clock: ${time}"><circle r="100" class="paper"/>${marks}
+      <path d="M0 8V-46" transform="rotate(${h % 12 * 30 + m / 2})" class="line hour"/><path d="M0 12V-80" transform="rotate(${m * 6})" class="line minute"/><circle r="7" class="ink"/></svg>`;
+  }
+
+  // Half of a key: each tooth is a stack of lines to count. The two halves fit together in the middle.
+  function keySVG(v) {
+    const left = v.half === 'left', x0 = left ? 190 : 40;
+    const teeth = v.teeth.map((n, i) => {
+      const x = x0 + i * 110;
+      return Array.from({ length: n }, (_, k) => `<rect x="${x}" y="${104 + k * 32}" width="64" height="32" class="fill"/>`).join('');
+    }).join('');
+    const shaft = left ? '<circle cx="78" cy="78" r="58" class="line thick"/><path d="M134 54H500L488 78 500 104H134Z" class="fill"/>'
+      : '<path d="M12 54H380V104H12L0 78Z" class="fill"/>';
+    return `<svg class="${v.rusty ? 'rusty' : ''}" viewBox="${left ? '10 14 500 260' : '-6 40 396 232'}" role="img" aria-label="${left ? 'Left' : 'Right'} half of a key. Lines on each tooth, from left to right: ${v.teeth.join(', ')}">
+      <defs><pattern id="rust" width="13" height="13" patternUnits="userSpaceOnUse"><rect width="13" height="13" fill="#e3c3a4"/><circle cx="3" cy="4" r="1.8" fill="#8a4a1c"/><circle cx="9" cy="10" r="1.3" fill="#8a4a1c"/></pattern></defs>${teeth}${shaft}</svg>`;
+  }
+
   function suitcaseSVG(s) {
     const straps = s.straps === 1 ? [148] : [30, 156]; // one strap on the right, or one on each side
     const handle = s.handle === 'round' ? '<path d="M70 46A30 34 0 0 1 130 46" class="line thick"/>'
@@ -82,6 +123,18 @@
     suitcases(v, box) {
       box.innerHTML = `<div class="cases">${v.items.map((s, i) => `<div class="case">${v.numbered ? `<b>${i + 1}</b>` : ''}${suitcaseSVG(s)}</div>`).join('')}</div>`;
     },
+    // Rows of pictures (names from ICONS) or numbers
+    grid(v, box) {
+      const cell = c => ICONS[c] ? `<svg viewBox="-32 -32 64 64" role="img" aria-label="${esc(c)}">${ICONS[c]}</svg>` : `<span>${esc(c)}</span>`;
+      box.innerHTML = `<div class="grid-view">${v.caption ? `<p>${esc(v.caption)}</p>` : ''}<div class="grid${v.pencil ? ' pencil' : ''}" style="--cols:${v.rows[0].length};--rows:${v.rows.length}">${v.rows.flat().map(c => `<div>${cell(c)}</div>`).join('')}</div></div>`;
+    },
+    clock(v, box) {
+      box.innerHTML = `<div class="clock-view">${clockSVG(v.time)}${v.caption || v.tag ? `<div>${v.caption ? `<p>${esc(v.caption)}</p>` : ''}${v.tag ? `<p class="tag">${esc(v.tag)}</p>` : ''}</div>` : ''}</div>`;
+    },
+    key(v, box) { box.innerHTML = keySVG(v); },
+    news(v, box) {
+      box.innerHTML = `<div class="paper-text news"><p>${esc(v.date)}</p><h3>${esc(v.headline)}</h3>${v.text ? `<p>${esc(v.text)}</p>` : ''}</div>`;
+    },
     map(v, box) { box.innerHTML = mapSVG(v); },
     plate(v, box) { box.innerHTML = plateHTML(v); },
     bars(v, box) {
@@ -99,5 +152,5 @@
     },
   };
 
-  root.EscapeViews = { VIEWS, BLINK, blinkSteps, blinkOn, gaugeAt };
+  root.EscapeViews = { VIEWS, ICONS, words, clockSVG, BLINK, blinkSteps, blinkOn, gaugeAt };
 })(typeof window !== 'undefined' ? window : globalThis);

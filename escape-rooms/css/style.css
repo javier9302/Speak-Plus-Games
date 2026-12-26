@@ -127,6 +127,7 @@ button.obj:focus-visible{outline-width:10px}
 
 /* Locks */
 .lock-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.prompt-in{margin:0;flex:0 1 auto;max-width:460px}
 .dial{flex:none;width:78px;height:78px;border:6px solid var(--ink);border-radius:50%;background:var(--box);display:flex;align-items:center;justify-content:center}
 .dial span{width:12px;height:48px;border-radius:6px;background:var(--ink)}
 .slots{display:flex;gap:8px;padding:4px}
@@ -153,6 +154,50 @@ button.obj:focus-visible{outline-width:10px}
 .lever-name{font-size:24px;font-weight:700}
 .lever-n{font-size:18px}
 .lock-order .dial{display:none}
+
+/* Clock, hiding places and pickers */
+.clock-read{margin:0;font-size:32px;font-weight:700;min-width:90px}
+.clock-set{display:flex;align-items:center;justify-content:center;gap:28px}
+.clock-face svg,.clock-view svg{display:block;width:min(300px,calc(100vh - 330px));min-width:190px}
+.clock-face .paper,.clock-view .paper{fill:#fff;stroke:var(--ink);stroke-width:5}
+.clock-face .line,.clock-view .line{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.clock-face .hour,.clock-view .hour{stroke-width:10}.clock-face .minute,.clock-view .minute{stroke-width:6}
+.clock-face .t{fill:var(--ink);font-family:var(--font);font-weight:600}
+.clock-steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.clock-steps .btn{min-height:56px}
+.clock-view{display:flex;align-items:center;justify-content:center;gap:30px;font-size:26px}
+.view .clock-view svg{width:min(340px,calc(100vh - 110px));flex:none}
+.clock-view p{margin:8px 0}
+.clock-view .tag{border:3px solid var(--ink);border-radius:6px;padding:10px 16px;font-weight:600}
+.choice-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.choice-row.places{grid-template-columns:repeat(6,1fr);margin-top:16px}
+.choice-label{margin:8px 0 4px;font-weight:700}
+.choice-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:6px 4px;border:2px solid var(--line);border-radius:10px;background:#f1f2f3;font-size:20px;font-weight:600;line-height:1.2}
+.choice-btn span{font-size:18px;font-weight:400}
+.choice-btn.item{min-height:84px}
+.choice-btn.done{border-color:var(--ink);background:#fff}
+.choice-btn[aria-pressed=true]{border:5px solid var(--main);background:#fff}
+.places .choice-btn:disabled{opacity:.5}
+
+/* Pictures, numbers, newspaper, key */
+.grid-view{width:100%}
+.grid-view>p{margin:0 0 10px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);max-width:calc(150px*var(--cols));margin:auto;border:3px solid var(--ink)}
+.grid div{display:flex;align-items:center;justify-content:center;height:min(140px,calc((100vh - 170px)/var(--rows)));border:1px solid var(--line)}
+.grid svg{width:auto;height:76%}
+.grid svg .line{stroke-linecap:round;stroke-linejoin:round}
+.grid svg .fat{stroke-width:7}.grid svg .finger{stroke-width:6.5}
+.grid svg .cut{fill:none;stroke:#fff;stroke-width:2.5}.grid svg .hole{fill:#fff}
+.grid span{font-size:52px;font-weight:600}
+.pencil span{color:#4b5058;font-style:italic}
+.view-key svg{max-width:640px}
+.view svg.rusty .fill{fill:url(#rust)}
+.news h3,.headline{font-family:Georgia,"Times New Roman",serif;font-weight:700;line-height:1.2}
+.news h3{font-size:36px;margin:4px 0 10px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:8px 0}
+.news p{font-size:26px}
+.headline{font-size:32px;min-height:110px;margin:8px 0;padding:12px 16px;border:3px solid var(--ink);display:flex;align-items:center}
+.headline.changed{animation:headline 1.2s ease-out}
+@keyframes headline{from{opacity:0}to{opacity:1}}
 
 #rotate{display:none}
 @media (orientation:portrait) and (max-width:600px){
@@ -181,6 +226,16 @@ button.obj:focus-visible{outline-width:10px}
   .sign{padding:14px}
   .sign-word,.sign-plate{font-size:90px}
   .biglamp svg{width:calc(100vh - 140px)}
+  .clock-face svg{width:min(210px,calc(100vh - 188px));min-width:0}
+  .clock-read{font-size:26px}
+  .clock-view{font-size:22px}
+  .choice-btn{min-height:48px}.choice-btn.item{min-height:66px}.choice-row.places{margin-top:12px}
+  .choice-label{margin:4px 0 2px}
+  .grid div{height:calc((100vh - 130px)/var(--rows));max-height:130px}
+  .grid span{font-size:40px}
+  .grid-view>p{margin-bottom:4px}
+  .news h3{font-size:25px;padding:4px 0;margin:2px 0 6px}.news p{font-size:21px}
+  .headline{font-size:25px;min-height:76px;margin:4px 0;padding:6px 12px}
   .lever-slot{height:96px}.lever.pulled .lever-arm{top:58px}
 }
 @media (prefers-reduced-motion:reduce){
