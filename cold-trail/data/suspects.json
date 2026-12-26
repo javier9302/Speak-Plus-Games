@@ -1,5 +1,5 @@
 {
- "_help": "20 suspects. Each option appears exactly 5 times and no two suspects share more than 2 traits, so any 3 traits identify one person. clues: [easy texts, difficult texts] for each option. Optional portraits: NN.webp in assets/suspects/; with pictures false the game draws them.",
+ "_help": "20 suspects. Each option appears exactly 5 times and no two suspects share more than 2 traits, so any 3 traits identify one person. clues: [easy texts, difficult texts, starter texts] for each option. Optional portraits: NN.webp in assets/suspects/; with pictures false the game draws them.",
  "pictures": true,
  "traits": {
   "hair": "Hair color",
@@ -225,6 +225,10 @@
     [
      "Hair as dark as coal, though it may have been the lighting.",
      "I took them for a crow at first, from behind. All that dark hair above a dark coat."
+    ],
+    [
+     "They have black hair.",
+     "Their hair is black."
     ]
    ],
    "blond": [
@@ -235,6 +239,10 @@
     [
      "Hair the colour of straw at the end of summer.",
      "From a distance I thought they were wearing a gold cap. It was their own hair."
+    ],
+    [
+     "They have blond hair.",
+     "Their hair is blond. It is yellow, like the sun."
     ]
    ],
    "red": [
@@ -245,6 +253,10 @@
     [
      "You could have spotted that head across a football stadium. Like a small fire, it was.",
      "My daughter whispered, ‘Look, a fox!’ She meant the hair, and I had to apologise."
+    ],
+    [
+     "They have red hair.",
+     "Their hair is red."
     ]
    ],
    "silver": [
@@ -255,6 +267,10 @@
     [
      "The hair had lost its colour long ago, yet they took the stairs two at a time.",
      "They had the sort of hair you expect on a grandparent, metallic almost, and it rather suited them."
+    ],
+    [
+     "They have silver hair.",
+     "Their hair is silver, but they are not very old."
     ]
    ]
   },
@@ -267,6 +283,10 @@
     [
      "They asked for the time and then corrected me, having pulled something round out of their waistcoat on a chain.",
      "I heard a small lid click shut every few minutes. Click. As if they were late for something."
+    ],
+    [
+     "They have an old pocket watch.",
+     "They look at a pocket watch, not at a phone."
     ]
    ],
    "scarf": [
@@ -277,6 +297,10 @@
     [
      "Something silk was knotted at the throat, far too fine for this weather.",
      "They complained about the draught, and adjusted the thing around their neck. It must have cost more than my coat."
+    ],
+    [
+     "They wear a silk scarf.",
+     "They have a red silk scarf."
     ]
    ],
    "glasses": [
@@ -287,6 +311,10 @@
     [
      "They peered at the menu, sighed, and hunted through every pocket for two little circles of glass.",
      "The light caught their eyes and all I saw was two bright coins, perfectly round."
+    ],
+    [
+     "They wear round glasses.",
+     "They have glasses. The glasses are round."
     ]
    ],
    "gloves": [
@@ -297,6 +325,10 @@
     [
      "You won’t find any fingerprints, I’m afraid. They never once uncovered their hands.",
      "We shook hands, and it was like shaking hands with an expensive armchair."
+    ],
+    [
+     "They wear leather gloves.",
+     "They have brown leather gloves on their hands."
     ]
    ]
   },
@@ -309,6 +341,10 @@
     [
      "They were replaying some old match on a board the size of a postcard, and muttering that the queen had been careless.",
      "They looked at my floor, all black and white squares, and said, ‘Knight takes bishop,’ to nobody."
+    ],
+    [
+     "They like chess.",
+     "They play chess every day."
     ]
    ],
    "diving": [
@@ -319,6 +355,10 @@
     [
      "They kept pinching their nose and swallowing, out of habit. Down there, they said, you learn to be patient with your ears.",
      "They told me the best silence in the world begins at about thirty metres, provided your tank is full."
+    ],
+    [
+     "They like scuba diving.",
+     "They go scuba diving every summer."
     ]
    ],
    "birds": [
@@ -329,6 +369,10 @@
     [
      "They hushed me in the middle of a sentence and pointed at a tree. Then they wrote something in a tiny notebook, in Latin.",
      "They’d been up since four, lying in wet grass with a pair of binoculars, and called it the best morning of the year."
+    ],
+    [
+     "They like birdwatching.",
+     "They love birds. Birdwatching is their hobby."
     ]
    ],
    "violin": [
@@ -339,6 +383,10 @@
     [
      "There was a red mark under the left side of the jaw, the kind you get from years of practice, and the fingertips were hard.",
      "They winced at our café musician and said the poor man’s strings needed changing, all four of them."
+    ],
+    [
+     "They play the violin.",
+     "They have a violin, and they play it every night."
     ]
    ]
   },
@@ -351,6 +399,10 @@
     [
      "Our cook warned them. They finished the plate, wiped their eyes, and asked whether that was really the strongest we had.",
      "They travel with their own little tin of chilli and cumin, and don’t trust anyone else’s."
+    ],
+    [
+     "They love spicy curry.",
+     "Their favorite food is spicy curry."
     ]
    ],
    "chocolate": [
@@ -361,6 +413,10 @@
     [
      "They snapped off one square, wrapped up the rest and said that anything under seventy per cent was for children.",
      "They turned down our cakes as too sweet, and took something black and bitter out of a coat pocket instead."
+    ],
+    [
+     "They love dark chocolate.",
+     "They always eat dark chocolate."
     ]
    ],
    "oysters": [
@@ -371,6 +427,10 @@
     [
      "They left a plate of empty shells and half a lemon, and nothing else but a very good tip.",
      "They asked which month it was, counted the letters, and only then ordered lunch, raw and on ice."
+    ],
+    [
+     "They love oysters.",
+     "They always eat oysters. Oysters come from the sea."
     ]
    ],
    "olives": [
@@ -381,6 +441,10 @@
     [
      "I found a neat row of little stones along the edge of the saucer. They hadn’t touched the bread.",
      "They asked the barman to forget the drink and just bring what usually sits at the bottom of the glass, a whole dish of them."
+    ],
+    [
+     "They love green olives.",
+     "They always eat green olives."
     ]
    ]
   }

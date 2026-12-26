@@ -11,6 +11,8 @@ eq(D.cities.length, 40, 'cities'); eq(D.suspects.suspects.length, 20, 'suspects'
 const bare = c => c.country.replace(/^the /, '');
 for (const c of D.cities) {
   eq(c.easy.length, 4, c.id + ' easy clues');
+  eq(c.starter.clues.length, 2, c.id + ' starter clues');
+  for (const t of c.starter.clues) { if (t.split(/[.!?] /).some(x => x.split(' ').length > 18)) fail(`${c.id} starter clue is too long: ${t}`); if (t.includes(c.name)) fail(`${c.id} names itself: ${t}`); }
   for (const t of [...c.easy, c.arrive]) for (const w of [c.name, bare(c)]) if (t.toLowerCase().includes(w.toLowerCase())) fail(`${c.id} names itself: ${t}`);
 }
 const ids = D.cities.map(c => c.id);
@@ -29,18 +31,21 @@ for (const a of D.suspects.suspects) for (const b of D.suspects.suspects) if (a 
 // The week
 eq(E.WEEK, 92, 'hours'); eq(E.clock(0), { day: 'Monday', time: '9:00' }, 'start'); eq(E.clock(13), { day: 'Tuesday', time: '8:00' }, 'night');
 eq(E.clock(92), { day: 'Sunday', time: '17:00' }, 'end');
-eq(E.readCode(' e k7m2p '), 'E-K7M2P', 'code'); eq(E.readCode('X-12345'), null, 'bad code');
+eq(E.readCode(' e k7m2p '), 'E-K7M2P', 'code'); eq(E.readCode('X-12345'), null, 'bad code'); eq(E.levelOf(E.readCode('s-abcde')), 'starter', 'starter code');
 
+for (const [k, v] of Object.entries(D.story)) if (v.easy && !v.starter) fail(`story.${k} has no starter text`);
+// The same codes must keep giving the same cases: teachers have already handed them out.
+eq(E.makeCase(D, 'E-K7M2P').stops.map(s => s.city), ['seo', 'kat', 'mar', 'ban', 'mon'], 'E-K7M2P'); eq(E.makeCase(D, 'D-QW9XZ').thief, 7, 'D-QW9XZ');
 // Cases
-const visits = {}, thieves = {}; let most = { easy: 0, hard: 0 };
+const visits = {}, thieves = {}; let most = { starter: 0, easy: 0, hard: 0 };
 for (let n = 0; n < 12000; n++) {
-  const level = n % 2 ? 'hard' : 'easy', code = E.newCode(level), C = E.makeCase(D, code);
+  const level = ['starter', 'easy', 'hard'][n % 3], code = E.newCode(level), C = E.makeCase(D, code);
   const bad = E.checkCase(D, C); if (bad.length) fail(code + ' ' + bad.join('; '));
   if (n % 40 === 0) eq(E.makeCase(D, code), C, 'same code, same case');
   C.stops.forEach(s => { visits[s.city] = (visits[s.city] || 0) + 1; }); thieves[C.thief] = 1;
   // Play it perfectly, asking everybody: it must fit in the week with room for the promised mistakes.
   const S = E.start(code);
-  const spare = level === 'easy' ? 2 : 1;
+  const spare = { starter: 3, easy: 2, hard: 1 }[level];
   for (let i = 0; i < C.stops.length; i++) {
     for (const p of [0, 1, 2]) if (!E.interview(D, C, S, p)) fail(code + ' too late');
     if (i < spare) {
@@ -65,4 +70,4 @@ eq(Object.keys(visits).length, 40, 'every city is used'); eq(Object.keys(thieves
   const L = E.start(code); L.at = 4; L.hours = 86; [0, 1, 2].forEach(i => E.interview(D, C, L, i)); eq(E.checkTime(C, L), 'open', 'an arrest is possible at 0 hours');
   let threw = false; try { E.fly(C, S, C.stops[0].options[0]); } catch { threw = true; } eq(threw, true, 'closed case');
 }
-console.log(`Cold Trail engine: 12000 cases made, checked and solved. Longest with every interview and the spare mistakes: Easy ${most.easy} h, Difficult ${most.hard} h of ${E.WEEK}.`);
+console.log(`Cold Trail engine: 12000 cases made, checked and solved. Longest with every interview and the spare mistakes: Starter ${most.starter} h, Easy ${most.easy} h, Difficult ${most.hard} h of ${E.WEEK}.`);

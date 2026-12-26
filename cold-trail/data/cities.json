@@ -14,7 +14,19 @@
     "They were changing money into pounds and asking about a palace where the guards wear tall black fur hats.",
     "They planned to cross a famous bridge with two towers that opens in the middle to let ships through.",
     "They had a map of the oldest underground railway in the world."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "English"
+    ],
+    "famous": "Big Ben, a tall clock tower by the river",
+    "food": "fish and chips",
+    "clues": [
+     "In the next city, they want to see a very tall clock.",
+     "In the next city, they want to eat fried fish with potatoes."
+    ]
+   }
   },
   {
    "id": "par",
@@ -28,7 +40,19 @@
     "They wanted to see the Mona Lisa before the museum closed.",
     "They were reading about a cathedral on a river island that lost its roof in the fire of 2019.",
     "They asked for a hotel near the Seine, not far from the big arch where twelve avenues meet."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "French"
+    ],
+    "famous": "the Eiffel Tower, made of iron",
+    "food": "croissants",
+    "clues": [
+     "In the next city, they want to go up a very tall iron tower.",
+     "In the next city, they want to eat croissants for breakfast."
+    ]
+   }
   },
   {
    "id": "rom",
@@ -42,7 +66,19 @@
     "They were saving coins to throw into a very famous fountain.",
     "They said they would visit the smallest country in the world on foot, without leaving the city.",
     "They were studying a map with seven hills and the River Tiber."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Italian"
+    ],
+    "famous": "the Colosseum, a stadium 2,000 years old",
+    "food": "pasta",
+    "clues": [
+     "In the next city, they want to see a very, very old stadium.",
+     "In the next city, they want to eat pasta every day."
+    ]
+   }
   },
   {
    "id": "ath",
@@ -56,7 +92,19 @@
     "They asked how to get from the airport to the port of Piraeus, to catch a boat to the islands.",
     "They said they were going to the city where the first modern Olympic Games were held, in 1896.",
     "They were reading about Socrates and wanted to walk where he used to teach."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Greek"
+    ],
+    "famous": "the Parthenon, a white temple on a hill",
+    "food": "salad with white cheese",
+    "clues": [
+     "In the next city, they want to see an old white temple on a hill.",
+     "In the next city, they want to eat a salad with white cheese."
+    ]
+   }
   },
   {
    "id": "ist",
@@ -70,7 +118,19 @@
     "They had a list of shops in a huge covered market called the Grand Bazaar.",
     "They changed their money into lira and asked about a boat trip on the Bosphorus.",
     "They wanted to visit Hagia Sophia, a building that has been a church, a mosque and a museum."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe and Asia",
+    "languages": [
+     "Turkish"
+    ],
+    "famous": "the Blue Mosque and boats between two continents",
+    "food": "kebabs",
+    "clues": [
+     "In the next city, they want to take a boat from Europe to Asia.",
+     "In the next city, they want to eat a kebab."
+    ]
+   }
   },
   {
    "id": "vie",
@@ -84,7 +144,19 @@
     "They wanted to see Schönbrunn, the summer palace of the Habsburg family.",
     "They planned to ride a giant wheel from 1897 in a park called the Prater.",
     "They were going to see a painting called ‘The Kiss’ by Gustav Klimt in the city where he worked."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "German"
+    ],
+    "famous": "classical music and Mozart concerts",
+    "food": "chocolate cake",
+    "clues": [
+     "In the next city, they want to go to a Mozart concert.",
+     "In the next city, they want to eat a famous chocolate cake."
+    ]
+   }
   },
   {
    "id": "bud",
@@ -98,7 +170,19 @@
     "They explained that the city used to be two towns, one on each side of the river.",
     "They changed their money into forints.",
     "They wanted a photo of the Chain Bridge at night."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Hungarian"
+    ],
+    "famous": "hot baths, like big warm swimming pools",
+    "food": "goulash, a red meat soup",
+    "clues": [
+     "In the next city, they want to sit in a hot bath with many other people.",
+     "In the next city, they want to eat a red soup with meat."
+    ]
+   }
   },
   {
    "id": "pra",
@@ -112,7 +196,19 @@
     "They planned to cross the Charles Bridge early, before the tourists arrived.",
     "They were reading Kafka and said they wanted to see the city where he was born.",
     "They changed their money into Czech koruna."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Czech"
+    ],
+    "famous": "a big castle and an old bridge with statues",
+    "food": "fried cheese",
+    "clues": [
+     "In the next city, they want to walk on an old bridge with many statues.",
+     "In the next city, they want to eat fried cheese."
+    ]
+   }
   },
   {
    "id": "lis",
@@ -126,7 +222,19 @@
     "They wanted to ride the famous yellow tram number 28.",
     "They asked where to eat custard tarts in a district called Belém.",
     "They were practising Portuguese and packing for Europe, not for South America."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Portuguese"
+    ],
+    "famous": "small yellow trams on the hills",
+    "food": "egg tarts",
+    "clues": [
+     "In the next city, they want to ride on a small yellow tram.",
+     "In the next city, they want to eat small egg tarts."
+    ]
+   }
   },
   {
    "id": "mad",
@@ -140,7 +248,19 @@
     "They were going to see Picasso’s ‘Guernica’, the huge painting about the war.",
     "They had a ticket to watch Real play at the Bernabéu stadium.",
     "They asked about a big park called El Retiro, with a lake where you can rent a boat."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Spanish"
+    ],
+    "famous": "the football team Real Madrid",
+    "food": "potato omelette",
+    "clues": [
+     "In the next city, they want to watch a very famous football team.",
+     "In the next city, they want to eat an omelette with potatoes."
+    ]
+   }
   },
   {
    "id": "ber",
@@ -154,7 +274,19 @@
     "They planned to take a photo in front of the Brandenburg Gate.",
     "They were reading about Checkpoint Charlie, the old crossing point between East and West.",
     "They asked about a group of five museums that share one island in the River Spree."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "German"
+    ],
+    "famous": "an old wall that cut the city in two until 1989",
+    "food": "sausage with curry sauce",
+    "clues": [
+     "In the next city, they want to see an old wall. It cut the city into two parts.",
+     "In the next city, they want to eat a sausage with curry sauce."
+    ]
+   }
   },
   {
    "id": "ams",
@@ -168,7 +300,19 @@
     "They wanted to see ‘The Night Watch’ by Rembrandt.",
     "They asked for a room on a houseboat, on one of the canals.",
     "They were going to a museum with the largest collection of Van Gogh’s paintings."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Dutch"
+    ],
+    "famous": "canals, bicycles and the Van Gogh Museum",
+    "food": "thin waffles with syrup",
+    "clues": [
+     "In the next city, they want to ride a bicycle next to the canals.",
+     "In the next city, they want to eat a thin, sweet waffle."
+    ]
+   }
   },
   {
    "id": "cop",
@@ -182,7 +326,19 @@
     "They talked about Tivoli, an amusement park from 1843 in the middle of the city.",
     "They changed their money into Danish kroner.",
     "They were planning to take the train over the long bridge to Malmö for the day."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Danish"
+    ],
+    "famous": "a small statue of a mermaid",
+    "food": "open sandwiches",
+    "clues": [
+     "In the next city, they want to see a small mermaid by the sea.",
+     "In the next city, they want to eat a sandwich with no bread on top."
+    ]
+   }
   },
   {
    "id": "sto",
@@ -196,7 +352,19 @@
     "They talked about the dinner after the Nobel Prize ceremony in the city hall.",
     "They had a ticket for a museum about the pop group ABBA.",
     "They changed their money into Swedish kronor."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Swedish"
+    ],
+    "famous": "the Nobel Prize and a city on 14 islands",
+    "food": "meatballs",
+    "clues": [
+     "In the next city, they want to visit the city of the Nobel Prize.",
+     "In the next city, they want to eat meatballs."
+    ]
+   }
   },
   {
    "id": "rey",
@@ -210,7 +378,19 @@
     "They were flying to the most northern capital city of any independent country.",
     "They wanted to swim in the Blue Lagoon, near the airport.",
     "They were learning about sagas, volcanoes and a parliament that was started in the year 930."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "Icelandic"
+    ],
+    "famous": "green lights in the winter sky",
+    "food": "skyr, a thick yogurt",
+    "clues": [
+     "In the next city, they want to see green lights in the night sky.",
+     "In the next city, they want to eat thick yogurt."
+    ]
+   }
   },
   {
    "id": "dub",
@@ -224,7 +404,19 @@
     "They were reading ‘Ulysses’ by James Joyce and wanted to follow its route through the streets.",
     "They asked about the big Saint Patrick’s Day parade in the capital.",
     "They wanted to walk along the River Liffey and over the Ha’penny Bridge."
-   ]
+   ],
+   "starter": {
+    "continent": "Europe",
+    "languages": [
+     "English"
+    ],
+    "famous": "green clothes on Saint Patrick’s Day",
+    "food": "lamb and potato stew",
+    "clues": [
+     "In the next city, they want to wear green clothes at a big party in March.",
+     "In the next city, they want to eat hot lamb with potatoes."
+    ]
+   }
   },
   {
    "id": "tok",
@@ -238,7 +430,19 @@
     "They changed their money into yen and asked about flights to the capital.",
     "They planned to visit Senso-ji, the old temple in Asakusa.",
     "They wanted to go up a broadcasting tower called the Skytree, which is 634 metres high."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Japanese"
+    ],
+    "famous": "a red and white tower and busy streets",
+    "food": "sushi",
+    "clues": [
+     "In the next city, they want to see a red and white tower.",
+     "In the next city, they want to eat raw fish on rice."
+    ]
+   }
   },
   {
    "id": "seo",
@@ -252,7 +456,19 @@
     "They asked about a tour to the border zone in the north, less than two hours away by bus.",
     "They wanted to wear a hanbok and visit Gyeongbokgung Palace.",
     "They asked how to get to Gangnam, south of the Han River."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Korean"
+    ],
+    "famous": "K-pop and old palaces",
+    "food": "kimchi",
+    "clues": [
+     "In the next city, they want to go to a K-pop concert.",
+     "In the next city, they want to eat spicy cabbage."
+    ]
+   }
   },
   {
    "id": "bei",
@@ -266,7 +482,19 @@
     "They were booking a day trip to walk on the Great Wall.",
     "They asked how to get to Tiananmen Square.",
     "They wanted to see the stadium that people call the Bird’s Nest."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Chinese"
+    ],
+    "famous": "the Great Wall, near the city",
+    "food": "roast duck",
+    "clues": [
+     "In the next city, they want to walk on a very long wall in the mountains.",
+     "In the next city, they want to eat duck."
+    ]
+   }
   },
   {
    "id": "ban",
@@ -280,7 +508,19 @@
     "They wanted to ride in a tuk-tuk to the Temple of the Emerald Buddha.",
     "They planned to travel by boat on the Chao Phraya River.",
     "They were taking lessons in Thai boxing and wanted to train in the capital."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Thai"
+    ],
+    "famous": "gold temples and small open taxis called tuk-tuks",
+    "food": "pad thai, a dish of fried noodles",
+    "clues": [
+     "In the next city, they want to ride in a tuk-tuk.",
+     "In the next city, they want to eat fried noodles."
+    ]
+   }
   },
   {
    "id": "sin",
@@ -294,7 +534,20 @@
     "They were going to a city that is also a whole country.",
     "They wanted to swim in the pool on top of three tall hotel towers at Marina Bay.",
     "They were surprised that you can’t buy normal chewing gum in the shops there."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "English",
+     "Chinese"
+    ],
+    "famous": "a statue with a lion’s head and a fish’s body",
+    "food": "crab with chili sauce",
+    "clues": [
+     "In the next city, they want to see a statue. It is half lion and half fish.",
+     "In the next city, they want to eat spicy crab."
+    ]
+   }
   },
   {
    "id": "han",
@@ -308,7 +561,19 @@
     "They wanted to see the mausoleum of Ho Chi Minh.",
     "They were going to eat pho for breakfast in the capital, not in the big city in the south.",
     "They asked about a puppet show that is performed on water, in the old quarter."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Vietnamese"
+    ],
+    "famous": "a lake in the center and thousands of motorbikes",
+    "food": "pho, a noodle soup",
+    "clues": [
+     "In the next city, they want to see a street with thousands of motorbikes.",
+     "In the next city, they want to eat hot noodle soup."
+    ]
+   }
   },
   {
    "id": "del",
@@ -322,7 +587,20 @@
     "They asked about the parade in the capital on Republic Day, the 26th of January.",
     "They wanted to visit the place where Mahatma Gandhi was cremated.",
     "They planned to visit a white temple in the shape of a lotus flower, in the capital."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Hindi",
+     "English"
+    ],
+    "famous": "the Red Fort, a huge red castle",
+    "food": "butter chicken curry",
+    "clues": [
+     "In the next city, they want to see a huge red castle.",
+     "In the next city, they want to eat chicken curry."
+    ]
+   }
   },
   {
    "id": "kat",
@@ -336,7 +614,19 @@
     "They said the national flag there is the only one that isn’t a rectangle.",
     "They asked about a white dome with painted eyes, called Boudhanath.",
     "They were looking for a guide to take them from the capital into the highest mountains on Earth."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Nepali"
+    ],
+    "famous": "trips to Mount Everest",
+    "food": "momo, small dumplings",
+    "clues": [
+     "In the next city, they want to see the highest mountain in the world.",
+     "In the next city, they want to eat small dumplings."
+    ]
+   }
   },
   {
    "id": "dxb",
@@ -350,7 +640,19 @@
     "They talked about islands made by people, in the shape of a palm tree.",
     "They were going skiing indoors, in a shopping centre in the desert.",
     "They asked about the hotel that is shaped like the sail of a boat."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Arabic"
+    ],
+    "famous": "the tallest building in the world",
+    "food": "chocolate made with camel milk",
+    "clues": [
+     "In the next city, they want to go up the tallest building in the world.",
+     "In the next city, they want to eat chocolate made with camel milk."
+    ]
+   }
   },
   {
    "id": "man",
@@ -364,7 +666,20 @@
     "They were learning a few words of Tagalog.",
     "They asked about an old walled district called Intramuros.",
     "They said the country they were going to has more than 7,000 islands and was named after a Spanish king."
-   ]
+   ],
+   "starter": {
+    "continent": "Asia",
+    "languages": [
+     "Filipino",
+     "English"
+    ],
+    "famous": "colorful buses called jeepneys",
+    "food": "chicken in soy sauce and vinegar",
+    "clues": [
+     "In the next city, they want to ride on a colorful old bus.",
+     "In the next city, they want to eat chicken in soy sauce and vinegar."
+    ]
+   }
   },
   {
    "id": "cai",
@@ -378,7 +693,19 @@
     "They planned to sail on the Nile in a small boat.",
     "They asked about the golden mask of Tutankhamun.",
     "They were learning to read hieroglyphs before the trip."
-   ]
+   ],
+   "starter": {
+    "continent": "Africa",
+    "languages": [
+     "Arabic"
+    ],
+    "famous": "the pyramids",
+    "food": "rice with pasta and lentils",
+    "clues": [
+     "In the next city, they want to see the pyramids.",
+     "In the next city, they want to eat rice and pasta on the same plate."
+    ]
+   }
   },
   {
    "id": "mar",
@@ -392,7 +719,19 @@
     "They asked about a trip to the Atlas Mountains, just outside the city.",
     "They were going to a town that people call the Red City, for its old walls, in North Africa.",
     "They wanted to visit a bright blue garden that once belonged to the designer Yves Saint Laurent."
-   ]
+   ],
+   "starter": {
+    "continent": "Africa",
+    "languages": [
+     "Arabic"
+    ],
+    "famous": "a big market, red walls and snake charmers",
+    "food": "couscous",
+    "clues": [
+     "In the next city, they want to see a man with snakes at the market.",
+     "In the next city, they want to eat couscous."
+    ]
+   }
   },
   {
    "id": "nai",
@@ -406,7 +745,20 @@
     "They changed their money into shillings and were learning a little Swahili.",
     "They asked about a place outside the city where young elephants without parents are looked after.",
     "They were starting a safari to the Maasai Mara from the capital."
-   ]
+   ],
+   "starter": {
+    "continent": "Africa",
+    "languages": [
+     "Swahili",
+     "English"
+    ],
+    "famous": "a park with lions and giraffes, next to the city",
+    "food": "grilled goat",
+    "clues": [
+     "In the next city, they want to see wild lions near the city.",
+     "In the next city, they want to eat goat."
+    ]
+   }
   },
   {
    "id": "cap",
@@ -420,7 +772,20 @@
     "They wanted to visit Robben Island, where Nelson Mandela was in prison.",
     "They were going to a beach to see African penguins.",
     "They changed their money into rand and asked about the coast, not Johannesburg."
-   ]
+   ],
+   "starter": {
+    "continent": "Africa",
+    "languages": [
+     "English",
+     "Afrikaans"
+    ],
+    "famous": "Table Mountain, a mountain with a flat top",
+    "food": "baked meat with egg on top",
+    "clues": [
+     "In the next city, they want to go up a flat mountain.",
+     "In the next city, they want to eat meat with egg on top."
+    ]
+   }
   },
   {
    "id": "nyc",
@@ -434,7 +799,19 @@
     "They had tickets for a musical on Broadway.",
     "They planned to walk from Central Park to the Empire State Building.",
     "They asked how to get from Manhattan to Brooklyn."
-   ]
+   ],
+   "starter": {
+    "continent": "North America",
+    "languages": [
+     "English"
+    ],
+    "famous": "the Statue of Liberty",
+    "food": "bagels",
+    "clues": [
+     "In the next city, they want to see a big green statue of a woman.",
+     "In the next city, they want to eat a bagel."
+    ]
+   }
   },
   {
    "id": "sfo",
@@ -448,7 +825,19 @@
     "They asked if they could cycle across the Golden Gate Bridge.",
     "They were going to ride an old cable car up a very steep street in California.",
     "They had a meeting near Silicon Valley and wanted to stay in the city by the bay."
-   ]
+   ],
+   "starter": {
+    "continent": "North America",
+    "languages": [
+     "English"
+    ],
+    "famous": "a long red bridge, the Golden Gate",
+    "food": "soup inside a loaf of bread",
+    "clues": [
+     "In the next city, they want to walk on a long red bridge.",
+     "In the next city, they want to eat soup from a loaf of bread."
+    ]
+   }
   },
   {
    "id": "mon",
@@ -462,7 +851,20 @@
     "They asked where to try poutine, chips with cheese and gravy, in the largest city in Quebec.",
     "They were going to the city that held the Summer Olympics in 1976.",
     "They wanted to see a hockey game of the Canadiens."
-   ]
+   ],
+   "starter": {
+    "continent": "North America",
+    "languages": [
+     "French",
+     "English"
+    ],
+    "famous": "ice hockey and cold, snowy winters",
+    "food": "poutine: French fries, cheese and gravy",
+    "clues": [
+     "In the next city, they want to watch an ice hockey game.",
+     "In the next city, they want to eat French fries with cheese."
+    ]
+   }
   },
   {
    "id": "mex",
@@ -476,7 +878,19 @@
     "They asked about a day trip to the pyramids of Teotihuacán.",
     "They said the city was built on the ruins of Tenochtitlan, the capital of the Aztecs.",
     "They wanted to be in the capital for the Day of the Dead parade."
-   ]
+   ],
+   "starter": {
+    "continent": "North America",
+    "languages": [
+     "Spanish"
+    ],
+    "famous": "the blue house of the painter Frida Kahlo",
+    "food": "tacos",
+    "clues": [
+     "In the next city, they want to visit the house of Frida Kahlo, a painter.",
+     "In the next city, they want to eat tacos."
+    ]
+   }
   },
   {
    "id": "hav",
@@ -490,7 +904,19 @@
     "They wanted to walk along the Malecón, the long road beside the sea.",
     "They asked about the house outside the city where Ernest Hemingway lived, in the Caribbean.",
     "They planned to visit a cigar factory and the Museum of the Revolution."
-   ]
+   ],
+   "starter": {
+    "continent": "North America",
+    "languages": [
+     "Spanish"
+    ],
+    "famous": "colorful cars from the 1950s",
+    "food": "rice with black beans",
+    "clues": [
+     "In the next city, they want to ride in a very old pink car.",
+     "In the next city, they want to eat rice with black beans."
+    ]
+   }
   },
   {
    "id": "bog",
@@ -504,7 +930,19 @@
     "They asked about a church inside a salt mine, about an hour from the capital, in Zipaquirá.",
     "They wanted to take a cable car up Monserrate, the mountain above the city.",
     "They were going to buy coffee and emeralds in a capital city high in the Andes."
-   ]
+   ],
+   "starter": {
+    "continent": "South America",
+    "languages": [
+     "Spanish"
+    ],
+    "famous": "the Gold Museum",
+    "food": "chicken and potato soup",
+    "clues": [
+     "In the next city, they want to visit a museum full of gold.",
+     "In the next city, they want to eat chicken soup."
+    ]
+   }
   },
   {
    "id": "lim",
@@ -518,7 +956,19 @@
     "They wanted to eat ceviche in Miraflores, a district on the cliffs above the ocean.",
     "They changed their money into soles.",
     "They were reading about the Incas and about Pizarro, who made the city his capital in 1535."
-   ]
+   ],
+   "starter": {
+    "continent": "South America",
+    "languages": [
+     "Spanish"
+    ],
+    "famous": "high cliffs above the sea, and trips to Machu Picchu",
+    "food": "ceviche: raw fish with lime juice",
+    "clues": [
+     "In the next city, they want to visit Machu Picchu after this city.",
+     "In the next city, they want to eat raw fish with lime juice."
+    ]
+   }
   },
   {
    "id": "rio",
@@ -532,7 +982,19 @@
     "They were getting ready to dance samba at the carnival.",
     "They asked for a hotel on Copacabana beach.",
     "They planned to take a cable car up Sugarloaf Mountain."
-   ]
+   ],
+   "starter": {
+    "continent": "South America",
+    "languages": [
+     "Portuguese"
+    ],
+    "famous": "Carnival, and a huge statue of Jesus on a mountain",
+    "food": "warm cheese bread",
+    "clues": [
+     "In the next city, they want to dance at Carnival.",
+     "In the next city, they want to eat warm cheese bread."
+    ]
+   }
   },
   {
    "id": "bue",
@@ -546,7 +1008,19 @@
     "They asked about the grave of Eva Perón, in a cemetery called Recoleta.",
     "They wanted to see the brightly painted houses of La Boca.",
     "They were hoping to see Boca Juniors play against River Plate."
-   ]
+   ],
+   "starter": {
+    "continent": "South America",
+    "languages": [
+     "Spanish"
+    ],
+    "famous": "tango dancing",
+    "food": "big steaks",
+    "clues": [
+     "In the next city, they want to learn the tango.",
+     "In the next city, they want to eat a big steak."
+    ]
+   }
   },
   {
    "id": "syd",
@@ -560,7 +1034,19 @@
     "They wanted to climb a harbour bridge that people call ‘the Coathanger’.",
     "They were taking surfing lessons at Bondi Beach.",
     "They hoped to see koalas and kangaroos, and asked about the biggest city in the country, not Canberra."
-   ]
+   ],
+   "starter": {
+    "continent": "Oceania",
+    "languages": [
+     "English"
+    ],
+    "famous": "a white opera house by the sea",
+    "food": "meat pies",
+    "clues": [
+     "In the next city, they want to see a white opera house by the sea.",
+     "In the next city, they want to eat a meat pie."
+    ]
+   }
   }
  ]
 }

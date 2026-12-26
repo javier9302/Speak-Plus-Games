@@ -1,6 +1,7 @@
 // Cold Trail: the rules. No DOM here, so tests/engine.mjs can play thousands of cases in Node.
 // makeCase(D, code) always builds the same case from the same code.
 export const LEVELS = {
+  starter: { name: 'Starter', cities: 4, options: 3, traits: 3 },
   easy: { name: 'Easy', cities: 5, options: 4, traits: 4 },
   hard: { name: 'Difficult', cities: 7, options: 5, traits: 3 },
 };
@@ -17,16 +18,19 @@ export function clock(hours) {
   return { day: DAYS[d], time: `${(d ? 8 : 9) + h}:00` };
 }
 
-// ---------- case codes: E or D (level) + 5 characters without look-alikes ----------
+const LETTER = { starter: 'S', easy: 'E', hard: 'D' };
+const TEXT = { easy: 0, hard: 1, starter: 2 }; // place of each level in the suspects' clue texts
+
+// ---------- case codes: S, E or D (level) + 5 characters without look-alikes ----------
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function newCode(level, rnd = Math.random) {
-  return (level === 'hard' ? 'D' : 'E') + '-' + Array.from({ length: 5 }, () => ABC[Math.floor(rnd() * ABC.length)]).join('');
+  return LETTER[level] + '-' + Array.from({ length: 5 }, () => ABC[Math.floor(rnd() * ABC.length)]).join('');
 }
 export function readCode(text) {
   const t = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return /^[ED][A-HJ-NP-Z2-9]{5}$/.test(t) ? `${t[0]}-${t.slice(1)}` : null;
+  return /^[SED][A-HJ-NP-Z2-9]{5}$/.test(t) ? `${t[0]}-${t.slice(1)}` : null;
 }
-export const levelOf = code => (code[0] === 'D' ? 'hard' : 'easy');
+export const levelOf = code => Object.keys(LETTER).find(l => LETTER[l] === code[0]);
 
 function rngFrom(text) {
   let h = 2166136261;
@@ -50,6 +54,20 @@ function shuffle(a, r) {
 function easyStep(D, target, free, n, r) {
   const texts = shuffle(target.easy, r).slice(0, 2);
   return { options: [target.id, ...shuffle(free, r).slice(0, n - 1)], clues: texts.map(text => ({ kind: 'city', text, why: 'Direct clue' })) };
+}
+// Starter: two of three simple clues (famous thing, food, continent + language). The flight cards show the same facts,
+// so the case is solved by reading. Two destinations never share a continent and a language.
+export const sameTongue = (a, b) => a.starter.continent === b.starter.continent && a.starter.languages.some(l => b.starter.languages.includes(l));
+function starterStep(D, target, free, n, r) {
+  const g = target.starter, options = [target];
+  for (const id of shuffle(free, r)) {
+    const c = D.cities.find(x => x.id === id);
+    if (options.length < n && !options.some(o => sameTongue(o, c))) options.push(c);
+  }
+  if (options.length < n) return null;
+  const all = [[g.clues[0], `Famous for: ${g.famous}`], [g.clues[1], `Food: ${g.food}`],
+    [`The next city is in ${g.continent}. People there speak ${g.languages.join(' and ')}.`, `${g.continent}, ${g.languages.join(' and ')}`]];
+  return { options: options.map(o => o.id), clues: shuffle(all, r).slice(0, 2).map(([text, why]) => ({ kind: 'city', text, why })) };
 }
 // Difficult: two facts, never used before in this case. Every other destination fits one of them at most.
 function hardStep(D, target, free, n, r, used) {
@@ -98,11 +116,11 @@ function build(D, code, level, L, r) {
       clues = places.map((p, pi) => pi === lair ? { kind: 'lair', text: D.story.found[level] }
         : { kind: 'near', text: near[k++].replace('{place}', places[lair].name.toLowerCase()) });
     } else {
-      const step = (level === 'hard' ? hardStep : easyStep)(D, route[i + 1], free, L.options, r, used);
+      const step = { starter: starterStep, easy: easyStep, hard: hardStep }[level](D, route[i + 1], free, L.options, r, used);
       if (!step) return null;
       options = shuffle(step.options, r);
       const t = traitAt[i];
-      const third = t ? { kind: 'trait', trait: t, text: pick(D.suspects.clues[t][thief[t]][level === 'hard' ? 1 : 0], r), why: `${D.suspects.traits[t]}: ${D.suspects.options[t][thief[t]]}` }
+      const third = t ? { kind: 'trait', trait: t, text: pick(D.suspects.clues[t][thief[t]][TEXT[level]], r), why: `${D.suspects.traits[t]}: ${D.suspects.options[t][thief[t]]}` }
         : { kind: 'nothing', text: quiet.pop() };
       clues = shuffle([...step.clues, third], r);
       clues.forEach((c, k) => { if (c.kind !== 'nothing') c.text = `${openers[k]} ${c.text}`; });
@@ -194,6 +212,10 @@ export function checkCase(D, C) {
     if (s.options.length !== L.options || new Set(s.options).size !== L.options || !s.options.includes(next)) bad.push('options');
     if (s.options.some(o => o !== next && C.stops.some(x => x.city === o))) bad.push('an option is on the route');
     s.places.forEach(p => p.clue.trait && traits.push(p.clue.trait));
+    if (C.level === 'starter') {
+      const o = s.options.map(id => D.cities.find(c => c.id === id));
+      if (o.some((a, x) => o.some((b, y) => x < y && sameTongue(a, b)))) bad.push('two options share a language');
+    }
     if (C.level === 'hard') {
       const [a, b] = s.places.filter(p => p.clue.fact).map(p => fact(p.clue.fact));
       const fits = f => s.options.filter(o => f.cities.includes(o));
