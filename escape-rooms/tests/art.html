@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Art check: the normal game with test images in three states of Room 1, screen A.
+     Only the data below changes. Open tests/art.html?room=1&player=A -->
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escape Rooms</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="play">
+<div id="hud">
+  <strong id="puzzle"></strong>
+  <span id="who"></span>
+  <span class="grow"></span>
+  <button class="btn btn-main" id="help" type="button">Help my friend</button>
+  <button class="btn" id="again" type="button">Start again</button>
+  <a class="btn" href="index.html">Rooms</a>
+</div>
+<main id="stage"><div id="scene"></div></main>
+<div id="toast" role="status" hidden></div>
+<div id="overlay" hidden><div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"></div></div>
+<div id="rotate"><p>Please turn your phone sideways.</p></div>
+<script src="js/rooms/room1.js"></script>
+<script src="js/rooms/room2.js"></script>
+<script src="js/rooms/room3.js"></script>
+<script>
+(function () {
+  const find = id => window.ESCAPE_ROOMS[1].players.A.objects.find(o => o.id === id).states;
+  find('lamp').off.image = 'tests/art-lamp-off.svg';
+  find('lamp').on.image = 'tests/art-lamp-on.svg';
+  find('drawer').closed.image = 'tests/art-drawer.svg';
+})();
+</script>
+<script src="js/locks.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/views.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

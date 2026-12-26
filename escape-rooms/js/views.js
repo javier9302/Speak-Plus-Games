@@ -29,6 +29,7 @@
   const MOON = '<path d="M8-23A23 23 0 1 0 20 12 19 19 0 0 1 8-23Z" class="ink"/>';
   const ICONS = {
     star: STAR, moon: MOON,
+    circle: '<circle r="20" class="ink"/>', square: '<rect x="-19" y="-19" width="38" height="38" class="ink"/>', triangle: '<path d="M0-22 24 19H-24Z" class="ink"/>',
     leaf: '<path d="M-19 19C-27-9-4-26 23-23 26 4 9 27-19 19Z" class="ink"/><path d="M-27 27 12-12M-9 9V-6M-9 9H6" class="cut"/>',
     fish: '<path d="M-27-14-10-3Q4-18 26 0 4 18-10 3L-27 14Z" class="ink"/><circle cx="14" cy="-3" r="2.6" class="hole"/>',
     key: '<circle cx="-14" r="10" class="line fat"/><path d="M-4 0H25M14 0V11M23 0V11" class="line fat"/>',
@@ -40,6 +41,53 @@
     bell: '<path d="M-23 14C-12 6-16-19 0-21 16-19 12 6 23 14Z" class="ink"/><circle cy="20" r="5" class="ink"/><circle cy="-23" r="3.5" class="ink"/>',
     tree: '<path d="M-4 0H4V26H-4Z" class="ink"/><circle cy="-13" r="12" class="ink"/><circle cx="-11" cy="-2" r="11" class="ink"/><circle cx="11" cy="-2" r="11" class="ink"/>',
   };
+
+  const icon = name => `<svg viewBox="-32 -32 64 64" role="img" aria-label="${esc(name)}">${ICONS[name]}</svg>`;
+
+  // Boxes from above (one symbol for each stack) or from the side (count the boxes)
+  function stacksSVG(v) {
+    const n = (v.symbols || v.heights).length, w = 110, x = i => 40 + i * 190, tall = v.heights ? Math.max(...v.heights) * 44 + 20 : 130;
+    const body = v.symbols
+      ? v.symbols.map((s, i) => `<rect x="${x(i)}" y="10" width="${w}" height="${w}" class="fill"/><g transform="translate(${x(i) + w / 2} 65) scale(1.3)">${ICONS[s]}</g>`)
+      : v.heights.map((h, i) => Array.from({ length: h }, (_, k) => `<rect x="${x(i)}" y="${tall - 10 - (k + 1) * 44}" width="${w}" height="44" class="fill"/>`).join(''));
+    return `<svg viewBox="0 0 ${n * 190 - 0} ${tall}" role="img" aria-label="Four stacks, from left to right: ${v.symbols ? esc(v.symbols.join(', ')) : v.heights.map(h => h + ' boxes').join(', ')}">${body.join('')}${v.heights ? `<path d="M10 ${tall - 8}H${n * 190 - 10}" class="line thick"/>` : ''}</svg>`;
+  }
+
+  // Grid with letters and numbers. walls: draw the walls, S and X. drone: draw the drone and the box.
+  function mazeSVG(m, { walls, drone }) {
+    const c = 60, name = (x, y) => String.fromCharCode(65 + x) + (y + 1), centre = s => [(s.charCodeAt(0) - 65) * c + c / 2, (Number(s.slice(1)) - 1) * c + c / 2];
+    const isOpen = (a, b) => m.open.includes(a + '-' + b) || m.open.includes(b + '-' + a);
+    let lines = '', labels = '', w = '';
+    for (let x = 0; x < m.cols; x++) labels += `<text class="t" font-size="24" text-anchor="middle" x="${x * c + c / 2}" y="-12">${String.fromCharCode(65 + x)}</text>`;
+    for (let y = 0; y < m.rows; y++) labels += `<text class="t" font-size="24" text-anchor="middle" x="-20" y="${y * c + c / 2 + 8}">${y + 1}</text>`;
+    for (let x = 0; x < m.cols; x++) for (let y = 0; y < m.rows; y++) {
+      lines += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" class="cell"/>`;
+      if (walls && x + 1 < m.cols && !isOpen(name(x, y), name(x + 1, y))) w += `M${(x + 1) * c} ${y * c}v${c}`;
+      if (walls && y + 1 < m.rows && !isOpen(name(x, y), name(x, y + 1))) w += `M${x * c} ${(y + 1) * c}h${c}`;
+    }
+    const [sx, sy] = centre(m.start), [gx, gy] = centre(m.goal);
+    let things = walls ? `<text class="t" font-size="34" text-anchor="middle" x="${sx}" y="${sy + 12}">S</text><text class="t" font-size="34" text-anchor="middle" x="${gx}" y="${gy + 12}">X</text>`
+      : `<rect x="${gx - 17}" y="${gy - 15}" width="34" height="30" class="fill"/><path d="M${gx - 17} ${gy - 4}H${gx + 17}" class="line"/>`;
+    if (drone) {
+      const [dx, dy] = centre(drone);
+      things += `<g transform="translate(${dx} ${dy})"><path d="M-17-14H17M-17 14H17M-11-14V14M11-14V14" class="line"/><circle r="12" class="ink"/></g>`;
+    }
+    return `<svg class="maze" viewBox="-38 -38 ${m.cols * c + 44} ${m.rows * c + 44}" role="img" aria-label="${walls ? 'Map with walls. S is at ' + m.start + ', X is at ' + m.goal : 'Grid. The drone is at ' + drone + '. The box is at ' + m.goal}">${labels}${lines}
+      <path d="M0 0H${m.cols * c}V${m.rows * c}H0Z${w}" class="wall"/>${things}</svg>`;
+  }
+
+  // Three strokes: U goes up, D goes down
+  const shapeSVG = s => `<svg class="shape" viewBox="0 0 132 48" role="img" aria-label="${s.split('').map(c => c === 'U' ? 'up' : 'down').join(', ')}">${s.split('').map((c, i) => `<path d="M${10 + i * 44} ${c === 'U' ? 40 : 8}l24 ${c === 'U' ? -32 : 32}" class="line thick"/>`).join('')}</svg>`;
+
+  // Two alphabets. Outer letter + n steps back = inner letter
+  function wheelSVG(n) {
+    let out = '';
+    for (let i = 0; i < 26; i++) {
+      const a = i * Math.PI / 13, p = r => `x="${(r * Math.sin(a)).toFixed(1)}" y="${(8 - r * Math.cos(a)).toFixed(1)}"`;
+      out += `<text class="t" font-size="22" text-anchor="middle" ${p(130)}>${String.fromCharCode(65 + i)}</text><text class="t inner" font-size="20" text-anchor="middle" ${p(98)}>${String.fromCharCode(65 + (i - n + 26) % 26)}</text><path d="M0-148V-84" class="spoke" transform="rotate(${(i + 0.5) * 360 / 26})"/>`;
+    }
+    return `<svg viewBox="-152 -152 304 304" role="img" aria-label="Letter wheel, turned back ${n}"><circle r="148" class="paper"/><circle r="115" class="fill"/><circle r="83" class="paper"/>${out}</svg>`;
+  }
 
   // Clock face for "h:mm"
   function clockSVG(time) {
@@ -116,6 +164,7 @@
   }
 
   // Each view fills `box`. A view that moves returns a function called with the time in ms.
+  // `ui` = { el, draft, sound }: draft() reads and draft(value) saves what the player did in this view.
   const VIEWS = {
     text(v, box) {
       box.innerHTML = `<div class="paper-text">${v.text.split('\n').map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
@@ -125,11 +174,72 @@
     },
     // Rows of pictures (names from ICONS) or numbers
     grid(v, box) {
-      const cell = c => ICONS[c] ? `<svg viewBox="-32 -32 64 64" role="img" aria-label="${esc(c)}">${ICONS[c]}</svg>` : `<span>${esc(c)}</span>`;
+      const cell = c => ICONS[c] ? icon(c) : `<span>${esc(c)}</span>`;
       box.innerHTML = `<div class="grid-view">${v.caption ? `<p>${esc(v.caption)}</p>` : ''}<div class="grid${v.pencil ? ' pencil' : ''}" style="--cols:${v.rows[0].length};--rows:${v.rows.length}">${v.rows.flat().map(c => `<div>${cell(c)}</div>`).join('')}</div></div>`;
     },
     clock(v, box) {
       box.innerHTML = `<div class="clock-view">${clockSVG(v.time)}${v.caption || v.tag ? `<div>${v.caption ? `<p>${esc(v.caption)}</p>` : ''}${v.tag ? `<p class="tag">${esc(v.tag)}</p>` : ''}</div>` : ''}</div>`;
+    },
+    stacks(v, box) { box.innerHTML = `<div class="stacks"><p>${esc(v.caption)}</p>${stacksSVG(v)}</div>`; },
+    maze(v, box) { box.innerHTML = mazeSVG(v.maze, { walls: true }); },
+    shapes(v, box) {
+      box.innerHTML = `<div class="shapes">${Object.keys(v.items).map(n => `<div><b>${esc(n)}</b>${shapeSVG(v.items[n])}</div>`).join('')}</div>`;
+    },
+    // Messages inside rings of light. gap = degrees where the ring is broken
+    rings(v, box) {
+      const C = 2 * Math.PI * 94, GAP = 13;
+      box.innerHTML = `<div class="rings">${v.items.map(r => `<div class="ring${v.dark ? ' dark' : ''}"><svg viewBox="0 0 200 200" role="img" aria-label="${v.dark ? 'Dark ring' : r.gap === undefined ? 'Ring of light' : 'Ring of light with a small gap'}"><circle cx="100" cy="100" r="94" class="light-edge"${dash(r)}/><circle cx="100" cy="100" r="94" class="light"${dash(r)}/></svg><p>${esc(r.text)}</p></div>`).join('')}</div>`;
+      function dash(r) { return r.gap === undefined ? '' : ` stroke-dasharray="${(C - GAP).toFixed(1)} ${GAP}" transform="rotate(${r.gap} 100 100)"`; }
+    },
+    // Sounds to play, each with its shape for players who cannot hear it
+    radio(v, box, object, ui) {
+      const rows = v.calls.map((c, i) => {
+        const shape = ui.el('span', { class: 'radio-shape' });
+        const show = ui.el('button', { class: 'btn', type: 'button', onclick() { shape.innerHTML = shapeSVG(c.shape); } }, v.shapeLabel);
+        shape.append(show);
+        return ui.el('div', { class: 'radio-row' }, ui.el('b', {}, `${i + 1}.  ${c.depth}`),
+          ui.el('button', { class: 'btn btn-main', type: 'button', onclick: () => ui.sound.call(c.shape) }, '▶ ' + v.playLabel), shape);
+      });
+      box.append(ui.el('div', { class: 'radio' }, rows, ui.el('p', { class: 'radio-message' }, v.message)));
+    },
+    wheel(v, box, object, ui) {
+      let n = ui.draft() || 0;
+      const face = ui.el('div', { class: 'wheel-face' }), turned = ui.el('p', { class: 'wheel-n', role: 'status' });
+      const turn = d => { n = (n + d + 26) % 26; ui.draft(n); draw(); };
+      function draw() { face.innerHTML = wheelSVG(n); turned.textContent = 'Turned back: ' + n; }
+      draw();
+      box.append(ui.el('div', { class: 'wheel' }, face, ui.el('div', {}, ui.el('p', { class: 'tag' }, v.note), ui.el('p', {}, v.help), turned,
+        ui.el('div', { class: 'row' }, ui.el('button', { class: 'btn', type: 'button', onclick: () => turn(1) }, '↺ ' + v.back),
+          ui.el('button', { class: 'btn', type: 'button', onclick: () => turn(-1) }, '↻ ' + v.forward)))));
+    },
+    plan(v, box) {
+      const way = ([a, b, n]) => { const [x1, y1] = v.rooms[a], [x2, y2] = v.rooms[b]; return { line: `<path d="M${x1} ${y1}L${x2} ${y2}" class="rail"/>`, n: `<circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="21" class="paper"/><text class="t" font-size="28" text-anchor="middle" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + 10}">${n}</text>` }; };
+      const ways = v.ways.map(way);
+      const rooms = Object.keys(v.rooms).map(r => { const [x, y] = v.rooms[r], w = r.length * 17 + 30; return `<rect x="${x - w / 2}" y="${y - 25}" width="${w}" height="50" rx="8" class="fill"/><text class="t" font-size="28" text-anchor="middle" x="${x}" y="${y + 10}">${esc(r)}</text>`; });
+      box.innerHTML = `<div class="stacks"><p>${esc(v.caption)}</p><svg viewBox="20 12 870 436" role="img" aria-label="${esc(v.caption)}. ${esc(v.ways.map(w => `${w[0]} to ${w[1]}: ${w[2]}`).join('. '))}">${ways.map(w => w.line).join('')}${ways.map(w => w.n).join('')}${rooms.join('')}</svg></div>`;
+    },
+    // Two buttons: one shows a code for the partner, the other starts an alarm and both must rest
+    release(v, box, object, ui) {
+      const now = () => Math.max(0, Math.min(v.restSeconds * 1000, ((ui.draft() || {}).until || 0) - Date.now()));
+      const keep = change => ui.draft(Object.assign({}, ui.draft(), change));
+      const mine = ui.el('button', { class: 'btn release', type: 'button', onclick() { keep({ until: Date.now() + v.restSeconds * 1000 }); ui.sound.alarm(); draw(); } }, v.mine);
+      const friend = ui.el('button', { class: 'btn release', type: 'button', onclick() { keep({ code: true }); draw(); } }, v.friend);
+      const alarm = ui.el('p', { class: 'alarm', role: 'alert' }), secs = ui.el('span', { 'aria-hidden': 'true' }), code = ui.el('p', { class: 'code', role: 'status' });
+      box.append(ui.el('div', { class: 'release-box' }, ui.el('div', { class: 'release-row' }, mine, friend), alarm, code));
+      let last = -1;
+      function draw() {
+        const left = Math.ceil(now() / 1000);
+        if (left !== last) {
+          mine.disabled = friend.disabled = left > 0;
+          if (left > 0 && last <= 0) alarm.textContent = v.alarm;
+          if (left > 0) { secs.textContent = ': ' + left; alarm.append(secs); }
+          alarm.hidden = !left;
+          last = left;
+        }
+        const text = (ui.draft() || {}).code ? v.read + ' ' : '';
+        if (text && !code.textContent) code.append(text, ui.el('b', {}, v.code));
+      }
+      return draw;
     },
     key(v, box) { box.innerHTML = keySVG(v); },
     news(v, box) {
@@ -152,5 +262,5 @@
     },
   };
 
-  root.EscapeViews = { VIEWS, ICONS, words, clockSVG, BLINK, blinkSteps, blinkOn, gaugeAt };
+  root.EscapeViews = { VIEWS, ICONS, icon, words, clockSVG, mazeSVG, BLINK, blinkSteps, blinkOn, gaugeAt };
 })(typeof window !== 'undefined' ? window : globalThis);

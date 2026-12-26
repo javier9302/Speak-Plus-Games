@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..')).href + '/';
 const SHOTS = process.env.SHOTS;
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['room1-tablet', 'room1-laptop', 'room1-phone', 'room2-tablet', 'room2-laptop', 'room2-phone', 'extras'];
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['room1-tablet', 'room1-laptop', 'room1-phone', 'room2-tablet', 'room2-laptop', 'room2-phone', 'room3-tablet', 'room3-laptop', 'room3-phone', 'extras'];
 const SIZES = { tablet: [1024, 768], laptop: [1366, 768], phone: [667, 375] };
 
 const browser = await chromium.launch();
@@ -209,7 +209,7 @@ async function extras() {
   assert.match(m.url(), /play\.html\?room=1&player=B$/);
   await m.goto(base + 'teacher.html');
   const t = await text(m, 'body');
-  for (const x of ['469', 'GARDEN', 'SCHOOL', '6274', 'Black, Blue, White, Red', '508', '26', '29', '9:55', 'Ring → Sink', 'Miss Vale, 314', '413362']) assert.ok(t.includes(x), x);
+  for (const x of ['469', 'GARDEN', 'SCHOOL', '6274', 'Black, Blue, White, Red', '508', '26', '29', '9:55', 'Ring → Sink', 'Miss Vale, 314', '413362', 'Right ×4', 'Open 3, 4, 5', 'HAND', 'REPAIR ME', 'Wave → Socket 1', 'KSTP', '9153']) assert.ok(t.includes(x), x);
   if (SHOTS) await m.screenshot({ path: path.join(SHOTS, 'teacher.png'), fullPage: true });
   await m.click('text=Reset the whole room >> nth=0'); await m.click('text=Tap again to reset');
   await k.waitForSelector('.rules');
@@ -224,6 +224,21 @@ async function extras() {
   await type(s, 'GARDEN', true); await closed(s);
   assert.ok(await has(s, 'coat'));
   console.log('ok  storage blocked and reduced motion');
+
+  // Art check: images from the data, with no other change (tests/art.html)
+  const i = await open('tablet', 'tests/art.html?room=1&player=A');
+  await i.click('text=Start >> nth=-1'); await i.click('text=Look around');
+  const src = id => i.getAttribute(`.obj[data-id="${id}"] img`, 'src');
+  assert.equal(await src('drawer'), 'tests/art-drawer.svg');
+  assert.ok(await i.evaluate(() => [...document.querySelectorAll('.obj img')].every(m => m.complete && m.naturalWidth > 0)));
+  const seenLamp = new Set();
+  for (let n = 0; n < 40 && seenLamp.size < 2; n++) { seenLamp.add(await src('lamp')); await i.waitForTimeout(150); }
+  assert.equal(seenLamp.size, 2, 'the lamp image changes when it flashes');
+  await shot(i, 'art');
+  await tap(i, 'drawer'); await type(i, '469'); await closed(i);
+  assert.equal(await i.$('.obj[data-id="drawer"] img'), null, 'a state without an image is a grey box');
+  assert.ok(await has(i, 'travelcard'));
+  console.log('ok  art support');
 
   // Phone held vertically
   const v = await open('phone', 'play.html?room=1&player=A');
@@ -307,9 +322,96 @@ async function playRoom2(size, keyboard) {
   console.log('ok  room 2 at', size, keyboard ? '(keyboard)' : '(touch)');
 }
 
+async function playRoom3(size, keyboard) {
+  const a = await open(size, 'play.html?room=3&player=A'), b = await open(size, 'play.html?room=3&player=B');
+  const look = async (p, who, ids) => { for (const id of ids) { await tap(p, id); await shot(p, `r3-${who}-${id}`); await close(p); } };
+  const solve = async (p, id, code) => { await tap(p, id); await type(p, code, keyboard); await closed(p); };
+  const falseFinish = async (p, code) => { await type(p, code, keyboard); assert.ok(await p.$('.dial.half'), 'half-turn'); assert.ok(await p.$('.note.false')); await p.waitForTimeout(1900); };
+  const choose = (p, t) => p.click(`#dialog .choice-btn:has-text("${t}")`);
+  const send = p => p.click('.actions .btn-main');
+  await start(a, 'r3-A'); await start(b, 'r3-B');
+  await look(a, 'A', ['camera', 'map', 'mara', 'valves', 'panel']);
+  await look(b, 'B', ['camera', 'animals', 'mara', 'notice', 'rack', 'board']);
+
+  // 3.1
+  await tap(a, 'power'); await shot(a, 'r3-A-power');
+  await falseFinish(a, '2357'); await type(a, '7532', keyboard); await closed(a);
+  await solve(b, 'power', '7532');
+  await look(a, 'A', ['map', 'mara']); await look(b, 'B', ['mara']);
+
+  // 3.2: "up first" ends in a wall; the drone keeps its place after a refresh
+  const fly = async moves => { for (const m of moves) await (keyboard ? b.keyboard.press({ U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' }[m]) : b.click('.arrow-' + m)); };
+  const drone = () => b.getAttribute('.maze-grid svg', 'aria-label');
+  await tap(b, 'drone'); await fly('UUU');
+  assert.match(await text(b, '.note'), /Bump/); assert.match(await drone(), /drone is at A5/);
+  await fly('RRRRU'); await shot(b, 'r3-B-drone');
+  await reload(b); await tap(b, 'drone'); assert.match(await drone(), /drone is at E4/);
+  await fly('UULLURR'); await closed(b);
+  await look(b, 'B', ['manual']);
+
+  // 3.3
+  await tap(a, 'valves'); for (const v of [1, 3, 4]) await choose(a, 'Valve ' + v);
+  await shot(a, 'r3-A-valves-open'); await send(a); assert.ok(await a.$('.wrong')); await a.waitForTimeout(600);
+  await choose(a, 'Valve 1'); await choose(a, 'Valve 5'); await send(a); await closed(a);
+
+  // 3.4
+  await tap(a, 'radio'); await shot(a, 'r3-A-radio-start');
+  await a.click('.radio-row >> nth=0 >> text=Play');
+  for (let i = 0; i < 4; i++) await a.click('text=Show the shape >> nth=0');
+  assert.equal(await a.getAttribute('.radio .shape >> nth=0', 'aria-label'), 'up, down, down');
+  await shot(a, 'r3-A-radio'); await close(a);
+  await solve(b, 'freezer', 'HAND');
+
+  // 3.5
+  await tap(b, 'wheel'); for (let i = 0; i < 3; i++) await b.click('text=Turn back >> nth=-1');
+  assert.equal(await text(b, '.wheel-n'), 'Turned back: 3'); await shot(b, 'r3-B-wheel'); await close(b);
+  await tap(a, 'panel'); await falseFinish(a, 'PCNYGPKC'); await shot(a, 'r3-A-panel-open');
+  await type(a, 'REPAIRME', keyboard); await closed(a);
+  await look(a, 'A', ['repairnotes', 'plan']);
+
+  // 3.6: a chip put in a full socket takes its place
+  await tap(b, 'rack');
+  const put = async (chip, n) => { await choose(b, chip); await b.click(`.places >> text=Socket ${n}`); };
+  await put('Coral', 1); await put('Wave', 1); await put('Shell', 2); await put('Coral', 3); await put('Anchor', 4);
+  await reload(b); await tap(b, 'rack'); await put('Pearl', 5);
+  await shot(b, 'r3-B-rack-full'); await send(b); await closed(b);
+  assert.match(await text(b, '.obj[data-id="mara"]'), /MARA/);
+  await look(b, 'B', ['mara', 'oldmessages', 'board']);
+
+  // 3.7
+  await tap(a, 'route'); await shot(a, 'r3-A-route'); await close(a);
+  await solve(a, 'route', 'KSTP'); await solve(b, 'route', 'KSTP');
+  await look(a, 'A', ['lastmessage']); await look(b, 'B', ['lastmessage']);
+  await shot(a, 'r3-A-all'); await shot(b, 'r3-B-all');
+
+  // 3.8: the alarm (also after a refresh), then the codes
+  await tap(a, 'podbuttons'); await a.click('text=Release my pod');
+  await a.waitForSelector('.alarm:not([hidden])'); assert.equal(await a.locator('.release:disabled').count(), 2);
+  await shot(a, 'r3-A-alarm');
+  await reload(a); await tap(a, 'podbuttons');
+  assert.equal(await a.locator('.release:disabled').count(), 2);
+  await a.evaluate(() => { window.clockShift = 31000; });
+  await a.waitForSelector('.release:not(:disabled)');
+  await a.click('text=Release my friend’s pod'); await b.click('.obj[data-id="podbuttons"]'); await b.click('text=Release my friend’s pod');
+  await a.waitForSelector('.code b'); await b.waitForSelector('.code b');
+  assert.equal(await text(a, '.code b'), '2806'); assert.equal(await text(b, '.code b'), '9153');
+  await shot(a, 'r3-A-code'); await close(a); await close(b);
+  await tap(a, 'podlock'); await type(a, '2806', keyboard);
+  assert.equal(await text(a, '.note'), 'This code is for your friend.');
+  assert.equal(await a.$('.wrong'), null);
+  await type(a, '9153', keyboard); await a.waitForSelector('.dialog.ending'); await shot(a, 'r3-A-ending');
+  assert.match(await text(a, '#dialog'), /Wrong answers1/);
+  await tap(b, 'podlock'); await type(b, '2806', keyboard); await b.waitForSelector('.dialog.ending');
+  await reload(b); assert.equal(await text(b, '#puzzle'), 'Door open');
+  await b.click('#help'); assert.equal(await b.locator('.choice').count(), 8); await shot(b, 'r3-B-help');
+  await a.context().close(); await b.context().close();
+  console.log('ok  room 3 at', size, keyboard ? '(keyboard)' : '(touch)');
+}
+
 const RUN = { extras };
 for (const size in SIZES) {
   RUN['room1-' + size] = () => playRoom1(size, size === 'laptop');
+  RUN['room3-' + size] = () => playRoom3(size, size === 'laptop');
   RUN['room2-' + size] = () => playRoom2(size, size === 'laptop');
 }
 const results = await Promise.allSettled(PARTS.map(name => RUN[name]()));

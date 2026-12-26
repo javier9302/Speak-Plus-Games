@@ -153,11 +153,19 @@
     if (!st.view) return;
     if (st.view.type === 'ending') { showEnding(); return; }
     const box = el('div', { class: 'view view-' + st.view.type });
-    const move = V.VIEWS[st.view.type](st.view, box, o);
+    const move = V.VIEWS[st.view.type](st.view, box, o, { el, draft: draftOf(o.id), sound: window.EscapeSound });
     openDialog(st.big ? '' : st.label, box, { cls: 'closeup' });
     ticker = move || null;
     tick();
   }
+
+  // What the player did but did not send yet (drone, chips, wheel): it survives a refresh
+  const draftOf = id => value => {
+    if (value === undefined) return state.drafts[id];
+    const before = JSON.stringify(state.drafts[id]), after = JSON.stringify(value);
+    if (before !== after) { state.drafts[id] = JSON.parse(after); save(); }
+    return value;
+  };
 
   function openLock(lock) {
     const dial = el('div', { class: 'dial', 'aria-hidden': 'true' }, el('span'));
@@ -205,6 +213,10 @@
         note.textContent = r.text;
         note.className = 'note false';
         setTimeout(() => { if (!E.restLeft(state, lock.id, Date.now())) { controls.setBusy(false); controls.reset(); } }, 1700);
+      } else if (r.result === 'notice') {
+        note.textContent = r.text;
+        note.className = 'note notice';
+        controls.reset();
       } else if (r.result === 'wrong') {
         play(controls.shakeTarget, 'wrong', 450);
         controls.setBusy(true);
@@ -212,9 +224,11 @@
       }
     }
 
-    controls = L.TYPES[lock.type].build(lock, { el, submit, clearNote });
+    // Something went wrong on the way, but it is not a wrong answer
+    function bump(text) { play(controls.shakeTarget, 'wrong', 450); note.textContent = text; note.className = 'note notice'; }
+
+    controls = L.TYPES[lock.type].build(lock, { el, submit, clearNote, bump, draft: draftOf(lock.id) });
     openDialog(lock.title, [
-      lock.button ? '' : el('p', { class: 'prompt' }, lock.prompt),
       el('div', { class: 'lock-top' }, dial, lock.button ? el('p', { class: 'prompt-in' }, lock.prompt) : '', controls.top),
       note, controls.body,
     ], {
@@ -222,6 +236,7 @@
       key: e => !done && controls.key(e),
       onClose() { clearInterval(restTimer); if (done) afterOpen(lock); },
     });
+    if (!lock.button) dialog.querySelector('h2').after(el('p', { class: 'prompt' }, lock.prompt));
     rest();
   }
 

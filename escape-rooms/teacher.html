@@ -16,6 +16,7 @@
 </main>
 <script src="js/rooms/room1.js"></script>
 <script src="js/rooms/room2.js"></script>
+<script src="js/rooms/room3.js"></script>
 <script src="js/locks.js"></script>
 <script src="js/engine.js"></script>
 <script>
@@ -23,12 +24,12 @@
   const E = window.EscapeEngine;
   const el = (tag, text, ...kids) => { const n = document.createElement(tag); if (text) n.textContent = text; n.append(...kids); return n; };
   // Answers made of ids ("ring:sink,coin:lamp"): show the names
-  const show = (lock, value) => value === undefined ? '–' : !lock.items ? value : value.split(',').map(part => part.split(':')
+  const show = (lock, value) => value === undefined ? '–' : lock.answerText && value === lock.answer ? lock.answerText : lock.type === 'toggle' ? `Open ${value.replace(/,/g, ', ')}` : !lock.items ? value : value.split(',').map(part => part.split(':')
     .map((id, n) => (n ? lock.places : lock.items).find(i => i.id === id).label).join(' → ')).join(', ');
 
   Object.values(window.ESCAPE_ROOMS).forEach(room => {
     const s = el('section', '', el('h2', `${room.id}. ${room.name} (${room.level}, ${room.time})`));
-    const table = el('table', '', el('tr', '', ...['Puzzle', 'Player', 'Lock', 'Answer', 'False finish', 'What was missing'].map(h => el('th', h))));
+    const table = el('table', '', el('tr', '', ...['Puzzle', 'Player', 'Lock', 'Answer', 'False finish', 'Notes'].map(h => el('th', h))));
     const locks = [];
     for (const p in room.players) room.players[p].locks.forEach(l => locks.push([p, l]));
     locks.sort((a, b) => a[1].puzzle - b[1].puzzle || !!a[1].last - !!b[1].last || (a[0] < b[0] ? 1 : -1));

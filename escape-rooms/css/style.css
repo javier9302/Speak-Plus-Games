@@ -55,6 +55,7 @@ button.obj:hover{border-color:var(--ink)}
 button.obj:focus-visible{outline-width:10px}
 .obj.lit{background:#fff;border-color:var(--ink);border-width:10px}
 .obj.fresh{border:8px dashed var(--ink);background:#fff}
+.obj.has-image.lit,.obj.has-image.fresh{background:none}.obj.has-image.lit{border-color:transparent}
 .new-badge{position:absolute;top:-18px;right:-14px;padding:2px 16px;border-radius:20px;background:var(--main);color:#fff;font-size:30px}
 
 .enter-swing{animation:swing 1.8s ease-in-out .5s both}
@@ -74,6 +75,7 @@ button.obj:focus-visible{outline-width:10px}
 .dialog h2{margin:0;font-size:26px;line-height:1.15}
 .dialog .close{margin-left:auto}
 .prompt{margin:0 0 12px}
+.dialog-head .prompt{margin:0;flex:1}
 .story{font-size:24px;margin:8px 0}
 .stay{font-weight:700;border-left:6px solid var(--main);padding-left:14px}
 .stats{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 0}
@@ -169,8 +171,8 @@ button.obj:focus-visible{outline-width:10px}
 .view .clock-view svg{width:min(340px,calc(100vh - 110px));flex:none}
 .clock-view p{margin:8px 0}
 .clock-view .tag{border:3px solid var(--ink);border-radius:6px;padding:10px 16px;font-weight:600}
-.choice-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.choice-row.places{grid-template-columns:repeat(6,1fr);margin-top:16px}
+.choice-row{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:10px}
+.choice-row.places{margin-top:16px}
 .choice-label{margin:8px 0 4px;font-weight:700}
 .choice-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:6px 4px;border:2px solid var(--line);border-radius:10px;background:#f1f2f3;font-size:20px;font-weight:600;line-height:1.2}
 .choice-btn span{font-size:18px;font-weight:400}
@@ -199,6 +201,54 @@ button.obj:focus-visible{outline-width:10px}
 .headline.changed{animation:headline 1.2s ease-out}
 @keyframes headline{from{opacity:0}to{opacity:1}}
 
+/* Cameras, maze, rings, radio, letter wheel, plan, pod buttons */
+.stacks{width:100%}.stacks>p{margin:0 0 8px;text-align:center;font-weight:700;letter-spacing:.08em}
+.stacks svg{max-height:calc(100vh - 180px)}
+.slot-symbol{display:block;text-align:center}.slot-symbol svg{width:40px;height:40px}
+.slot-symbol .ink{fill:var(--ink)}
+.slot.space{margin-right:20px}
+.slots.many{gap:6px}.slots.many .slot{width:46px}
+.note.notice{color:var(--warn)}
+svg.maze{display:block}
+.maze .cell{fill:#fff;stroke:#c9ccd0;stroke-width:2}
+.maze .wall{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:square}
+.maze .t{fill:var(--ink);font-family:var(--font);font-weight:700}
+.maze .fill{fill:var(--box);stroke:var(--ink);stroke-width:4}.maze .line{fill:none;stroke:var(--ink);stroke-width:4}.maze .ink{fill:var(--main)}
+.view-maze svg{max-width:560px}
+.maze-lock{display:flex;align-items:center;justify-content:center;gap:40px}
+.maze-grid svg{width:min(400px,calc(100vh - 230px))}
+.arrows{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px}
+.arrow{font-size:30px;padding:0}
+.arrow-U{grid-area:1/2}.arrow-L{grid-area:2/1}.arrow-R{grid-area:2/3}.arrow-D{grid-area:3/2}
+.lock-maze .lock-top{display:none}
+.valve{gap:8px}.valve-wheel{width:44px;height:44px;border:7px solid var(--ink);border-radius:50%;background:linear-gradient(var(--ink),var(--ink)) center/7px 100% no-repeat}
+.valve[aria-pressed=true] .valve-wheel{transform:rotate(90deg);transition:transform .3s}
+.shapes{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;width:100%}
+.shapes div{display:flex;align-items:center;justify-content:space-between;padding:8px 18px;border:2px solid var(--line);border-radius:10px;font-size:24px}
+.view svg.shape{width:132px;height:48px;flex:none}
+.shape .line{stroke-linecap:round;stroke-width:7}
+.rings{display:flex;justify-content:center;gap:18px;width:100%}
+.ring{position:relative;flex:0 1 330px;min-width:0;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:600;line-height:1.25;background:#10242c;color:#fff;border-radius:16px}
+.ring p{margin:0;max-width:70%}
+.ring svg{position:absolute;inset:4%;width:92%;height:92%;max-height:none}
+.ring .light{fill:none;stroke:#e8fbff;stroke-width:6}.ring .light-edge{fill:none;stroke:#57b9cf;stroke-width:11}
+.ring.dark .light{stroke:#3c5058}.ring.dark .light-edge{stroke:#2b3c43}
+.radio{width:100%}
+.radio-row{display:flex;align-items:center;gap:18px;padding:6px 0;border-bottom:2px solid var(--line)}
+.radio-row b{width:140px;font-size:24px;white-space:pre}
+.radio-shape{min-height:48px;display:flex;align-items:center}
+.radio-message{margin:14px 0 0;padding:10px 18px;border:3px solid var(--ink);border-radius:8px;font-size:28px;font-weight:700;letter-spacing:.04em}
+.wheel{display:flex;align-items:center;justify-content:center;gap:28px}
+.wheel-face svg{width:min(440px,calc(100vh - 120px))}
+.view svg .inner{fill:var(--main)}.view svg .spoke{stroke:var(--line);stroke-width:1.5}
+.wheel p{margin:0 0 12px}.wheel .tag{border:3px solid var(--ink);border-radius:6px;padding:10px 14px;font-weight:700}
+.wheel-n{font-weight:700}
+.release-box{width:100%}
+.release-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.release{min-height:110px;font-size:26px}
+.alarm{margin:16px 0 0;padding:12px 18px;border:6px double #a11d1d;border-radius:10px;color:#a11d1d;font-size:24px;font-weight:700}
+.code{margin:16px 0 0;font-size:26px}.code b{font-size:40px;letter-spacing:.12em;margin-left:8px}
+
 #rotate{display:none}
 @media (orientation:portrait) and (max-width:600px){
   #rotate{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--ink);color:#fff;font-size:26px;text-align:center}
@@ -207,8 +257,7 @@ button.obj:focus-visible{outline-width:10px}
   .dialog{padding:6px 14px 8px;font-size:18px}
   .dialog-head{margin-bottom:2px}
   .dialog h2{font-size:21px}
-  .prompt{margin-bottom:4px}
-  .lock .prompt{position:absolute;margin:-37px 0 0 150px}
+  .prompt{margin-bottom:4px}.dialog-head .prompt{margin:0;line-height:1.15}
   .dial{width:54px;height:54px;border-width:5px}.dial span{height:32px;width:9px}
   .slots{gap:5px}.slot{width:44px;height:50px;font-size:26px}
   .actions .btn{padding:4px 12px}
@@ -229,8 +278,21 @@ button.obj:focus-visible{outline-width:10px}
   .clock-face svg{width:min(210px,calc(100vh - 188px));min-width:0}
   .clock-read{font-size:26px}
   .clock-view{font-size:22px}
-  .choice-btn{min-height:48px}.choice-btn.item{min-height:66px}.choice-row.places{margin-top:12px}
+  .choice-btn{min-height:48px}.choice-btn.item{min-height:62px}.choice-row.places{margin-top:8px}
   .choice-label{margin:4px 0 2px}
+  .prompt-in{max-width:380px}
+  .stacks svg{max-height:calc(100vh - 120px)}
+  .slot-symbol svg{width:28px;height:28px}
+  .slots.many{gap:3px}.slots.many .slot{width:38px}.slot.space{margin-right:10px}.lock-top{gap:8px 12px}
+  .maze-grid svg{width:calc(100vh - 112px)}
+  .arrows{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px)}
+  .valve-wheel{width:34px;height:34px;border-width:6px}
+  .shapes{gap:6px 16px}.shapes div{font-size:21px;padding:6px 14px}
+  .ring{font-size:18px;flex-basis:260px}
+  .radio-row{padding:2px 0}.radio-row b{font-size:21px}
+  .radio-message{margin-top:6px;padding:5px 14px;font-size:23px}
+  .wheel{gap:16px}.wheel-face svg{width:calc(100vh - 84px)}.wheel p{margin-bottom:8px}.wheel .tag{padding:6px 10px}.wheel .row{margin-top:8px;gap:8px}
+  .release{min-height:84px;font-size:21px}.alarm,.code{margin-top:10px;font-size:20px}.alarm{padding:6px 12px}.code b{font-size:32px}
   .grid div{height:calc((100vh - 130px)/var(--rows));max-height:130px}
   .grid span{font-size:40px}
   .grid-view>p{margin-bottom:4px}

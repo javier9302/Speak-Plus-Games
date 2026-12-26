@@ -5,7 +5,7 @@
   const FALSE_TEXT = 'Click... but it does not open. Something is missing.';
 
   const newState = () => ({ v: 1, startedAt: 0, finishedAt: 0, introSeen: false, endSeen: false,
-    solved: [], fresh: [], tries: {}, hints: {}, wrong: 0 });
+    solved: [], fresh: [], drafts: {}, tries: {}, hints: {}, wrong: 0 });
 
   // Saving: one entry per room and player. The game still works if storage is blocked.
   const keyFor = (roomId, player) => `escape-rooms-v1-${roomId}-${player}`;
@@ -55,11 +55,12 @@
     return t && t.restUntil ? Math.min(REST_MS, Math.max(0, t.restUntil - now)) : 0;
   };
 
-  // Try an answer. Returns { result: 'open' | 'false' | 'wrong' | 'resting', text? }
+  // Try an answer. Returns { result: 'open' | 'false' | 'wrong' | 'notice' | 'resting', text? }
   function submit(screen, state, lockId, value, now) {
     if (isSolved(state, lockId)) return { result: 'open' };
     if (restLeft(state, lockId, now)) return { result: 'resting' };
     const lock = lockOf(screen, lockId);
+    if (lock.notices && lock.notices[value]) return { result: 'notice', text: lock.notices[value] }; // not counted as wrong
     const result = root.EscapeLocks.check(lock, value);
     const t = state.tries[lockId] = state.tries[lockId] || { row: 0, restUntil: 0 };
     if (result === 'false') return { result, text: lock.falseText || FALSE_TEXT }; // not counted as wrong
