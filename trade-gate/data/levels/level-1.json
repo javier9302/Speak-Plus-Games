@@ -44,7 +44,14 @@
           "Start with 'Yesterday, I ...'",
           "Yesterday, I played soccer."
         ]
-      }
+      },
+      "pool": [
+        {"card": {"question": "What did you eat last night? Was it good?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences in the past tense.", "I ate curry. It was delicious."], "hints": ["Think about the past tense.", "Start with 'Last night, I ate ...'", "I ate curry. It was delicious."]}},
+        {"card": {"question": "Where did you go last weekend? Who did you go with?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences in the past tense.", "I went to the park. I went with my sister."], "hints": ["Think about the past tense of \"go\".", "Start with 'Last weekend, I went to ...'", "I went to the park with my sister."]}},
+        {"card": {"question": "What was the last movie you watched? Did you like it?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences in the past tense.", "I watched a Ghibli movie. I liked it because the music was beautiful."], "hints": ["Say the name, then your opinion.", "Start with 'I watched ...'", "I watched a funny movie. I liked it a lot."]}},
+        {"card": {"question": "What did you do on your last birthday?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences in the past tense.", "I had a party at home. My friends gave me a book."], "hints": ["Think about the past tense.", "Start with 'On my last birthday, I ...'", "On my last birthday, I ate cake with my family."]}},
+        {"card": {"question": "What time did you get up today? What did you do first?", "minSentences": 2}, "teacher": {"accepted": ["Two full sentences in the past tense.", "I got up at seven. First, I drank coffee."], "hints": ["Say a time, then one action.", "Start with 'I got up at ...'", "I got up at seven. First, I washed my face."]}}
+      ]
     }
   ]
 }

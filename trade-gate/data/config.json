@@ -50,8 +50,8 @@
   },
 
   "text": {
-    "pressToJoin": "PRESS A",
-    "toJoin": "to join",
+    "pressToJoin": "PRESS",
+    "toJoin": "A, E or ENTER",
     "joinKeys": "Controller: A   |   Keyboard 1: E   |   Keyboard 2: ENTER",
     "needPlayers": "2 to 4 players. Everyone wins together!",
     "pressStart": "Press START or SPACE to begin",

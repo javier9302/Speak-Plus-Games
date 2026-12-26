@@ -116,6 +116,13 @@ Everything a teacher would change is in the `data` folder. Edit with any text ed
                  { "from": "P3", "to": "P1", "give": { "gems": 2 } } ]
   ```
 - `give` is the least the giver must hold to start the gate. When the code is entered, everything the giver holds of that resource moves.
+- **More questions for a gate:** add them to `"pool"`. The game picks one each time a level is played, never the same one twice in a row, and the teacher panel shows the one on screen. The code stays the same, so an old printed sheet still works. Each entry changes only what you write in it:
+  ```json
+  "pool": [
+    { "card": { "question": "What did you eat last night?", "minSentences": 2 },
+      "teacher": { "accepted": ["..."], "hints": ["Small clue", "Bigger clue", "Almost the answer"] } }
+  ]
+  ```
 - Codes are 3 to 6 digits and must be different for every gate.
 - A gate can have its own phrase hints: `"phrases": { "receiver": ["..."], "giver": ["..."] }`.
 

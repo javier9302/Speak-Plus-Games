@@ -169,7 +169,7 @@ function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup, feats = null, file
   const plan = feats ? thiefPlan(size, feats, false) : thiefPlan(size);
   const countries = route.map((id, ci) => {
     const last = ci === route.length - 1;
-    const clues = [...(last ? [] : [{ type: 'flag', country: route[ci + 1] }, { type: 'thing', country: route[ci + 1] }]),
+    const clues = [...(last ? [] : [{ type: 'flag', country: route[ci + 1] }, { type: 'thing', country: route[ci + 1], n: Math.floor(rng() * famous(all.find(k => k.id === route[ci + 1])).length) }]),
       ...plan[ci].map(c => ({ type: 'thief', ...c }))];
     const places = shuffle(D.places.places, rng).slice(0, t.places);
     const order = shuffle(clues, rng);
@@ -188,6 +188,9 @@ function tryCase(D, S, rng, no, thiefId, avoid, mustInLineup, feats = null, file
     flipped: [], file: [], wrongArrests: [], result: null,
   };
 }
+
+// A country's famous things: `thing` and the optional `more`. A clue says which one it shows (n).
+export const famous = k => [k.thing, ...(k.more || [])];
 
 // ---------- the game: helpers, then the boss ----------
 // At the start the boss is picked in secret. Each caught helper "talks": one boss feature goes into
@@ -264,11 +267,13 @@ export function checkCase(D, C) {
       // Exactly one option matches both next-country clues, and no two options look alike.
       const right = byId(C.route[ci + 1]);
       const opts = k.options.map(byId);
+      const shown = famous(right)[k.places.find(p => p.clue.type === 'thing').clue.n || 0];
       if (!k.options.includes(right.id)) bad.push(`${k.id}: the right country is not an option`);
-      const fit = opts.filter(o => sameColours(o, right) && o.thing.word === right.thing.word);
+      const fit = opts.filter(o => sameColours(o, right) && famous(o).some(x => x.word === shown?.word));
+      if (!shown) bad.push(`${k.id}: the famous thing does not exist`);
       if (fit.length !== 1) bad.push(`${k.id}: ${fit.length} options fit the clues`);
       if (new Set(opts.map(o => o.id)).size !== 3) bad.push(`${k.id}: repeated option`);
-      if (new Set(opts.map(o => o.thing.word)).size !== 3) bad.push(`${k.id}: two options share a famous thing`);
+      if (new Set(opts.flatMap(famous).map(x => x.word)).size !== opts.flatMap(famous).length) bad.push(`${k.id}: two options share a famous thing`);
     }
   });
   const lineup = C.lineup.map(id => D.suspects.suspects.find(s => s.id === id));

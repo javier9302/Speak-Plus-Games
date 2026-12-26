@@ -1,6 +1,6 @@
 // Builds the printable teacher sheet from the same JSON files as the game.
 
-import { loadAll, resolveLevel } from './levels.js';
+import { loadAll, resolveLevel, withQuestion } from './levels.js';
 import { assignRoles } from './roles.js';
 import { gateSummary, escapeHtml as esc } from './util.js';
 
@@ -50,6 +50,8 @@ loadAll().then(({ config, levels }) => {
           <ul>${g.teacher.accepted.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
           <h3>Hint ladder <small>(students ask: "Can we have a hint, please?" Tick the hints you give.)</small></h3>
           <ol class="hints">${g.teacher.hints.map((h) => `<li><span class="box"></span>${esc(h)}</li>`).join('')}</ol>
+          ${(g.pool || []).length ? `<h3>Other questions for this gate <small>(the game picks one each time; the code is always ${esc(g.teacher.code)})</small></h3>
+          <ul>${g.pool.map((_, i) => { const v = withQuestion(g, i + 1); return `<li><strong>${esc(gateSummary(v, config, nameOf).question)}</strong> ${esc(v.teacher.accepted[1])}</li>`; }).join('')}</ul>` : ''}
         </section>`;
       }).join('')}
 

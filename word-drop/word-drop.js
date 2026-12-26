@@ -2,7 +2,9 @@
 const $ = s => document.querySelector(s);
 const SAMPLES = {
   jp: '必要, 約束, 経験, 天気, 便利, 旅行, 季節, 失敗, 友達, 図書館, 自信, 準備, 会議, 説明, 興味, 危険, 練習, 予約, 返事, 安全',
-  cap: 'France, Japan, Brazil, Canada, Australia, Egypt, Mexico, Italy, Kenya, South Korea, Spain, Thailand, Argentina, Germany, India, Peru'
+  cap: 'France, Japan, Brazil, Canada, Australia, Egypt, Mexico, Italy, Kenya, South Korea, Spain, Thailand, Argentina, Germany, India, Peru',
+  past: 'go, buy, eat, see, write, teach, bring, think, take, give, meet, speak, forget, choose, drive, sleep, wear, fly, catch, begin',
+  say: 'yesterday, because, usually, never, tomorrow, but, if, when, want to, have to, last year, more than, too, enough, already, before, maybe, prefer, used to, instead'
 };
 const SPEEDS = [{l:'Very slow',t:20},{l:'Slow',t:15},{l:'Medium',t:11},{l:'Fast',t:8},{l:'Very fast',t:6}];
 const DEFAULTS = {words:SAMPLES.jp, teams:'Team A\nTeam B', lives:3, speed:2, max:2, sound:true};

@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { assignRoles } from '../js/roles.js';
-import { resolveLevel, validateLevel } from '../js/levels.js';
+import { resolveLevel, validateLevel, pickQuestions, withQuestions } from '../js/levels.js';
 import { createWorld, updateWorld, isSolid, goalProgress, TILE } from '../js/world.js';
 import { updateGateUI, participants, releaseHint, cancelGate, completeGate } from '../js/trade.js';
 
@@ -81,6 +81,22 @@ for (const level of levels) {
 }
 check('codes differ across all levels', new Set(allCodes).size === allCodes.length);
 eq('gate counts per level', levels.map((l) => l.gates.length), [1, 2, 3]);
+for (const level of levels) {
+  let picks = pickQuestions(level), repeat = false;
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) {
+    const next = pickQuestions(level, picks);
+    for (const g of level.gates) { if (next[g.id] === picks[g.id]) repeat = true; seen.add(g.id + next[g.id]); }
+    picks = next;
+  }
+  check(`${level.id}: a gate never asks the same question twice in a row`, !repeat);
+  check(`${level.id}: every question in the pool comes up`, seen.size === level.gates.reduce((n, g) => n + 1 + g.pool.length, 0));
+  const played = withQuestions(resolveLevel(level, 3, order), picks);
+  check(`${level.id}: a pool question keeps the gate's code and speakers`, played.gates.every((g) => {
+    const own = resolveLevel(level, 3, order).gates.find((o) => o.id === g.id);
+    return g.teacher.code === own.teacher.code && g.card.asker === own.card.asker && g.card.describer === own.card.describer;
+  }));
+}
 
 // Everything can be reached on foot (bars and the exit door count as open).
 for (const level of levels) {

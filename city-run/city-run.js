@@ -11,13 +11,20 @@ const WORKS = {first:4, gap:8};               // road works: steps before the fi
 const FUEL = {spare:.3, min:4};               // low fuel: extra steps on top of the shortest route
 const PEN = {bump:3, red:5, letter:2, teacher:5, wrong:3, train:5, monster:5, unfinished:30};
 const MONSTER = {wait:4, sight:6, stun:3, drift:.4};   // seconds before it moves, steps away it starts chasing, seconds it rests after a catch, how often it wanders towards the car
+// Several clues and spelling words per place, so a second game doesn't give the same ones. One of each is picked for every city.
 const PLACES = [
-  {name:'Bank', icon:'🏦', code:'MONEY', clue:'You keep your money here'}, {name:'Bakery', icon:'🥐', code:'BREAD', clue:'You buy bread here'},
-  {name:'Park', icon:'🌳', code:'TREE', clue:'You play outside here'}, {name:'School', icon:'🏫', code:'PENCIL', clue:'You study here with a teacher'},
-  {name:'Hospital', icon:'🏥', code:'DOCTOR', clue:'You go here when you are sick'}, {name:'Library', icon:'📚', code:'BOOK', clue:'You borrow books here'},
-  {name:'Post office', icon:'📮', code:'LETTER', clue:'You send letters here'}, {name:'Station', icon:'🚉', code:'TRAIN', clue:'You catch a train here'},
-  {name:'Café', icon:'☕', code:'COFFEE', clue:'You drink coffee here'}, {name:'Cinema', icon:'🎬', code:'MOVIE', clue:'You watch movies here'},
-  {name:'Hotel', icon:'🏨', code:'ROOM', clue:'You sleep here on a trip'}, {name:'Museum', icon:'🏛️', code:'PAINT', clue:'You see famous paintings here'}
+  {name:'Bank', icon:'🏦', codes:['MONEY', 'COIN', 'CARD'], clues:['You keep your money here', 'You change yen into dollars here', 'You ask for a loan here to buy a house']},
+  {name:'Bakery', icon:'🥐', codes:['BREAD', 'CAKE', 'FLOUR'], clues:['You buy bread here', 'The air smells of fresh bread here', 'Someone here gets up very early to use the oven']},
+  {name:'Park', icon:'🌳', codes:['TREE', 'BENCH', 'GRASS'], clues:['You play outside here', 'People walk their dogs here', 'You have a picnic here on a sunny day']},
+  {name:'School', icon:'🏫', codes:['PENCIL', 'DESK', 'CLASS'], clues:['You study here with a teacher', 'It is very quiet here in August', 'Children wear a uniform here']},
+  {name:'Hospital', icon:'🏥', codes:['DOCTOR', 'NURSE', 'HEALTH'], clues:['You go here when you are sick', 'Many babies are born here', 'You come here if you break your arm']},
+  {name:'Library', icon:'📚', codes:['BOOK', 'QUIET', 'STORY'], clues:['You borrow books here', 'You must be quiet here', 'You can read here all day and pay nothing']},
+  {name:'Post office', icon:'📮', codes:['LETTER', 'STAMP', 'PARCEL'], clues:['You send letters here', 'You buy stamps here', 'You take a box here to send it to a friend']},
+  {name:'Station', icon:'🚉', codes:['TRAIN', 'TICKET', 'TRACK'], clues:['You catch a train here', 'You wait on a platform here', 'You need a ticket to go through the gate']},
+  {name:'Café', icon:'☕', codes:['COFFEE', 'TEA', 'MENU'], clues:['You drink coffee here', 'You meet a friend here for a hot drink', 'You can sit here with a laptop and a latte']},
+  {name:'Cinema', icon:'🎬', codes:['MOVIE', 'SCREEN', 'POPCORN'], clues:['You watch movies here', 'The lights go out and everyone looks the same way', 'People eat popcorn here in the dark']},
+  {name:'Hotel', icon:'🏨', codes:['ROOM', 'PILLOW', 'GUEST'], clues:['You sleep here on a trip', 'Someone gives you a key and carries your bags', 'You check in here and check out the next day']},
+  {name:'Museum', icon:'🏛️', codes:['PAINT', 'STATUE', 'ARTIST'], clues:['You see famous paintings here', 'You can look at very old things, but you can’t touch them', 'You learn about history here, but it isn’t a school']}
 ];
 const QUIZ = [
   {q:'What colour is a banana?', a:'YELLOW'}, {q:'What colour is the sky?', a:'BLUE'}, {q:'What colour is snow?', a:'WHITE'},
@@ -26,7 +33,15 @@ const QUIZ = [
   {q:'What animal says “woof”?', a:'DOG'}, {q:'What animal has a very long neck?', a:'GIRAFFE'}, {q:'What do bees make?', a:'HONEY'},
   {q:'What is the opposite of hot?', a:'COLD'}, {q:'What is the opposite of up?', a:'DOWN'}, {q:'What is the opposite of day?', a:'NIGHT'},
   {q:'What day comes after Monday?', a:'TUESDAY'}, {q:'What day comes before Sunday?', a:'SATURDAY'}, {q:'What month comes after April?', a:'MAY'},
-  {q:'What is the first month of the year?', a:'JANUARY'}, {q:'What season comes after winter?', a:'SPRING'}, {q:'What is frozen water?', a:'ICE'}
+  {q:'What is the first month of the year?', a:'JANUARY'}, {q:'What season comes after winter?', a:'SPRING'}, {q:'What is frozen water?', a:'ICE'},
+  {q:'What do cows give us to drink?', a:'MILK'}, {q:'What do you wear on your feet inside shoes?', a:'SOCKS'}, {q:'What do you use to open a locked door?', a:'KEY'},
+  {q:'What do you hold over your head in the rain?', a:'UMBRELLA'}, {q:'What do you call your mother’s brother?', a:'UNCLE'}, {q:'What do you call your father’s mother?', a:'GRANDMOTHER'},
+  {q:'What meal do you eat in the morning?', a:'BREAKFAST'}, {q:'What meal do you eat at noon?', a:'LUNCH'}, {q:'What is the opposite of cheap?', a:'EXPENSIVE'},
+  {q:'What is the opposite of early?', a:'LATE'}, {q:'What is the opposite of heavy?', a:'LIGHT'}, {q:'What is the opposite of noisy?', a:'QUIET'},
+  {q:'What is the past of “go”?', a:'WENT'}, {q:'What is the past of “buy”?', a:'BOUGHT'}, {q:'What is the past of “eat”?', a:'ATE'},
+  {q:'What is the plural of “child”?', a:'CHILDREN'}, {q:'What is the plural of “foot”?', a:'FEET'}, {q:'Who flies a plane?', a:'PILOT'},
+  {q:'Who puts out fires?', a:'FIREFIGHTER'}, {q:'Who looks after your teeth?', a:'DENTIST'}, {q:'Which month has Christmas in it?', a:'DECEMBER'},
+  {q:'Which season is the coldest?', a:'WINTER'}, {q:'How many minutes are in half an hour?', a:'THIRTY'}, {q:'What do you cut paper with?', a:'SCISSORS'}
 ];
 const LEVELS = [
   {l:'Easy', stops:1, lights:false, codes:false, beast:2.1, note:'One stop on the way to B. No traffic lights.'},
@@ -167,7 +182,8 @@ function tryCity(lv, ms){
       .filter(([x, y]) => road.has(key(x, y)) && !used.has(key(x, y)));
     if (!cand.length) return null;
     const [x, y] = pick(cand); used.add(key(x, y));
-    places.push({...names[places.length], bx, by, door: {x, y}});
+    const p = names[places.length];
+    places.push({...p, clue: pick(p.clues), code: pick(p.codes), bx, by, door: {x, y}});
   }
   const ends = CORNERS.filter(p => !onRail(rail, p)), side = p => (rail.h ? p.y : p.x) < rail.n;
   const a = pick(ends), dist = bfs(road, a.x, a.y);

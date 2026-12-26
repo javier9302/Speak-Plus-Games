@@ -18,8 +18,8 @@ const test = (name, fn) => {
   console.log('  ✓', name);
 };
 
-test('scenarios.json has the 6 starter scenarios, each with both cards', () => {
-  assert.equal(scenarios.length, 6);
+test('scenarios.json has the 10 starter scenarios, each with both cards', () => {
+  assert.equal(scenarios.length, 10);
   for (const s of scenarios) {
     assert.ok(s.id && s.title, s.id);
     for (const k of ['who', 'problem', 'want', 'complication']) assert.ok(s.customer[k], `${s.id} customer.${k}`);

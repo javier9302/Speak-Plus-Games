@@ -1,7 +1,7 @@
 // Start-up, the game loop, and the flow between screens:
 //   lobby -> level select -> level -> win -> level select ...
 
-import { loadAll, resolveLevel, validateLevel } from './levels.js';
+import { loadAll, resolveLevel, validateLevel, pickQuestions, withQuestions } from './levels.js';
 import { assignRoles } from './roles.js';
 import { createInput } from './input.js';
 import { createWorld, updateWorld, goalProgress } from './world.js';
@@ -61,6 +61,7 @@ function bootGame(config, levels) {
     levelIdx: 0, selectIdx: 0, levelInfo: [],
     paused: false, pauseMsg: '', lost: null,
     clock: 0,
+    picks: Object.fromEntries(levels.map((l) => [l.id, pickQuestions(l)])), // which question each gate asks
   };
   const input = createInput();
   const renderer = createRenderer($('#game'), $('#stage'), buildSprites(config));
@@ -99,7 +100,7 @@ function bootGame(config, levels) {
     game.selectIdx = idx;
     if (!info.ok) { game.screen = 'select'; play('deny'); return; }
     game.levelIdx = idx;
-    game.world = createWorld(info.resolved, game.players, settings, T);
+    game.world = createWorld(withQuestions(info.resolved, game.picks[levels[idx].id]), game.players, settings, T);
     game.screen = 'play';
     game.paused = false;
     game.pauseMsg = '';
@@ -140,6 +141,7 @@ function bootGame(config, levels) {
       playerCount: game.players.length,
       paused: game.paused,
       settings: { ...settings },
+      picks: game.picks[levels[live ? game.levelIdx : game.selectIdx].id],
       activeGate: live && game.screen === 'play' && w.activeGate ? w.activeGate.def.id : null,
       gates: live ? Object.fromEntries(w.gates.map((g) => [g.def.id, { status: g.status, hints: g.hints }])) : {},
       stats: live ? { ...w.stats, time: Math.floor(w.stats.time) } : null,
@@ -234,6 +236,8 @@ function bootGame(config, levels) {
       w.events.splice(0).forEach(play);
     } else if (game.screen === 'win') {
       if (anyA || input.key('Space')) {
+        const done = levels[game.levelIdx];
+        game.picks[done.id] = pickQuestions(done, game.picks[done.id]); // new questions if they play it again
         game.selectIdx = Math.min(game.levelIdx + 1, levels.length - 1);
         refreshLevelInfo();
         game.screen = 'select';

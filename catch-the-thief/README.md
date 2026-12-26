@@ -42,7 +42,7 @@ Everything the kids see comes from these files. Edit them in any text editor; th
 
 | File | What's in it |
 |---|---|
-| `countries.json` | The 14 countries: flag colours (Hard clue) and famous thing (word for Hard, emoji or drawing for Easy). Flags are drawn by the game. |
+| `countries.json` | The 14 countries: flag colours (Hard clue) and famous thing (word for Hard, emoji or drawing for Easy). `more` holds other famous things; the clue shows one of them at random, and no two countries may share one. Flags are drawn by the game. |
 | `places.json` | The 10 places and their pictures. |
 | `wordpacks.json` | The poster word lists and which packs start on. |
 | `puzzles.json` | The puzzles for each pack: answer, line with `{}` for the blanks, picture, count, time, spoken text. The `_help` line at the top explains each field. |

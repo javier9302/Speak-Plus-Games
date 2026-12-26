@@ -1,5 +1,5 @@
 // Escape Room: automatic playthrough test.
-// Plays every game number (1–5) with two separate "phones" (Player A and
+// Plays every game number (1–10) with two separate "phones" (Player A and
 // Player B) by tapping the real buttons, including wrong answers, then
 // checks hints, saving, teacher mode and that all answers differ by game.
 // Run: node escape-room/tests/play.mjs   (needs Playwright + Chromium installed)
@@ -10,6 +10,7 @@ import path from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const FILE = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 const SHOTS = process.env.SHOTS;
+const GAMES = 10;
 const COLOR_NAMES = ['red', 'blue', 'green', 'yellow', 'orange', 'purple'];
 const fail = msg => { throw new Error(msg); };
 
@@ -25,7 +26,7 @@ const phone = async (opts = {}) => {
 const shot = (p, name) => SHOTS && p.waitForTimeout(350).then(() => p.screenshot({ path: path.join(SHOTS, name + '.png') }));
 
 try {
-  for (let g = 1; g <= 5; g++) {
+  const playGame = async g => {
     const pa = await phone(), pb = await phone();
     const ans = await pa.evaluate(g => ({ ...SPE.answers(g), poster: null }), g);
     const start = async (p, role) => {
@@ -72,7 +73,10 @@ try {
     if (g === 1) await shot(pa, 'win');
     console.log(`Game ${g}: both players escaped ✔`);
     await pa.context().close(); await pb.context().close();
-  }
+  };
+  // three games at a time
+  const queue = Array.from({ length: GAMES }, (_, i) => i + 1);
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length) await playGame(queue.shift()); }));
 
   // Hints unlock after 2 minutes, progress survives a refresh, teacher PIN works.
   const p = await phone();
@@ -106,8 +110,9 @@ try {
   console.log('Dark mode ✔');
 
   // Every answer type must differ between game numbers; paths stay on the 5x5 floor.
-  const all = await d.evaluate(() => [1, 2, 3, 4, 5].map(g => { const a = SPE.answers(g); return { k: [a.colors.join(), a.clockCode, a.drawer, a.moves, a.word, a.exit], path: a.path }; }));
-  for (let k = 0; k < 6; k++) if (new Set(all.map(r => r.k[k])).size !== 5) fail('two games share an answer (type ' + k + ')');
+  const all = await d.evaluate(() => Object.keys(SPE.GAMES).map(Number).map(g => { const a = SPE.answers(g); return { k: [a.colors.join(), a.clockCode, a.drawer, a.moves, a.word, a.exit], path: a.path }; }));
+  if (all.length !== GAMES) fail(`expected ${GAMES} games, found ${all.length}`);
+  for (let k = 0; k < 6; k++) if (new Set(all.map(r => r.k[k])).size !== GAMES) fail('two games share an answer (type ' + k + ')');
   all.forEach((r, i) => { const seen = new Set(r.path.map(x => x.join()));
     if (seen.size !== r.path.length || r.path.some(([y, x]) => y < 0 || y > 4 || x < 0 || x > 4)) fail('bad path in game ' + (i + 1)); });
   console.log('Answers differ between games, paths valid ✔');

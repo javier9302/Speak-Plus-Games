@@ -188,6 +188,131 @@
           "Thank you for being a Hikari Mobile customer."
         ]
       }
+    },
+    {
+      "id": "restaurant-booking",
+      "title": "Restaurant booking",
+      "level": "Easy",
+      "customer": {
+        "who": "You are Robin (or use your own name). It is your friend’s birthday on Saturday.",
+        "problem": "You want a table for 6 people at Green Fork restaurant on Saturday at 7 p.m. One friend is vegetarian.",
+        "want": "You want to book the table and ask about vegetarian food and a birthday cake.",
+        "complication": "Halfway through, say: \"Sorry, now we are 8 people!\" Ask if that is still OK."
+      },
+      "agent": {
+        "company": "Green Fork",
+        "about": "You answer the booking chat at Green Fork, a family restaurant in Kyoto.",
+        "policies": [
+          "Saturday 7 p.m.: the biggest free table is for 6 people.",
+          "Saturday 5:30 p.m. and 8:30 p.m.: there is a table for 10 people.",
+          "There are 4 vegetarian dishes on the menu.",
+          "A birthday cake costs 2,500 yen. The customer must order it 2 days before.",
+          "Always ask for a name and a phone number."
+        ],
+        "phrases": [
+          "Hello, Green Fork restaurant. How can I help you?",
+          "What day and what time would you like?",
+          "How many people is it for?",
+          "Does anyone have a food allergy?",
+          "I’m afraid that time is full, but we have a table at …",
+          "Could I have your name and phone number, please?",
+          "Your table is booked. We look forward to seeing you!"
+        ]
+      }
+    },
+    {
+      "id": "lost-bag",
+      "title": "Lost bag on the train",
+      "level": "Easy",
+      "customer": {
+        "who": "You are Jamie (or use your own name). You are worried.",
+        "problem": "You left your bag on a train this morning. You got on at Umeda at 8:10 and got off at Kyoto.",
+        "want": "You want to find your bag. Describe it: size, color, and what is inside. (You decide!)",
+        "complication": "Halfway through, remember something: \"Oh no, my passport is in the bag! I fly tomorrow morning!\""
+      },
+      "agent": {
+        "company": "Hankaku Railway",
+        "about": "You work at the lost and found desk of Hankaku Railway.",
+        "policies": [
+          "Ask first: what time, which line, which part of the train.",
+          "Ask the customer to describe the bag before you say what you have.",
+          "You have three bags from this morning: a small black backpack, a big blue sports bag and a brown leather handbag.",
+          "The desk is open from 9 a.m. to 8 p.m. The customer must show ID.",
+          "If a passport is lost, the customer should also tell the police."
+        ],
+        "phrases": [
+          "Hankaku Railway lost and found. How can I help you?",
+          "When and where did you lose it?",
+          "Could you describe the bag, please?",
+          "What was inside?",
+          "Let me check for you. One moment, please.",
+          "I think we have your bag.",
+          "Please bring your ID. We are open until 8 p.m."
+        ]
+      }
+    },
+    {
+      "id": "gym-membership",
+      "title": "Choosing a gym plan",
+      "level": "Intermediate",
+      "customer": {
+        "who": "You are Casey (or use your own name). You want to get fit, but you are busy and you don’t have much money.",
+        "problem": "You want to join a gym, but there are many plans and you don’t understand the differences.",
+        "want": "You want advice. Ask at least three questions before you choose.",
+        "complication": "Halfway through, say: \"My friend’s gym is cheaper. Why should I choose yours?\""
+      },
+      "agent": {
+        "company": "Bright Fitness",
+        "about": "You are an advisor at Bright Fitness. Your job is to find the right plan, not the most expensive one.",
+        "policies": [
+          "Morning plan: 5,000 yen a month, only before noon.",
+          "Weekend plan: 6,000 yen a month, Saturday and Sunday.",
+          "Full plan: 9,800 yen a month, any time, with the pool.",
+          "The first month is half price. There is no joining fee this month.",
+          "The customer can change plan once a month, for free."
+        ],
+        "phrases": [
+          "Welcome to Bright Fitness. What are you looking for?",
+          "How often would you like to come?",
+          "What time is best for you?",
+          "In that case, I’d recommend …",
+          "The difference between the two plans is …",
+          "You could try it for one month first.",
+          "Would you like to book a free visit?"
+        ]
+      }
+    },
+    {
+      "id": "travel-agent",
+      "title": "Planning a trip",
+      "level": "Intermediate",
+      "customer": {
+        "who": "You are Taylor (or use your own name). You have 5 days of holiday and 100,000 yen.",
+        "problem": "You want to travel with one other person, but you can’t decide where to go. You like good food. The other person hates cold weather.",
+        "want": "You want the agent to suggest a trip. Say what you like and don’t like about each idea, and choose one.",
+        "complication": "Halfway through, say: \"I just checked my calendar. I only have 3 days now.\" Ask how the plan can change."
+      },
+      "agent": {
+        "company": "Blue Sky Travel",
+        "about": "You are a travel agent at Blue Sky Travel. Listen first, then suggest.",
+        "policies": [
+          "Okinawa: warm, beaches, 45,000 yen per person for 3 nights.",
+          "Hokkaido: great seafood, cold, 48,000 yen per person for 3 nights.",
+          "Taiwan: warm, famous street food, 50,000 yen per person for 4 nights. A passport is necessary.",
+          "Shorter trips: take away 9,000 yen per person for each night.",
+          "You can hold a price for 24 hours for free."
+        ],
+        "phrases": [
+          "Blue Sky Travel, how can I help you?",
+          "What kind of trip do you have in mind?",
+          "What is your budget?",
+          "Have you thought about …?",
+          "If you like good food, I’d suggest …",
+          "How does that sound?",
+          "Let me change the plan for you.",
+          "Shall I hold that price until tomorrow?"
+        ]
+      }
     }
   ]
 }

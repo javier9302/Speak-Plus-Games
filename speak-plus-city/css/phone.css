@@ -5,7 +5,7 @@
 #s-join h1{margin:0;font-size:34px;letter-spacing:-.02em}
 .join-form{display:flex;flex-direction:column;gap:14px}
 .join-form label,.field{display:flex;flex-direction:column;gap:6px;font-weight:700}
-.join-form input{font-size:20px;min-height:52px}
+.join-form input{font:inherit;font-size:20px;min-height:52px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg)}
 #j-room{letter-spacing:.3em;text-transform:uppercase;font-weight:700}
 .error{color:var(--accent);font-weight:700;margin:0}
 #s-wait{min-height:100dvh;justify-content:center;text-align:center;align-items:center}

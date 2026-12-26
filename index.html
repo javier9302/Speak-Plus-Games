@@ -27,18 +27,13 @@
     <div class="hub-head">
       <span class="eyebrow">For teachers</span>
       <h1>Games for a lively English class</h1>
-      <p>Pick a game, load your own words, and play on a projector or a tablet. Works for any language pair or topic.</p>
+      <p>Choose by type, then check the devices, group size and setup time on each card.</p>
     </div>
-    <div class="games">
-      <article class="game-card">
-        <div class="game-art" aria-hidden="true"><span>必要</span><span>約束</span><span>経験</span></div>
-        <div class="game-body">
-          <h2>Word Drop</h2>
-          <p>Words fall from the top. Students shout the answer, you tap the word, it disappears. Let one hit the floor and your team loses a life.</p>
-          <div class="tags"><span class="tag">Vocabulary</span><span class="tag">Teams</span><span class="tag">Any language</span></div>
-          <a class="btn btn-primary" href="word-drop/index.html">Play Word Drop</a>
-        </div>
-      </article>
+    <nav class="hub-types" aria-label="Game types"><a class="btn btn-ghost" href="#type-conversation">Conversation <span>6</span></a><a class="btn btn-ghost" href="#type-mixed">Mixed <span>2</span></a><a class="btn btn-ghost" href="#type-vocabulary">Vocabulary review <span>5</span></a></nav>
+    <section class="hub-group" aria-labelledby="type-conversation">
+      <h2 id="type-conversation">Conversation</h2>
+      <p>Students need each other’s information, so they have to communicate.</p>
+      <div class="games">
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
           <svg class="city-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
@@ -50,32 +45,41 @@
           </svg>
         </div>
         <div class="game-body">
-          <h2>City Run</h2>
-          <p>The driver can't see the screen. The navigator can, and gives directions in English to get across the city, stop at the right places and reach B.</p>
-          <div class="tags"><span class="tag">Speaking</span><span class="tag">Directions</span><span class="tag">Pairs or teams</span></div>
-          <a class="btn btn-primary" href="city-run/index.html">Play City Run</a>
+          <div class="tags"><span class="tag tag-type">Conversation</span></div>
+          <h3>City Run</h3>
+          <p>One student gives directions in English; the other drives without seeing the map.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC, projector and a separate keyboard</dd></div>
+            <div><dt>Group</dt><dd>2 to 8 (pairs take turns)</dd></div>
+            <div><dt>Setup</dt><dd>2 min</dd></div>
+            <div><dt>Best for</dt><dd>Everyone from junior high up</dd></div>
+          </dl>
+          <div class="game-actions">
+            <a class="btn btn-primary" href="city-run/index.html">Play City Run</a>
+          </div>
         </div>
       </article>
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
-          <svg class="tg-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
-            <path class="tg-art-floor" d="M0 150H320"/>
-            <path class="tg-art-gate" d="M124 150V86a36 36 0 0 1 72 0V150"/>
-            <path class="tg-art-route" d="M84 118H236"/>
-            <rect class="tg-art-p1" x="44" y="98" width="40" height="40" rx="8"/>
-            <rect class="tg-art-p2" x="236" y="98" width="40" height="40" rx="8"/>
-            <circle class="tg-art-coin" cx="160" cy="118" r="11"/>
-            <g class="tg-art-code"><rect x="118" y="6" width="84" height="28" rx="8"/><text x="162" y="26">4821</text></g>
+          <svg class="er-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <g class="er-art-p1"><rect x="40" y="28" width="74" height="136" rx="14"/><rect class="er-art-scr" x="49" y="44" width="56" height="96" rx="5"/><rect class="er-art-book" x="58" y="96" width="10" height="34"/><rect class="er-art-book2" x="71" y="88" width="10" height="42"/><rect class="er-art-book3" x="84" y="100" width="10" height="30"/></g>
+            <g class="er-art-p2"><rect x="206" y="28" width="74" height="136" rx="14"/><rect class="er-art-scr" x="215" y="44" width="56" height="96" rx="5"/><circle class="er-art-dial" cx="243" cy="92" r="20"/><path class="er-art-hand" d="M243 92l-7 10M243 92h14"/></g>
+            <g class="er-art-say"><rect x="124" y="40" width="72" height="34" rx="12"/><path d="M140 74l-6 12 16-12"/><text x="160" y="63">Red!</text></g>
+            <g class="er-art-say2"><rect x="124" y="104" width="72" height="34" rx="12"/><path d="M180 138l6 12-16-12"/><text x="160" y="127">7:15?</text></g>
           </svg>
         </div>
         <div class="game-body">
-          <h2>Trade Gate</h2>
-          <p>Nobody can finish alone. Players meet at a gate, answer a question out loud in English, and you give them the code that lets them trade and escape together.</p>
-          <div class="tags"><span class="tag">Speaking</span><span class="tag">Co-op</span><span class="tag">2 to 4 players</span><span class="tag">Keyboard or controllers</span></div>
-          <p class="tg-note" id="tg-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
+          <div class="tags"><span class="tag tag-type">Conversation</span></div>
+          <h3>Escape Room</h3>
+          <p>Two phones, two locked rooms: partners must describe their clues to get out.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>1 phone per student</dd></div>
+            <div><dt>Group</dt><dd>Pairs, any number of pairs</dd></div>
+            <div><dt>Setup</dt><dd>2 min</dd></div>
+            <div><dt>Best for</dt><dd>Junior high to adults, A2–B1</dd></div>
+          </dl>
           <div class="game-actions">
-            <a class="btn btn-primary" href="trade-gate/index.html">Play Trade Gate</a>
-            <a class="btn btn-ghost" href="trade-gate/teacher-sheet.html" target="_blank" rel="noopener">Teacher sheet</a>
+            <a class="btn btn-primary" href="escape-room/index.html">Play Escape Room</a>
           </div>
         </div>
       </article>
@@ -92,9 +96,15 @@
           </svg>
         </div>
         <div class="game-body">
-          <h2>Speak Plus City</h2>
-          <p>A board game where every move is a sentence. Students buy, trade, bid and negotiate with the bank (you) in English. Board on the projector, bank on your laptop.</p>
-          <div class="tags"><span class="tag">Speaking</span><span class="tag">Negotiation</span><span class="tag">2 to 6 players</span><span class="tag">Mixed levels</span></div>
+          <div class="tags"><span class="tag tag-type">Conversation</span></div>
+          <h3>Speak Plus City</h3>
+          <p>A Monopoly-style board game where every move has to be said as a sentence.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC and projector (phones optional)</dd></div>
+            <div><dt>Group</dt><dd>2 to 6</dd></div>
+            <div><dt>Setup</dt><dd>10 min, plays 1 to 2 hours</dd></div>
+            <div><dt>Best for</dt><dd>Adults and mixed levels</dd></div>
+          </dl>
           <p class="tg-note" id="spc-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
           <div class="game-actions">
             <a class="btn btn-primary" href="speak-plus-city/index.html">Play Speak Plus City</a>
@@ -105,56 +115,98 @@
       </article>
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
-          <svg class="dub-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
-            <path class="dub-art-shirt" d="M128 52h18q14 16 28 0h18l34 26-16 24-16-10v74h-96V92l-16 10-16-24z"/>
-            <path class="dub-art-line" d="M146 52q14 22 28 0"/>
-            <g class="dub-art-dots"><circle cx="58" cy="60" r="12"/><circle cx="58" cy="102" r="12"/><circle cx="58" cy="144" r="12"/></g>
-            <g class="dub-art-say"><rect x="236" y="40" width="70" height="36" rx="12"/><text x="271" y="64">hat!</text></g>
+          <svg class="cc-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <rect class="cc-art-phone" x="34" y="26" width="92" height="150" rx="14"/>
+            <rect class="cc-art-phone" x="194" y="26" width="92" height="150" rx="14"/>
+            <rect class="cc-art-me" x="62" y="52" width="54" height="18" rx="9"/>
+            <rect class="cc-art-them" x="44" y="80" width="62" height="18" rx="9"/>
+            <rect class="cc-art-me" x="72" y="108" width="44" height="18" rx="9"/>
+            <rect class="cc-art-them" x="204" y="52" width="54" height="18" rx="9"/>
+            <rect class="cc-art-me" x="214" y="80" width="62" height="18" rx="9"/>
+            <rect class="cc-art-them" x="204" y="108" width="40" height="18" rx="9"/>
+            <path class="cc-art-wave" d="M140 96q20-22 40 0"/>
           </svg>
         </div>
         <div class="game-body">
-          <h2>Dress Up Buddy</h2>
-          <p>Each kid makes and dresses a character and hears the clothing words in English. Then print it as a coloring page.</p>
-          <div class="tags"><span class="tag">Clothes</span><span class="tag">Listening</span><span class="tag">Young learners</span><span class="tag">Printable</span></div>
-          <a class="btn btn-primary" href="dress-up-buddy/index.html">Play Dress Up Buddy</a>
-        </div>
-      </article>
-      <article class="game-card">
-        <div class="game-art" aria-hidden="true">
-          <svg class="er-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
-            <g class="er-art-p1"><rect x="40" y="28" width="74" height="136" rx="14"/><rect class="er-art-scr" x="49" y="44" width="56" height="96" rx="5"/><rect class="er-art-book" x="58" y="96" width="10" height="34"/><rect class="er-art-book2" x="71" y="88" width="10" height="42"/><rect class="er-art-book3" x="84" y="100" width="10" height="30"/></g>
-            <g class="er-art-p2"><rect x="206" y="28" width="74" height="136" rx="14"/><rect class="er-art-scr" x="215" y="44" width="56" height="96" rx="5"/><circle class="er-art-dial" cx="243" cy="92" r="20"/><path class="er-art-hand" d="M243 92l-7 10M243 92h14"/></g>
-            <g class="er-art-say"><rect x="124" y="40" width="72" height="34" rx="12"/><path d="M140 74l-6 12 16-12"/><text x="160" y="63">Red!</text></g>
-            <g class="er-art-say2"><rect x="124" y="104" width="72" height="34" rx="12"/><path d="M180 138l6 12-16-12"/><text x="160" y="127">7:15?</text></g>
-          </svg>
-        </div>
-        <div class="game-body">
-          <h2>Escape Room</h2>
-          <p>Two students, two phones, two locked rooms. Each one sees clues the other needs, so they must talk in English to open the locks and escape together.</p>
-          <div class="tags"><span class="tag">Speaking</span><span class="tag">Co-op</span><span class="tag">Pairs</span><span class="tag">Phones</span><span class="tag">A2–B1</span></div>
-          <a class="btn btn-primary" href="escape-room/index.html">Play Escape Room</a>
-        </div>
-      </article>
-      <article class="game-card">
-        <div class="game-art" aria-hidden="true">
-          <svg class="ct-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
-            <g class="ct-art-steps"><ellipse cx="30" cy="160" rx="7" ry="11"/><ellipse cx="58" cy="146" rx="7" ry="11"/><ellipse cx="84" cy="160" rx="7" ry="11"/><ellipse cx="112" cy="146" rx="7" ry="11"/></g>
-            <g class="ct-art-thief"><path class="ct-art-coat" d="M188 186v-50q0-24 34-24t34 24v50z"/><circle class="ct-art-head" cx="222" cy="86" r="22"/><path class="ct-art-hat" d="M194 72h56M204 72q0-26 18-26t18 26"/><rect class="ct-art-mask" x="206" y="80" width="32" height="10" rx="5"/></g>
-            <g class="ct-art-lens"><circle cx="150" cy="80" r="34"/><path d="M174 104l30 30"/></g>
-            <g class="ct-art-blanks"><path d="M24 40h20M52 40h20M80 40h20"/></g>
-          </svg>
-        </div>
-        <div class="game-body">
-          <h2>Catch the Thief</h2>
-          <p>A detective game for young kids. Each team uses its own tablet to solve English puzzles, follow clues around the world and catch the thief before time runs out.</p>
-          <div class="tags"><span class="tag">Vocabulary</span><span class="tag">Teams</span><span class="tag">Tablets</span><span class="tag">Ages 4–10</span></div>
-          <p class="tg-note" id="ct-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
+          <div class="tags"><span class="tag tag-type">Conversation</span></div>
+          <h3>Contact Center Chat</h3>
+          <p>Customer service role-plays by text: one student is the agent, the other the customer.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC and 1 phone per student</dd></div>
+            <div><dt>Group</dt><dd>Pairs, any number of pairs</dd></div>
+            <div><dt>Setup</dt><dd>5 min</dd></div>
+            <div><dt>Best for</dt><dd>University and adults, A2 up</dd></div>
+          </dl>
+          <p class="tg-note" data-offline="contact-center-chat" hidden>Not online yet. Run <b>npm install &amp;&amp; npm start</b> in the contact-center-chat folder, or put it on Render and add its address to <b>shared/online.js</b>.</p><p class="note-line">Uses the online server: open it 2 minutes before class, because the free server has to wake up.</p>
           <div class="game-actions">
-            <a class="btn btn-primary" href="catch-the-thief/index.html">Play Catch the Thief</a>
-            <a class="btn btn-ghost" href="catch-the-thief/teacher.html" target="_blank" rel="noopener">Teacher sheet</a>
+            <a class="btn btn-primary" data-online="contact-center-chat" data-path="/teacher" hidden>Open teacher dashboard</a>
+            <a class="btn btn-ghost" data-online="contact-center-chat" data-path="/projector" hidden>Projector screen</a>
           </div>
         </div>
       </article>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
+          <svg class="ss-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <path class="ss-art-wall" d="M0 40H320M0 160H320"/>
+            <path class="ss-art-cone" d="M206 92L120 52V132Z"/>
+            <circle class="ss-art-guard" cx="214" cy="92" r="16"/>
+            <path class="ss-art-route" d="M40 140H96V150H290"/>
+            <rect class="ss-art-p1" x="30" y="118" width="20" height="20" rx="5"/>
+            <rect class="ss-art-p2" x="60" y="118" width="20" height="20" rx="5"/>
+            <g class="ss-art-say"><rect x="18" y="56" width="84" height="34" rx="12"/><path d="M40 90l-6 12 16-12"/><text x="60" y="79">Wait!</text></g>
+          </svg>
+        </div>
+        <div class="game-body">
+          <div class="tags"><span class="tag tag-type">Conversation</span></div>
+          <h3>Stealth Squad</h3>
+          <p>A squad sneaks past guards; each phone has a different skill, so the team has to plan aloud.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC, projector and 1 phone per student</dd></div>
+            <div><dt>Group</dt><dd>2 to 6</dd></div>
+            <div><dt>Setup</dt><dd>5 to 10 min</dd></div>
+            <div><dt>Best for</dt><dd>Junior high and university gamers</dd></div>
+          </dl>
+          <p class="tg-note" data-offline="stealth-squad" hidden>Not online yet. Run <b>npm run dev</b> in Commands/stealth-squad, or put it on Render and add its address to <b>shared/online.js</b>.</p><p class="note-line">Uses the online server: open it 2 minutes before class, because the free server has to wake up.</p>
+          <div class="game-actions">
+            <a class="btn btn-primary" data-online="stealth-squad" data-path="/host" hidden>Open host screen</a>
+          </div>
+        </div>
+      </article>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
+          <svg class="tg-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <path class="tg-art-floor" d="M0 150H320"/>
+            <path class="tg-art-gate" d="M124 150V86a36 36 0 0 1 72 0V150"/>
+            <path class="tg-art-route" d="M84 118H236"/>
+            <rect class="tg-art-p1" x="44" y="98" width="40" height="40" rx="8"/>
+            <rect class="tg-art-p2" x="236" y="98" width="40" height="40" rx="8"/>
+            <circle class="tg-art-coin" cx="160" cy="118" r="11"/>
+            <g class="tg-art-code"><rect x="118" y="6" width="84" height="28" rx="8"/><text x="162" y="26">4821</text></g>
+          </svg>
+        </div>
+        <div class="game-body">
+          <div class="tags"><span class="tag tag-type">Conversation</span><span class="tag tag-warn">Unfinished: only 3 short levels</span></div>
+          <h3>Trade Gate</h3>
+          <p>Players collect things they can’t use, so they answer questions aloud to trade and escape.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC, projector and game controllers (2 can share the keyboard)</dd></div>
+            <div><dt>Group</dt><dd>2 to 4</dd></div>
+            <div><dt>Setup</dt><dd>5 to 10 min</dd></div>
+            <div><dt>Best for</dt><dd>Junior high, A2</dd></div>
+          </dl>
+          <p class="tg-note" id="tg-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
+          <div class="game-actions">
+            <a class="btn btn-primary" href="trade-gate/index.html">Play Trade Gate</a>
+            <a class="btn btn-ghost" href="trade-gate/teacher-sheet.html" target="_blank" rel="noopener">Teacher sheet</a>
+          </div>
+        </div>
+      </article>
+      </div>
+    </section>
+    <section class="hub-group" aria-labelledby="type-mixed">
+      <h2 id="type-mixed">Mixed</h2>
+      <p>Reading, vocabulary and talking together.</p>
+      <div class="games">
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
           <svg class="cold-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
@@ -164,9 +216,15 @@
           </svg>
         </div>
         <div class="game-body">
-          <h2>Cold Trail</h2>
-          <p>A detective game for high school and university students. Interview witnesses in 40 cities, work out where the thief went and name the right suspect before the week ends. The only tool is English.</p>
-          <div class="tags"><span class="tag">Reading</span><span class="tag">Inference</span><span class="tag">Alone or in pairs</span><span class="tag">2 levels</span></div>
+          <div class="tags"><span class="tag tag-type">Mixed</span></div>
+          <h3>Cold Trail</h3>
+          <p>Read witness clues, work out where the thief flew and name the right suspect.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>1 phone, tablet or laptop per student or pair</dd></div>
+            <div><dt>Group</dt><dd>1 or 2 per device, any class size</dd></div>
+            <div><dt>Setup</dt><dd>2 min</dd></div>
+            <div><dt>Best for</dt><dd>University and adults, B1 up</dd></div>
+          </dl>
           <p class="tg-note" id="cold-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
           <div class="game-actions">
             <a class="btn btn-primary" href="cold-trail/index.html">Play Cold Trail</a>
@@ -188,35 +246,42 @@
           </svg>
         </div>
         <div class="game-body">
-          <h2>Lantern Island</h2>
-          <p>A shared island on the big screen, a character on every phone. Each student has abilities and clues the others need, so the team must talk to restore the island's lanterns.</p>
-          <div class="tags"><span class="tag">Speaking</span><span class="tag">Co-op</span><span class="tag">2 to 6 players</span><span class="tag">Phones</span></div>
-          <p class="tg-note" data-offline="lantern-island" hidden>Not online yet. Run <b>npm start</b> in the lantern-island folder, or put it on Render and add its address to <b>shared/online.js</b>.</p>
+          <div class="tags"><span class="tag tag-type">Mixed</span></div>
+          <h3>Lantern Island</h3>
+          <p>An island adventure on the big screen; every phone holds abilities and clues the others need.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC, projector and 1 phone per student</dd></div>
+            <div><dt>Group</dt><dd>2 to 6 (or up to 4 teams)</dd></div>
+            <div><dt>Setup</dt><dd>10 min</dd></div>
+            <div><dt>Best for</dt><dd>Junior high and university, A1–B2</dd></div>
+          </dl>
+          <p class="tg-note" data-offline="lantern-island" hidden>Not online yet. Run <b>npm start</b> in the lantern-island folder, or put it on Render and add its address to <b>shared/online.js</b>.</p><p class="note-line">Uses the online server: open it 2 minutes before class, because the free server has to wake up.</p>
           <div class="game-actions">
             <a class="btn btn-primary" data-online="lantern-island" data-path="/host/" hidden>Open host screen</a>
             <a class="btn btn-ghost" data-online="lantern-island" data-path="/teacher/" hidden>Teacher panel</a>
           </div>
         </div>
       </article>
+      </div>
+    </section>
+    <section class="hub-group" aria-labelledby="type-vocabulary">
+      <h2 id="type-vocabulary">Vocabulary review</h2>
+      <p>Quick practice of words you already taught.</p>
+      <div class="games">
       <article class="game-card">
-        <div class="game-art" aria-hidden="true">
-          <svg class="ss-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
-            <path class="ss-art-wall" d="M0 40H320M0 160H320"/>
-            <path class="ss-art-cone" d="M206 92L120 52V132Z"/>
-            <circle class="ss-art-guard" cx="214" cy="92" r="16"/>
-            <path class="ss-art-route" d="M40 140H96V150H290"/>
-            <rect class="ss-art-p1" x="30" y="118" width="20" height="20" rx="5"/>
-            <rect class="ss-art-p2" x="60" y="118" width="20" height="20" rx="5"/>
-            <g class="ss-art-say"><rect x="18" y="56" width="84" height="34" rx="12"/><path d="M40 90l-6 12 16-12"/><text x="60" y="79">Wait!</text></g>
-          </svg>
-        </div>
+        <div class="game-art" aria-hidden="true"><span>必要</span><span>約束</span><span>経験</span></div>
         <div class="game-body">
-          <h2>Stealth Squad</h2>
-          <p>Sneak a squad past the guards. Every student has a phone and a different skill, and only by talking can the team see the whole plan and reach the exit unseen.</p>
-          <div class="tags"><span class="tag">Speaking</span><span class="tag">Co-op</span><span class="tag">Up to 6 players</span><span class="tag">Phones</span></div>
-          <p class="tg-note" data-offline="stealth-squad" hidden>Not online yet. Run <b>npm run dev</b> in Commands/stealth-squad, or put it on Render and add its address to <b>shared/online.js</b>.</p>
+          <div class="tags"><span class="tag tag-type">Vocabulary review</span></div>
+          <h3>Word Drop</h3>
+          <p>Words fall, students shout the answer, you tap the word before it hits the floor.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC and projector, or 1 tablet</dd></div>
+            <div><dt>Group</dt><dd>1 to 20 (up to 8 teams)</dd></div>
+            <div><dt>Setup</dt><dd>1 min</dd></div>
+            <div><dt>Best for</dt><dd>Any age, any level</dd></div>
+          </dl>
           <div class="game-actions">
-            <a class="btn btn-primary" data-online="stealth-squad" data-path="/host" hidden>Open host screen</a>
+            <a class="btn btn-primary" href="word-drop/index.html">Play Word Drop</a>
           </div>
         </div>
       </article>
@@ -231,12 +296,18 @@
           </svg>
         </div>
         <div class="game-body">
-          <h2>Beat the Teacher</h2>
-          <p>A quiz on tablets for young learners: the whole class is one team against your robot. Right answers are fuel to run away from it, and the laser sends everybody to the safe zone.</p>
-          <div class="tags"><span class="tag">Vocabulary</span><span class="tag">Listening</span><span class="tag">Co-op</span><span class="tag">Tablets</span><span class="tag">Ages 4–10</span></div>
-          <p class="tg-note" id="btt-local-note">Runs on a small server: double-click <b>start.command</b> in the <b>beat-the-teacher</b> folder, or use the online version.</p>
+          <div class="tags"><span class="tag tag-type">Vocabulary review</span></div>
+          <h3>Beat the Teacher</h3>
+          <p>A picture and listening quiz: right answers help the class run away from your robot.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC, projector and 1 tablet per child</dd></div>
+            <div><dt>Group</dt><dd>2 to 15 (limit 40)</dd></div>
+            <div><dt>Setup</dt><dd>5 min, plus making a quiz</dd></div>
+            <div><dt>Best for</dt><dd>Kids 4 to 10</dd></div>
+          </dl>
+          <p class="note-line">Comes with one sample quiz (restaurant). Make your own with the prompt maker.</p><p class="tg-note" id="btt-local-note">Runs on a small server: double-click <b>start.command</b> in the <b>beat-the-teacher</b> folder, or use the online version.</p>
           <div class="game-actions">
-            <a class="btn btn-primary" id="btt-play" href="beat-the-teacher/index.html">Play Beat the Teacher</a>
+            <a class="btn btn-primary" href="beat-the-teacher/index.html" id="btt-play">Play Beat the Teacher</a>
             <a class="btn btn-ghost" id="btt-online" data-online="robot-run" data-path="/host" hidden>Play online</a>
           </div>
         </div>
@@ -254,10 +325,16 @@
           </svg>
         </div>
         <div class="game-body">
-          <h2>Word Catapult</h2>
-          <p>Spell the word you hear on a tablet, then fire the catapult at the teacher's castle. Better spelling earns bigger rocks, and the class can shield and repair its own castle.</p>
-          <div class="tags"><span class="tag">Spelling</span><span class="tag">Listening</span><span class="tag">Co-op</span><span class="tag">Tablets</span></div>
-          <p class="tg-note" data-offline="word-catapult" hidden>Not online yet. Run <b>npm install &amp;&amp; npm start</b> in the word-catapult folder, or put it on Render and add its address to <b>shared/online.js</b>.</p>
+          <div class="tags"><span class="tag tag-type">Vocabulary review</span></div>
+          <h3>Word Catapult</h3>
+          <p>Spell the word you hear on a tablet, then fire a rock at the teacher’s castle.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>Teacher PC and 1 tablet per child (projector optional)</dd></div>
+            <div><dt>Group</dt><dd>2 to 6</dd></div>
+            <div><dt>Setup</dt><dd>5 min</dd></div>
+            <div><dt>Best for</dt><dd>Kids 7 to 12 who can write the alphabet</dd></div>
+          </dl>
+          <p class="tg-note" data-offline="word-catapult" hidden>Not online yet. Run <b>npm install &amp;&amp; npm start</b> in the word-catapult folder, or put it on Render and add its address to <b>shared/online.js</b>.</p><p class="note-line">Uses the online server: open it 2 minutes before class, because the free server has to wake up.</p>
           <div class="game-actions">
             <a class="btn btn-primary" data-online="word-catapult" data-path="/teacher" hidden>Open teacher panel</a>
             <a class="btn btn-ghost" data-online="word-catapult" data-path="/screen" hidden>Projector screen</a>
@@ -266,31 +343,56 @@
       </article>
       <article class="game-card">
         <div class="game-art" aria-hidden="true">
-          <svg class="cc-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
-            <rect class="cc-art-phone" x="34" y="26" width="92" height="150" rx="14"/>
-            <rect class="cc-art-phone" x="194" y="26" width="92" height="150" rx="14"/>
-            <rect class="cc-art-me" x="62" y="52" width="54" height="18" rx="9"/>
-            <rect class="cc-art-them" x="44" y="80" width="62" height="18" rx="9"/>
-            <rect class="cc-art-me" x="72" y="108" width="44" height="18" rx="9"/>
-            <rect class="cc-art-them" x="204" y="52" width="54" height="18" rx="9"/>
-            <rect class="cc-art-me" x="214" y="80" width="62" height="18" rx="9"/>
-            <rect class="cc-art-them" x="204" y="108" width="40" height="18" rx="9"/>
-            <path class="cc-art-wave" d="M140 96q20-22 40 0"/>
+          <svg class="ct-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <g class="ct-art-steps"><ellipse cx="30" cy="160" rx="7" ry="11"/><ellipse cx="58" cy="146" rx="7" ry="11"/><ellipse cx="84" cy="160" rx="7" ry="11"/><ellipse cx="112" cy="146" rx="7" ry="11"/></g>
+            <g class="ct-art-thief"><path class="ct-art-coat" d="M188 186v-50q0-24 34-24t34 24v50z"/><circle class="ct-art-head" cx="222" cy="86" r="22"/><path class="ct-art-hat" d="M194 72h56M204 72q0-26 18-26t18 26"/><rect class="ct-art-mask" x="206" y="80" width="32" height="10" rx="5"/></g>
+            <g class="ct-art-lens"><circle cx="150" cy="80" r="34"/><path d="M174 104l30 30"/></g>
+            <g class="ct-art-blanks"><path d="M24 40h20M52 40h20M80 40h20"/></g>
           </svg>
         </div>
         <div class="game-body">
-          <h2>Contact Center Chat</h2>
-          <p>Customer service role-plays on phones: students are the Agent and the Customer (or you are the customer). Watch every room live, put a chat on the projector and print the transcripts.</p>
-          <div class="tags"><span class="tag">Role-play</span><span class="tag">Writing</span><span class="tag">Pairs</span><span class="tag">Phones</span></div>
-          <p class="tg-note" data-offline="contact-center-chat" hidden>Not online yet. Run <b>npm install &amp;&amp; npm start</b> in the contact-center-chat folder, or put it on Render and add its address to <b>shared/online.js</b>.</p>
+          <div class="tags"><span class="tag tag-type">Vocabulary review</span></div>
+          <h3>Catch the Thief</h3>
+          <p>Solve word puzzles on a tablet to earn clues, follow the thief and arrest the right suspect.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>1 tablet per team</dd></div>
+            <div><dt>Group</dt><dd>1 to 4 per tablet</dd></div>
+            <div><dt>Setup</dt><dd>2 min per tablet</dd></div>
+            <div><dt>Best for</dt><dd>Kids 6 to 10 who are learning to spell</dd></div>
+          </dl>
+          <p class="tg-note" id="ct-file-note" hidden>This game needs a local server. Open this page with Live Server, or run <b>python3 -m http.server</b> in the Games folder and go to <b>http://localhost:8000</b>.</p>
           <div class="game-actions">
-            <a class="btn btn-primary" data-online="contact-center-chat" data-path="/teacher" hidden>Open teacher dashboard</a>
-            <a class="btn btn-ghost" data-online="contact-center-chat" data-path="/projector" hidden>Projector screen</a>
+            <a class="btn btn-primary" href="catch-the-thief/index.html">Play Catch the Thief</a>
+            <a class="btn btn-ghost" href="catch-the-thief/teacher.html" target="_blank" rel="noopener">Teacher sheet</a>
           </div>
         </div>
       </article>
-      <div class="soon">More games are on the way.</div>
-    </div>
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
+          <svg class="dub-art" viewBox="0 0 320 190" preserveAspectRatio="xMidYMid slice">
+            <path class="dub-art-shirt" d="M128 52h18q14 16 28 0h18l34 26-16 24-16-10v74h-96V92l-16 10-16-24z"/>
+            <path class="dub-art-line" d="M146 52q14 22 28 0"/>
+            <g class="dub-art-dots"><circle cx="58" cy="60" r="12"/><circle cx="58" cy="102" r="12"/><circle cx="58" cy="144" r="12"/></g>
+            <g class="dub-art-say"><rect x="236" y="40" width="70" height="36" rx="12"/><text x="271" y="64">hat!</text></g>
+          </svg>
+        </div>
+        <div class="game-body">
+          <div class="tags"><span class="tag tag-type">Vocabulary review</span></div>
+          <h3>Dress Up Buddy</h3>
+          <p>Dress a character, hear the clothing words, then print it as a colouring page.</p>
+          <dl class="facts">
+            <div><dt>Devices</dt><dd>1 tablet per child, printer optional</dd></div>
+            <div><dt>Group</dt><dd>1 per tablet</dd></div>
+            <div><dt>Setup</dt><dd>1 min</dd></div>
+            <div><dt>Best for</dt><dd>Kids 4 to 8</dd></div>
+          </dl>
+          <div class="game-actions">
+            <a class="btn btn-primary" href="dress-up-buddy/index.html">Play Dress Up Buddy</a>
+          </div>
+        </div>
+      </article>
+      </div>
+    </section>
   </div>
 </section>
 

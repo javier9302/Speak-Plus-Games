@@ -108,6 +108,26 @@ export function resolveLevel(level, count, order) {
   return { ...lv, map, goal, gates, authoredPlayers: authored, playedWith: count };
 }
 
+// Question pools. A gate can have "pool": [{ card, teacher }, ...]: other questions
+// for the same gate. A pick is a number: 0 = the gate's own question, 1 = the first in
+// the pool, and so on. The code never changes, so the printed sheet always works.
+export function pickQuestions(level, before = {}, rnd = Math.random) {
+  const picks = {};
+  for (const g of level.gates) {
+    const n = (g.pool || []).length + 1;
+    const last = before[g.id];
+    if (n === 1) picks[g.id] = 0;
+    else if (last === undefined) picks[g.id] = Math.floor(rnd() * n);
+    else picks[g.id] = (last + 1 + Math.floor(rnd() * (n - 1))) % n; // never the same one twice in a row
+  }
+  return picks;
+}
+export function withQuestion(gate, pick) {
+  const other = pick ? (gate.pool || [])[pick - 1] : null;
+  return other ? { ...gate, card: { ...gate.card, ...other.card }, teacher: { ...gate.teacher, ...other.teacher } } : gate;
+}
+export const withQuestions = (level, picks = {}) => ({ ...level, gates: level.gates.map((g) => withQuestion(g, picks[g.id])) });
+
 // Returns a list of problems (empty = fine). Used by the tests and shown in
 // the browser console, so a typo in a level file is easy to find.
 export function validateLevel(level, roles) {
@@ -135,6 +155,11 @@ export function validateLevel(level, roles) {
     if (codes.has(code)) problems.push(`gate ${g.id}: code ${code} is used twice`);
     codes.add(code);
     if (!g.teacher || (g.teacher.hints || []).length !== 3) problems.push(`gate ${g.id}: needs 3 hints`);
+    (g.pool || []).forEach((_, i) => {
+      const v = withQuestion(g, i + 1);
+      if ((v.teacher.hints || []).length !== 3) problems.push(`gate ${g.id}: question ${i + 1} in the pool needs 3 hints`);
+      if (g.type === 'describe' && !(v.card.options || [])[v.card.target]) problems.push(`gate ${g.id}: pool card ${i + 1}: target is not one of the options`);
+    });
     if (g.type === 'describe' && !(g.card.options || [])[g.card.target]) {
       problems.push(`gate ${g.id}: target is not one of the options`);
     }

@@ -92,10 +92,10 @@ export function clueView(clue, who = 'thief') {
   const D = X.D;
   const easy = level() === 'easy';
   if (clue.type === 'flag' || clue.type === 'thing') {
-    const k = countryById(clue.country);
+    const k = countryById(clue.country), thing = E.famous(k)[clue.n] || k.thing;
     const body = clue.type === 'flag'
       ? (easy ? A.flag(k.id, 'clue-flag') : `<p class="clue-words">${esc(cap(listWords(k.flagColours)))}</p>`)
-      : (easy ? A.pic(k.thing.pic, 'clue-pic') : `<p class="clue-words">${esc(k.thing.word)}</p>`);
+      : (easy ? A.pic(thing.pic, 'clue-pic') : `<p class="clue-words">${esc(thing.word)}</p>`);
     return { label: clue.type === 'flag' ? 'Next country: the flag' : 'Next country', kind: 'next', body };
   }
   const boss = who === 'boss';

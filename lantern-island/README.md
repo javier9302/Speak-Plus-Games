@@ -2,7 +2,7 @@
 
 A cooperative pixel-art adventure for English conversation classes. Students join from their phones by scanning a QR code and walk their own characters around a shared island shown on the classroom screen. Everyone wins together.
 
-**Built so far: stages 1 to 3 of 8.** Server, host screen with QR code and lobby, phone join, characters moving in real time, groups with saves, the 12 abilities shared among the players, private clues, and now items, doors and challenge tablets that pull cards (choice, typed, spelling, and code cards checked by the teacher). The teacher's full live panel, chat, the monster and missions come in the next stages.
+**Built: all 8 stages.** Server, host screen with QR code and lobby, phone join, 12 abilities shared among the players, private clues, items, doors and challenge tablets, missions, the teacher's live panel with card editor, chat, the monster, saved islands, scenario packs and team competitions. Real phones on classroom Wi-Fi still need a test before a lesson.
 
 ## Run it on the teacher's laptop
 
