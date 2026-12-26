@@ -52,7 +52,8 @@
  ],
  "briefing": {
   "easy": "{Thing} was stolen from a museum in {city} last night. It is {what}. One member of the Nightjar Ring took it, and we don’t know which one. Talk to people, find out where the thief went and follow the trail. You need a warrant with the right name before you make an arrest. You have until Sunday at 17:00.",
-  "hard": "Overnight, {thing} disappeared from a museum in {city}. For those who have never seen it, it is {what}, and it is irreplaceable. The work has all the marks of the Nightjar Ring, although which of its twenty members is responsible remains anyone’s guess. Pick up the trail before it goes cold. Bear in mind that no court will hold a suspect without a warrant in the correct name, and that our mandate expires on Sunday at 17:00."
+  "hard": "Overnight, {thing} disappeared from a museum in {city}. For those who have never seen it, it is {what}, and it is irreplaceable. The work has all the marks of the Nightjar Ring, although which of its twenty members is responsible remains anyone’s guess. Pick up the trail before it goes cold. Bear in mind that no court will hold a suspect without a warrant in the correct name, and that our mandate expires on Sunday at 17:00.",
+  "starter": "A thief took {thing} from a museum in {city}. There are 20 suspects. Who is the thief? Talk to people and read their answers. Then follow the thief to the next city. Before you catch the thief, you need a warrant. A warrant is a paper with the thief’s name on it. You have one week."
  },
  "places": [
   [
@@ -151,6 +152,12 @@
    "I only caught part of the conversation.",
    "I’ve told all this to the police already, for what it’s worth.",
    "Let me think. It was just before closing time."
+  ],
+  "starter": [
+   "Yes, I remember!",
+   "I can help you.",
+   "Oh, yes!",
+   "I talked to them."
   ]
  },
  "nothing": [
@@ -172,6 +179,12 @@
    "Not a soul. If you ask me, you took a wrong turn somewhere.",
    "It’s been dead quiet here all week. You’re barking up the wrong tree.",
    "I’d love to say yes, but I’d be lying. They never came through here."
+  ],
+  "starter": [
+   "Sorry, I don’t know this person.",
+   "No, the thief is not here.",
+   "Sorry, I can’t help you. This is the wrong city.",
+   "No, I didn’t see anyone."
   ]
  },
  "near": {
@@ -182,27 +195,36 @@
   "hard": [
    "Keep your voice down. They haven’t left, and if I were you I’d pay a visit to the {place}.",
    "You didn’t hear it from me, but somebody has been sleeping at the {place}, and it isn’t the staff."
+  ],
+  "starter": [
+   "The thief is here, in this city! Look in the {place}.",
+   "Be careful! The thief is in the {place}."
   ]
  },
  "found": {
   "easy": "The door is not locked. Somebody inside stops moving. This is the person you have followed all week.",
-  "hard": "The door has been left ajar. Inside, a chair scrapes and then there is silence. You have run out of cities, and so have they."
+  "hard": "The door has been left ajar. Inside, a chair scrapes and then there is silence. You have run out of cities, and so have they.",
+  "starter": "You open the door. The thief is here!"
  },
  "caught": {
   "easy": "{name} looks at the warrant, reads the name and smiles. “Well done,” says the thief, and puts {thing} on the table.",
-  "hard": "{name} reads the warrant twice, as though it might contain a spelling mistake. It doesn’t. {Thing} is lying on the table between you, quite unharmed."
+  "hard": "{name} reads the warrant twice, as though it might contain a spelling mistake. It doesn’t. {Thing} is lying on the table between you, quite unharmed.",
+  "starter": "You catch {name}! {Thing} is safe. Well done, detective!"
  },
  "nowarrant": {
   "easy": "You open the door, but you have no warrant. The thief asks to see one, waits, and walks out past you. The case is lost.",
-  "hard": "“And your warrant?” There is a pause that lasts far too long. The thief wishes you a pleasant evening and strolls out into the street."
+  "hard": "“And your warrant?” There is a pause that lasts far too long. The thief wishes you a pleasant evening and strolls out into the street.",
+  "starter": "You find the thief, but you have no warrant. The thief runs away. Next time, ask for a warrant first."
  },
  "wrongname": {
   "easy": "The name on your warrant is {wrong}. This person is not {wrong}. You have to let the thief go. The case is lost.",
-  "hard": "Your warrant names {wrong}. The person in front of you points out, quite correctly, that they are nobody of that name, and leaves with your apologies."
+  "hard": "Your warrant names {wrong}. The person in front of you points out, quite correctly, that they are nobody of that name, and leaves with your apologies.",
+  "starter": "Your warrant says {wrong}, but this is a different person. The thief runs away. Read your clues again next time."
  },
  "late": {
   "easy": "It is Sunday, 17:00. Time is up. The thief has left the country, and the case is closed.",
-  "hard": "Sunday, 17:00. Your mandate has expired, and somewhere a plane is taking off with your suspect on board."
+  "hard": "Sunday, 17:00. Your mandate has expired, and somewhere a plane is taking off with your suspect on board.",
+  "starter": "The week is over. The thief is gone. Try again!"
  },
  "report": [
   "What was stolen, and where did the case begin?",
@@ -210,5 +232,12 @@
   "How did you work out who the thief was? Which people did you rule out, and why?",
   "Did you make a mistake? What would you do differently?",
   "Why do you think the thief did it? Invent a reason."
+ ],
+ "reportStarter": [
+  "What did the thief take?",
+  "Which cities did you visit?",
+  "Choose one clue. What did it tell you?",
+  "Who was the thief? What do they look like?",
+  "What does the thief like?"
  ]
 }

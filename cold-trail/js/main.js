@@ -5,7 +5,7 @@ import { portrait } from './portrait.js';
 import { worldMap } from './map.js';
 
 const KEY = 'cold-trail-v1', $ = s => document.querySelector(s);
-let D, C = null, S = null, view = 'home', msg = '', level = 'easy';
+let D, C = null, S = null, view = 'home', msg = '', level = 'starter';
 let open = null;            // the place whose answer is on the table
 let filter = {}, sure = null; // suspect filters; the button waiting for a second tap
 let record = { caught: [], solved: 0, lost: 0 };
@@ -16,6 +16,8 @@ const suspect = id => D.suspects.suspects.find(s => s.id === id);
 const photo = s => D.suspects.pictures ? `assets/suspects/${String(s.id).padStart(2, '0')}.webp` : null;
 const face = (s, cls) => portrait(s, cls, photo(s));
 const say = (t, o = {}) => esc(fill(t, { thing: C.thing, Thing: cap(C.thing), what: C.what, city: city(C.stops[0].city).name, ...o }));
+const simple = () => C.level === 'starter';
+const guide = c => `<span class="guide">${esc(c.starter.continent)}. People speak ${esc(c.starter.languages.join(' and '))}.<br><b>See:</b> ${esc(c.starter.famous)}.<br><b>Eat:</b> ${esc(c.starter.food)}.</span>`;
 const closed = () => S.status !== 'open';
 
 // ---------- home ----------
@@ -28,8 +30,8 @@ function home() {
     <p class="lead">Twenty thieves. One of them has just left town with something that isn't theirs. You have a week, and every answer is in English.</p>
     ${S && !closed() ? `<button class="btn go wide" data-do="resume" type="button">Continue case ${esc(S.code)}</button>` : ''}
     <fieldset class="levels"><legend>Difficulty</legend>
-      ${['easy', 'hard'].map(l => `<button type="button" class="level" data-level="${l}" aria-pressed="${level === l}"><b>${L[l].name}</b>
-        <span>${l === 'easy' ? `${L.easy.cities} cities. Clear clues: one is often enough.` : `${L.hard.cities} cities. Indirect clues: put two together.`}</span></button>`).join('')}</fieldset>
+      ${['starter', 'easy', 'hard'].map(l => `<button type="button" class="level" data-level="${l}" aria-pressed="${level === l}"><b>${L[l].name}</b>
+        <span>${l === 'starter' ? `${L.starter.cities} cities. Simple English, with a guide to each city.` : l === 'easy' ? `${L.easy.cities} cities. Clear clues: one is often enough.` : `${L.hard.cities} cities. Indirect clues: put two together.`}</span></button>`).join('')}</fieldset>
     <button class="btn ${S && !closed() ? '' : 'go'} wide" data-do="new" type="button">Open a new case</button>
     <form class="code-form" id="code-form"><label for="code">Or play a case from its code</label>
       <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="E-K7M2P"><button class="btn" type="submit">Open</button></form>
@@ -51,7 +53,7 @@ function briefing() {
 function cityView() {
   const c = city(E.here(C, S)), places = E.placesHere(D, C, S), p = open == null ? null : places[open];
   const talk = p && E.asked(C, S, open);
-  return `<section class="city"><div class="arrive">${D.cityPictures ? `<img class="banner" src="assets/cities/${c.id}.webp" width="768" height="216" alt="">` : ''}<h1>${esc(c.name)}</h1><p>${esc(c.arrive)}</p>
+  return `<section class="city"><div class="arrive">${D.cityPictures ? `<img class="banner" src="assets/cities/${c.id}.webp" width="768" height="216" alt="">` : ''}<h1>${esc(c.name)}</h1><p>${esc(simple() ? `This city is in ${c.starter.continent}. It is famous for ${c.starter.famous}.` : c.arrive)}</p>
     <h2>Who will you talk to?</h2>
     <div class="places">${places.map((x, i) => { const done = E.asked(C, S, i);
       return `<button type="button" class="place" data-place="${i}" aria-pressed="${open === i}" ${closed() && !done ? 'disabled' : ''}><b>${esc(x.name)}</b><span>${esc(cap(x.who))}</span><i>${done ? 'Read again' : `${E.COST.interview} hours`}</i></button>`; }).join('')}</div></div>
@@ -71,9 +73,9 @@ function travel() {
   const trail = C.stops.slice(0, S.at + 1).map(s => s.city).concat(S.off || []);
   return `<section class="travel"><h1>${last ? 'The trail ends here' : S.off ? 'Nobody saw the thief here' : 'Where did the thief go?'}</h1>
     <div class="map-box">${worldMap(D, { trail, options: opts, here: E.here(C, S) })}</div>
-    ${last ? '<p>The thief is still in this city. Talk to people and find the hiding place.</p>' : S.off ? '<p>You followed the wrong clue. Go back to where the trail was still warm.</p>' : ''}
+    ${last ? '<p>The thief is still in this city. Talk to people and find the hiding place.</p>' : S.off ? `<p>${simple() ? 'This is the wrong city. Go back and read the clues again.' : 'You followed the wrong clue. Go back to where the trail was still warm.'}</p>` : ''}
     <div class="flights">${opts.map(id => { const c = city(id);
-      return `<button type="button" class="flight" data-fly="${id}"><b>${esc(c.name)}</b><span>${esc(cap(c.country))}</span><i>${sure === id ? 'Tap again to fly' : `${E.COST.flight} hours`}</i></button>`; }).join('')}</div></section>`;
+      return `<button type="button" class="flight" data-fly="${id}"><b>${esc(c.name)}</b><span>${esc(cap(c.country))}</span>${simple() && !S.off ? guide(c) : ''}<i>${sure === id ? 'Tap again to fly' : `${E.COST.flight} hours`}</i></button>`; }).join('')}</div></section>`;
 }
 
 // ---------- suspects ----------
@@ -84,8 +86,8 @@ function files() {
     <div class="filters">${E.TRAITS.map(t => `<label>${esc(T[t])}<select data-trait="${t}"><option value="">Don't know</option>${Object.entries(O[t]).map(([v, n]) => `<option value="${v}" ${filter[t] === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('')}
       <p class="count"><b>${list.length}</b> ${list.length === 1 ? 'person fits' : 'people fit'}</p></div>
     ${S.warrant ? `<p class="warrant">Warrant ready for <b>${esc(suspect(S.warrant).name)}</b>. Asking for another one takes ${E.COST.warrant} more hours.</p>` : ''}
-    <div class="grid">${list.map(s => `<article class="file ${S.warrant === s.id ? 'on' : ''}">${face(s, 'photo')}<div><h2>${esc(s.name)}</h2><p>${esc(s.bio)}</p>
-      <p class="traits">${E.TRAITS.map(t => esc(O[t][s[t]])).join(' · ')}</p>
+    <div class="grid">${list.map(s => `<article class="file ${S.warrant === s.id ? 'on' : ''}">${face(s, 'photo')}<div><h2>${esc(s.name)}</h2>${simple() ? `<p class="simple">${E.TRAITS.map(t => `${esc(T[t])}: <b>${esc(O[t][s[t]])}</b>`).join('<br>')}</p>` : `<p>${esc(s.bio)}</p>
+      <p class="traits">${E.TRAITS.map(t => esc(O[t][s[t]])).join(' · ')}</p>`}
       ${closed() || S.warrant === s.id ? '' : `<button type="button" class="btn small-btn" data-warrant="${s.id}">${sure === 'w' + s.id ? `Yes, use ${E.COST.warrant} hours` : 'Ask for a warrant'}</button>`}</div></article>`).join('') || '<p>No suspect fits all of this. Read your notebook again: one of the answers may mean something else.</p>'}</div></section>`;
 }
 
@@ -106,7 +108,7 @@ function end() {
       ${won ? `<p class="who">${E.clock(S.hours).day}, ${E.clock(S.hours).time}. ${E.WEEK - S.hours} hours left, ${S.wrong} wrong ${S.wrong === 1 ? 'flight' : 'flights'}, ${S.log.length} interviews.</p>` : ''}
       <div class="row"><button class="btn go" data-do="new" type="button">Next case</button>${won ? '' : '<button class="btn dark" data-do="again" type="button">Try this case again</button>'}<button class="btn dark" data-go="notebook" type="button">Notebook</button></div></div>
     ${won ? face(t, 'mug') : ''}
-    <div class="report"><h2>Your case report</h2><p>Tell your partner or write it down.</p><ol>${D.story.report.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div></section>`;
+    <div class="report"><h2>Your case report</h2><p>Tell your partner or write it down.</p><ol>${(simple() ? D.story.reportStarter : D.story.report).map(q => `<li>${esc(q)}</li>`).join('')}</ol></div></section>`;
 }
 
 // A line at the top of every screen when time is nearly gone.
@@ -191,7 +193,7 @@ document.addEventListener('change', e => { const t = e.target.dataset.trait; if 
 document.addEventListener('input', e => { if (e.target.id === 'notes') { S.notes = e.target.value; save(); } });
 document.addEventListener('submit', e => {
   e.preventDefault(); const code = E.readCode($('#code').value);
-  if (!code) { msg = 'That code is not right. It looks like E-K7M2P: E or D, then five letters or numbers.'; return render(); }
+  if (!code) { msg = 'That code is not right. It looks like E-K7M2P: S, E or D, then five letters or numbers.'; return render(); }
   begin(code);
 });
 

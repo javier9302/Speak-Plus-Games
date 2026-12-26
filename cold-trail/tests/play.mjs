@@ -13,7 +13,7 @@ const rd = n => JSON.parse(fs.readFileSync(path.join(ROOT, 'cold-trail/data', n 
 const D = { cities: rd('cities').cities, facts: rd('facts').facts, suspects: rd('suspects'), story: rd('story') };
 const b = await chromium.launch(), errors = [], fail = m => { throw new Error(m); };
 try {
-  await Promise.all([['laptop', { viewport: { width: 1366, height: 768 } }, 'E-K7M2P'], ['tablet', devices['iPad (gen 7) landscape'], 'D-QW9XZ'], ['phone', devices['iPhone 13'], 'E-H3LLR']].map(async ([name, opt, code]) => {
+  await Promise.all([['laptop', { viewport: { width: 1366, height: 768 } }, 'E-K7M2P'], ['starter', devices['iPhone 13'], 'S-K7M2P'], ['starter2', { viewport: { width: 1280, height: 760 } }, 'S-ABCDE'], ['tablet', devices['iPad (gen 7) landscape'], 'D-QW9XZ'], ['phone', devices['iPhone 13'], 'E-H3LLR']].map(async ([name, opt, code]) => {
     const real = code, C = E.makeCase(D, real), x = await b.newContext(opt), p = await x.newPage();
     p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && !/fonts\.g/.test(m.location().url) && errors.push(m.text()));
     const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.waitForTimeout(600); await p.screenshot({ path: `${SHOTS}/${name}-${n}.png` }); } };
@@ -33,7 +33,7 @@ try {
         await p.click('[data-go=travel]'); await shot('travel'); await fits('travel');
         await fly(C.stops[0].options.find(o => o !== C.stops[1].city)); if (!(await S()).off) fail('wrong city');
         await p.reload(); await p.click('[data-do=resume]');
-        if (C.level === 'easy') await p.click('[data-place="1"]'); // on Difficult the perfect tour has no hours to spare
+        if (C.level !== 'hard') await p.click('[data-place="1"]'); // on Difficult the perfect tour has no hours to spare
         await fly(C.stops[0].city);
       }
       await fly(C.stops[i + 1].city);
