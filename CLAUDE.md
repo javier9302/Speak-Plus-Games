@@ -5,7 +5,7 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 ## Stack
 
 - HTML, CSS y JavaScript sin frameworks ni build. Se abre `index.html` directamente.
-- Una carpeta por juego (`word-drop/`, `city-run/`, `trade-gate/`, `speak-plus-city/`, `dress-up-buddy/`, `catch-the-thief/`, `cold-trail/`), cada una con su propio `index.html`. El `index.html` de la raíz es solo el menú y enlaza a cada juego: tarjetas agrupadas por tipo de actividad, con dispositivos, tamaño de grupo y tiempo de preparación (y un aviso si el juego está sin terminar). Lo común está en `shared/`: `styles.css` (marca y piezas de interfaz compartidas) y `hub.css` (solo el menú).
+- Una carpeta por juego (`word-drop/`, `city-run/`, `trade-gate/`, `speak-plus-city/`, `dress-up-buddy/`, `catch-the-thief/`, `cold-trail/`, `escape-rooms/`), cada una con su propio `index.html`. El `index.html` de la raíz es solo el menú y enlaza a cada juego: tarjetas agrupadas por tipo de actividad, con dispositivos, tamaño de grupo y tiempo de preparación (y un aviso si el juego está sin terminar). Lo común está en `shared/`: `styles.css` (marca y piezas de interfaz compartidas) y `hub.css` (solo el menú).
 - Fuentes de Google Fonts: Lexend (latín) y Zen Kaku Gothic New (japonés).
 - Interfaz en inglés. El contenido de las palabras puede estar en cualquier idioma.
 
@@ -127,6 +127,15 @@ Hub de juegos para profesores de inglés de Speak Plus, una eikaiwa en Japón. L
 - Pisar una baldosa fuera del camino devuelve a START (si no, A podría probar las 25 sin hablar). Pistas: una por puzzle y jugador (`HINTS`), se abren `HINT_DELAY_MS` (2 min) después de ver el puzzle por primera vez.
 - Sin `alert/confirm/prompt` (bloqueados en navegadores de apps como LINE): se usan `askConfirm` y modales propios. Estado en `S`, guardado en localStorage con la clave `speakPlusEscape.v1`.
 - Tras cambiar datos o lógica: `node escape-room/tests/play.mjs` (juega las 10 partidas como A y B, comprueba pistas, guardado, Teacher mode, modo oscuro y que las respuestas no se repitan entre partidas).
+
+## Two-Player Escape Rooms (carpeta `escape-rooms/`)
+
+- Tres salas de escape para parejas (A y B, cada uno en su dispositivo, **sin conexión entre ellos**): cada candado necesita información de la pantalla del otro. No tiene nada que ver con `escape-room/` y no comparte código. Sin la marca Speak Plus y sin peticiones externas: fuentes del sistema, estilo propio. Documentación en `escape-rooms/README.md`.
+- La especificación del profesor es la fuente de verdad: no inventar puzzles ni cambiar respuestas; si algo se contradice, preguntar. Se construye por etapas y **hay que parar y esperar su aprobación después de cada una**: 1 motor + Room 1 (hecha), 2 Room 2, 3 Room 3, 4 prueba de imágenes.
+- Scripts clásicos (nada de módulos ni `fetch`): funciona con `file://`. Todo el contenido en `js/rooms/roomN.js`; el motor (`engine.js`, sin DOM), los candados (`locks.js`) y los primeros planos (`views.js`) no llevan textos ni respuestas de ninguna sala. Lo visible se calcula siempre a partir de los candados abiertos.
+- Tres resultados: abre, "false finish" (media vuelta y mensaje; no cuenta como error) o error (solo tiembla; 3 seguidos = 20 s de descanso). Nunca decir al jugador dónde está la corrección, salvo en las pistas. No revelar sorpresas en menús ni títulos.
+- `teacher.html` no se enlaza desde ninguna página, para que los alumnos no la encuentren.
+- Tras cambiar datos o motor: `node escape-rooms/tests/logic.mjs` y `node escape-rooms/tests/play.mjs`.
 
 ## Beat the Teacher – Bot Chase (carpeta `beat-the-teacher/`)
 

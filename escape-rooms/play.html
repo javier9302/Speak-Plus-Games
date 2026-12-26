@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escape Rooms</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="play">
+<div id="hud">
+  <strong id="puzzle"></strong>
+  <span id="who"></span>
+  <span class="grow"></span>
+  <button class="btn btn-main" id="help" type="button">Help my friend</button>
+  <button class="btn" id="again" type="button">Start again</button>
+  <a class="btn" href="index.html">Rooms</a>
+</div>
+<main id="stage"><div id="scene"></div></main>
+<div id="toast" role="status" hidden></div>
+<div id="overlay" hidden><div id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"></div></div>
+<div id="rotate"><p>Please turn your phone sideways.</p></div>
+<script src="js/rooms/room1.js"></script>
+<script src="js/locks.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/views.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

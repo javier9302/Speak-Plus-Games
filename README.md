@@ -33,6 +33,7 @@ Games/
 ├── escape-room/
 │   ├── index.html          Escape Room completo en un solo archivo (para móviles)
 │   └── tests/play.mjs      Prueba automática: juega las 10 partidas con dos "móviles"
+├── escape-rooms/           Two-Player Escape Rooms: salas de escape por parejas en dos dispositivos, con su propio README y tests/
 ├── speak-plus-city/        Speak Plus City: juego de tablero con dos ventanas, con su propio README, start.command/start.bat y tests/
 ├── catch-the-thief/        Catch the Thief: detectives en tablets, con su propio README, data/ (JSON editable) y tests/
 ├── cold-trail/             Cold Trail: detectives para instituto y universidad (solo texto), con su propio README, data/ y tests/

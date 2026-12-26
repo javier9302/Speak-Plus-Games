@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escape Rooms</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page">
+<main>
+  <p><a href="../index.html">← All games</a></p>
+  <h1>Escape Rooms</h1>
+  <p class="lead">Two players, two devices. You can only escape if you talk.</p>
+  <section id="step-room"><h2>Choose a room</h2><div class="cards" id="rooms"></div></section>
+  <section id="step-player" hidden>
+    <h2 id="room-name" tabindex="-1"></h2>
+    <p class="lead">One of you is Player A. The other is Player B.</p>
+    <div class="cards" id="players"></div>
+    <p><button class="btn" id="back" type="button">Back</button></p>
+  </section>
+</main>
+<script src="js/rooms/room1.js"></script>
+<script>
+(function () {
+  const rooms = Object.values(window.ESCAPE_ROOMS), $ = id => document.getElementById(id);
+  const add = (parent, tag, cls, text) => { const n = document.createElement(tag); n.className = cls; n.textContent = text; parent.append(n); return n; };
+  rooms.forEach(r => {
+    const b = add($('rooms'), 'button', 'card', '');
+    b.type = 'button';
+    add(b, 'b', '', r.id + '. ' + r.name);
+    add(b, 'span', '', r.level + ' · ' + r.time);
+    b.onclick = () => {
+      $('room-name').textContent = r.name;
+      $('players').textContent = '';
+      ['A', 'B'].forEach(p => { const a = add($('players'), 'a', 'card', ''); a.href = `play.html?room=${r.id}&player=${p}`; add(a, 'b', '', 'Player ' + p); });
+      $('step-room').hidden = true; $('step-player').hidden = false; $('room-name').focus();
+    };
+  });
+  $('back').onclick = () => { $('step-player').hidden = true; $('step-room').hidden = false; $('rooms').firstChild.focus(); };
+})();
+</script>
+</body>
+</html>

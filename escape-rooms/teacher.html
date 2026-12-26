@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Escape Rooms: teacher page</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page teacher">
+<main>
+  <h1>Escape Rooms: teacher page</h1>
+  <p class="lead">Answers and hints for every room. The reset buttons only clear the game saved on <strong>this device</strong>. On a student’s tablet, use “Start again”, or open this page there.</p>
+  <div id="rooms"></div>
+</main>
+<script src="js/rooms/room1.js"></script>
+<script src="js/locks.js"></script>
+<script src="js/engine.js"></script>
+<script>
+(function () {
+  const E = window.EscapeEngine;
+  const el = (tag, text, ...kids) => { const n = document.createElement(tag); if (text) n.textContent = text; n.append(...kids); return n; };
+  // Order answers are saved as "id,id": show the names
+  const show = (lock, value) => value === undefined ? '–' : lock.items ? value.split(',').map(id => lock.items.find(i => i.id === id).label).join(', ') : value;
+
+  Object.values(window.ESCAPE_ROOMS).forEach(room => {
+    const s = el('section', '', el('h2', `${room.id}. ${room.name} (${room.level}, ${room.time})`));
+    const table = el('table', '', el('tr', '', ...['Puzzle', 'Player', 'Lock', 'Answer', 'False finish', 'What was missing'].map(h => el('th', h))));
+    const locks = [];
+    for (const p in room.players) room.players[p].locks.forEach(l => locks.push([p, l]));
+    locks.sort((a, b) => a[1].puzzle - b[1].puzzle || !!a[1].last - !!b[1].last || (a[0] < b[0] ? 1 : -1));
+    locks.forEach(([p, l]) => table.append(el('tr', '', el('td', String(l.puzzle)), el('td', p), el('td', l.title),
+      el('td', '', el('strong', show(l, l.answer))), el('td', show(l, l.falseAnswer)), el('td', l.note || '–'))));
+    s.append(el('div', '', table), el('h3', 'Hints'));
+    s.querySelector('div').className = 'scroll';
+    for (const n in room.hints) s.append(el('p', '', el('strong', 'Puzzle ' + n)), el('ol', '', ...room.hints[n].map(h => el('li', h))));
+    const row = el('div'); row.className = 'row noprint';
+    const out = el('p'); out.className = 'noprint'; out.setAttribute('role', 'status');
+    [['Reset Player A', ['A']], ['Reset Player B', ['B']], ['Reset the whole room', ['A', 'B']]].forEach(([label, who]) => {
+      const b = el('button', label); b.className = 'btn'; b.type = 'button';
+      let armed = 0;
+      b.onclick = () => { // the second tap confirms
+        if (!armed) { b.textContent = 'Tap again to reset'; armed = setTimeout(() => { armed = 0; b.textContent = label; }, 4000); return; }
+        clearTimeout(armed); armed = 0; b.textContent = label;
+        out.textContent = who.map(p => E.clear(room.id, p)).every(Boolean) ? `Done: ${label.replace('Reset', 'reset')}, on this device.` : 'This browser does not allow saved games, so there is nothing to reset.';
+      };
+      row.append(b);
+    });
+    s.append(row, out);
+    document.getElementById('rooms').append(s);
+  });
+})();
+</script>
+</body>
+</html>

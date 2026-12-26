@@ -154,3 +154,10 @@ a.btn{text-decoration:none}
 .cold-art{position:absolute;inset:0;width:100%;height:100%}
 .cold-art-bg{fill:#10181c}.cold-art-light{fill:#2b3d45}.cold-art-man{fill:#05090b}
 .cold-art-trail{fill:none;stroke:#e0a63a;stroke-width:5;stroke-dasharray:12 9;stroke-linecap:round}.cold-art-dot{fill:#e0a63a}
+
+/* Two-Player Escape Rooms */
+.ers-art{position:absolute;inset:0;width:100%;height:100%}
+.ers-art-line{fill:none;stroke:var(--muted);stroke-width:5}
+.ers-art-car{fill:var(--primary)}.ers-art-win{fill:var(--surface)}
+.ers-art-wheel{fill:var(--sky);stroke:var(--primary);stroke-width:4}
+.ers-art text{fill:var(--fg);font:700 26px var(--f-display);text-anchor:middle}
